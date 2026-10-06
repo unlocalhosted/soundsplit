@@ -837,3 +837,929 @@ extension Icon {
         return image
     }
 }
+
+// MARK: - Glass runtime
+
+/// The Glass rendering of an icon: named parts, each a stack of material layers on the 24 grid.
+struct GlassGlyph: Sendable {
+    let parts: [GlassPart]
+    func part(_ id: String) -> GlassPart? { parts.first { $0.id == id } }
+}
+
+/// A separately animatable piece. `anchor` is its pivot for squash, scale and rotation.
+struct GlassPart: Sendable, Identifiable {
+    /// Which colour the part takes on when sound is present.
+    enum Tint: Sendable { case accent, secondary, none }
+    let id: String
+    let anchor: CGPoint?
+    let tint: Tint
+    /// Another part seen through this one's glass (lensed; frost blurs it).
+    let sees: String?
+    let layers: [GlassLayer]
+}
+
+enum GlassTone: Sendable { case ink, amber, accent }
+
+struct GlassLayer: Sendable {
+    enum Kind: Sendable, Equatable {
+        case body, tube(width: CGFloat), detail(GlassTone), highlight(width: CGFloat), shadow
+    }
+    let kind: Kind
+    let elements: [IconElement]
+
+    /// Geometry in grid units (apply the grid transform yourself).
+    var gridPath: Path {
+        var path = Path()
+        for e in elements {
+            switch e {
+            case let .move(x, y): path.move(to: CGPoint(x: x, y: y))
+            case let .line(x, y): path.addLine(to: CGPoint(x: x, y: y))
+            case let .curve(x1, y1, x2, y2, x, y):
+                path.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
+            case .close: path.closeSubpath()
+            }
+        }
+        return path
+    }
+}
+
+/// Layered Glass geometry (Resources/Icons/Glass). Menu-bar templates have none: they stay monochrome.
+extension Icon {
+    var glass: GlassGlyph? {
+        switch self {
+        case .appMark: GlassGeometry.appMark
+        case .deviceBuiltin: GlassGeometry.deviceBuiltin
+        case .deviceCombined: GlassGeometry.deviceCombined
+        case .deviceDesk: GlassGeometry.deviceDesk
+        case .deviceDisplay: GlassGeometry.deviceDisplay
+        case .deviceHeadphones: GlassGeometry.deviceHeadphones
+        case .deviceSpeaker: GlassGeometry.deviceSpeaker
+        case .deviceWireless: GlassGeometry.deviceWireless
+        case .flow: GlassGeometry.flow
+        case .lock: GlassGeometry.lock
+        case .lockOpen: GlassGeometry.lockOpen
+        case .menubarAttention: nil
+        case .menubarIdle: nil
+        case .menubarLive: nil
+        case .menubarNone: nil
+        case .menubarReady: nil
+        case .sameAsMac: GlassGeometry.sameAsMac
+        case .statusAttention: GlassGeometry.statusAttention
+        case .statusError: GlassGeometry.statusError
+        case .statusLive: GlassGeometry.statusLive
+        case .statusPaused: GlassGeometry.statusPaused
+        case .statusReady: GlassGeometry.statusReady
+        }
+    }
+}
+
+private enum GlassGeometry {
+    static let appMark = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 20.8),
+                .curve(17.7467, 20.8, 22, 21.2477, 22, 21.8),
+                .curve(22, 22.3523, 17.7467, 22.8, 12.5, 22.8),
+                .curve(7.2533, 22.8, 3, 22.3523, 3, 21.8),
+                .curve(3, 21.2477, 7.2533, 20.8, 12.5, 20.8),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "path-lower", anchor: nil, tint: .secondary, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 2.2), elements: [
+                .move(11.8, 12),
+                .curve(14.6, 12, 14.5, 17.7, 17.5, 17.7),
+                .line(22, 17.7),
+            ]),
+        ]),
+        GlassPart(id: "path-upper", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 2.2), elements: [
+                .move(11.8, 12),
+                .curve(14.6, 12, 14.5, 6.3, 17.5, 6.3),
+                .line(22, 6.3),
+            ]),
+        ]),
+        GlassPart(id: "wave", anchor: nil, tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 2.3), elements: [
+                .move(2, 12),
+                .curve(3, 12, 3.5, 6.25, 5.25, 6.25),
+                .curve(7, 6.25, 7.3, 17.75, 9, 17.75),
+                .curve(10.15, 17.75, 10.5, 12, 11.8, 12),
+            ]),
+        ]),
+    ])
+    static let deviceBuiltin = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 19.3),
+                .curve(18.299, 19.3, 23, 19.7477, 23, 20.3),
+                .curve(23, 20.8523, 18.299, 21.3, 12.5, 21.3),
+                .curve(6.701, 21.3, 2, 20.8523, 2, 20.3),
+                .curve(2, 19.7477, 6.701, 19.3, 12.5, 19.3),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "screen", anchor: CGPoint(x: 12, y: 16), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(6.71, 5),
+                .line(17.29, 5),
+                .curve(19.125, 5, 19.5, 5.375, 19.5, 7.21),
+                .line(19.5, 13.79),
+                .curve(19.5, 15.625, 19.125, 16, 17.29, 16),
+                .line(6.71, 16),
+                .curve(4.875, 16, 4.5, 15.625, 4.5, 13.79),
+                .line(4.5, 7.21),
+                .curve(4.5, 5.375, 4.875, 5, 6.71, 5),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(6.875, 6.4),
+                .line(17.125, 6.4),
+                .curve(17.935, 6.4, 18.1, 6.565, 18.1, 7.375),
+                .line(18.1, 13.625),
+                .curve(18.1, 14.435, 17.935, 14.6, 17.125, 14.6),
+                .line(6.875, 14.6),
+                .curve(6.065, 14.6, 5.9, 14.435, 5.9, 13.625),
+                .line(5.9, 7.375),
+                .curve(5.9, 6.565, 6.065, 6.4, 6.875, 6.4),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(5.2, 6.9),
+                .curve(5.2, 6.1, 5.6, 5.7, 6.4, 5.7),
+            ]),
+        ]),
+        GlassPart(id: "base", anchor: CGPoint(x: 12, y: 18), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(3.5, 16.8),
+                .line(20.5, 16.8),
+                .curve(21.3, 16.8, 22.3, 17.5, 22.5, 18.3),
+                .curve(22.6, 18.8, 22.3, 19.2, 21.7, 19.2),
+                .line(2.3, 19.2),
+                .curve(1.7, 19.2, 1.4, 18.8, 1.5, 18.3),
+                .curve(1.7, 17.5, 2.7, 16.8, 3.5, 16.8),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(10.25, 16.9),
+                .line(13.75, 16.9),
+                .curve(13.55, 17.4, 13.2, 17.6, 12.75, 17.6),
+                .line(11.25, 17.6),
+                .curve(10.8, 17.6, 10.45, 17.4, 10.25, 16.9),
+                .close,
+            ]),
+        ]),
+    ])
+    static let deviceCombined = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 20.7),
+                .curve(17.1944, 20.7, 21, 21.1477, 21, 21.7),
+                .curve(21, 22.2523, 17.1944, 22.7, 12.5, 22.7),
+                .curve(7.8056, 22.7, 4, 22.2523, 4, 21.7),
+                .curve(4, 21.1477, 7.8056, 20.7, 12.5, 20.7),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "square-a", anchor: CGPoint(x: 8.75, y: 9.25), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(6.51, 3.5),
+                .line(10.99, 3.5),
+                .curve(13.905, 3.5, 14.5, 4.095, 14.5, 7.01),
+                .line(14.5, 11.49),
+                .curve(14.5, 14.405, 13.905, 15, 10.99, 15),
+                .line(6.51, 15),
+                .curve(3.595, 15, 3, 14.405, 3, 11.49),
+                .line(3, 7.01),
+                .curve(3, 4.095, 3.595, 3.5, 6.51, 3.5),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(3.9, 5.9),
+                .curve(3.9, 4.9, 4.4, 4.4, 5.4, 4.4),
+            ]),
+        ]),
+        GlassPart(id: "square-b", anchor: CGPoint(x: 15.25, y: 14.75), tint: .accent, sees: "square-a", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(13.01, 9),
+                .line(17.49, 9),
+                .curve(20.405, 9, 21, 9.595, 21, 12.51),
+                .line(21, 16.99),
+                .curve(21, 19.905, 20.405, 20.5, 17.49, 20.5),
+                .line(13.01, 20.5),
+                .curve(10.095, 20.5, 9.5, 19.905, 9.5, 16.99),
+                .line(9.5, 12.51),
+                .curve(9.5, 9.595, 10.095, 9, 13.01, 9),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.accent), elements: [
+                .move(10.93, 9),
+                .line(13.07, 9),
+                .curve(14.26, 9, 14.5, 9.24, 14.5, 10.43),
+                .line(14.5, 13.57),
+                .curve(14.5, 14.76, 14.26, 15, 13.07, 15),
+                .line(10.93, 15),
+                .curve(9.74, 15, 9.5, 14.76, 9.5, 13.57),
+                .line(9.5, 10.43),
+                .curve(9.5, 9.24, 9.74, 9, 10.93, 9),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(10.4, 11.4),
+                .curve(10.4, 10.4, 10.9, 9.9, 11.9, 9.9),
+            ]),
+        ]),
+    ])
+    static let deviceDesk = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 19.3),
+                .curve(18.0228, 19.3, 22.5, 19.7477, 22.5, 20.3),
+                .curve(22.5, 20.8523, 18.0228, 21.3, 12.5, 21.3),
+                .curve(6.9772, 21.3, 2.5, 20.8523, 2.5, 20.3),
+                .curve(2.5, 19.7477, 6.9772, 19.3, 12.5, 19.3),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "box", anchor: CGPoint(x: 12, y: 18.5), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(5.76, 7.5),
+                .line(18.24, 7.5),
+                .curve(21.155, 7.5, 21.75, 8.095, 21.75, 11.01),
+                .line(21.75, 14.99),
+                .curve(21.75, 17.905, 21.155, 18.5, 18.24, 18.5),
+                .line(5.76, 18.5),
+                .curve(2.845, 18.5, 2.25, 17.905, 2.25, 14.99),
+                .line(2.25, 11.01),
+                .curve(2.25, 8.095, 2.845, 7.5, 5.76, 7.5),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.accent), elements: [
+                .move(5.35, 13),
+                .curve(5.35, 13.3215, 5.5215, 13.6187, 5.8, 13.7794),
+                .curve(6.0785, 13.9402, 6.4215, 13.9402, 6.7, 13.7794),
+                .curve(6.9785, 13.6187, 7.15, 13.3215, 7.15, 13),
+                .curve(7.15, 12.6785, 6.9785, 12.3813, 6.7, 12.2206),
+                .curve(6.4215, 12.0598, 6.0785, 12.0598, 5.8, 12.2206),
+                .curve(5.5215, 12.3813, 5.35, 12.6785, 5.35, 13),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(3.1, 9.9),
+                .curve(3.1, 8.9, 3.6, 8.4, 4.6, 8.4),
+            ]),
+        ]),
+        GlassPart(id: "knob", anchor: CGPoint(x: 15.5, y: 13), tint: .accent, sees: "box", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(12.2, 13),
+                .curve(12.2, 14.179, 12.829, 15.2684, 13.85, 15.8579),
+                .curve(14.871, 16.4474, 16.129, 16.4474, 17.15, 15.8579),
+                .curve(18.171, 15.2684, 18.8, 14.179, 18.8, 13),
+                .curve(18.8, 11.1775, 17.3225, 9.7, 15.5, 9.7),
+                .curve(13.6775, 9.7, 12.2, 11.1775, 12.2, 13),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(15.5, 10.4),
+                .line(15.5, 12.3),
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(13.15, 12.145),
+                .curve(13.4027, 11.4501, 13.9501, 10.9027, 14.645, 10.65),
+            ]),
+        ]),
+    ])
+    static let deviceDisplay = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 20.2),
+                .curve(15.8137, 20.2, 18.5, 20.6477, 18.5, 21.2),
+                .curve(18.5, 21.7523, 15.8137, 22.2, 12.5, 22.2),
+                .curve(9.1863, 22.2, 6.5, 21.7523, 6.5, 21.2),
+                .curve(6.5, 20.6477, 9.1863, 20.2, 12.5, 20.2),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "stand", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(12, 16.25),
+                .line(12, 19.5),
+            ]),
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(8.5, 20.2),
+                .line(15.5, 20.2),
+            ]),
+        ]),
+        GlassPart(id: "screen", anchor: CGPoint(x: 12, y: 10), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(5.21, 4),
+                .line(18.79, 4),
+                .curve(20.625, 4, 21, 4.375, 21, 6.21),
+                .line(21, 13.79),
+                .curve(21, 15.625, 20.625, 16, 18.79, 16),
+                .line(5.21, 16),
+                .curve(3.375, 16, 3, 15.625, 3, 13.79),
+                .line(3, 6.21),
+                .curve(3, 4.375, 3.375, 4, 5.21, 4),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(5.375, 5.4),
+                .line(18.625, 5.4),
+                .curve(19.435, 5.4, 19.6, 5.565, 19.6, 6.375),
+                .line(19.6, 13.625),
+                .curve(19.6, 14.435, 19.435, 14.6, 18.625, 14.6),
+                .line(5.375, 14.6),
+                .curve(4.565, 14.6, 4.4, 14.435, 4.4, 13.625),
+                .line(4.4, 6.375),
+                .curve(4.4, 5.565, 4.565, 5.4, 5.375, 5.4),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(3.7, 5.9),
+                .curve(3.7, 5.1, 4.1, 4.7, 4.9, 4.7),
+            ]),
+        ]),
+    ])
+    static let deviceHeadphones = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 20.8),
+                .curve(17.7467, 20.8, 22, 21.2477, 22, 21.8),
+                .curve(22, 22.3523, 17.7467, 22.8, 12.5, 22.8),
+                .curve(7.2533, 22.8, 3, 22.3523, 3, 21.8),
+                .curve(3, 21.2477, 7.2533, 20.8, 12.5, 20.8),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "band", anchor: CGPoint(x: 12, y: 12.5), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 2.2), elements: [
+                .move(5.5, 12.5),
+                .curve(5.5, 8.9101, 8.4101, 6, 12, 6),
+                .curve(15.5899, 6, 18.5, 8.9101, 18.5, 12.5),
+            ]),
+        ]),
+        GlassPart(id: "cup-l", anchor: CGPoint(x: 5.5, y: 21), tint: .accent, sees: "band", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(8.25, 12.75),
+                .line(8.25, 12.75),
+                .curve(9.515, 12.75, 9.8, 13.035, 9.8, 14.3),
+                .line(9.8, 18.2),
+                .curve(9.8, 19.465, 9.515, 19.75, 8.25, 19.75),
+                .line(8.25, 19.75),
+                .curve(6.985, 19.75, 6.7, 19.465, 6.7, 18.2),
+                .line(6.7, 14.3),
+                .curve(6.7, 13.035, 6.985, 12.75, 8.25, 12.75),
+                .close,
+            ]),
+            GlassLayer(kind: .body, elements: [
+                .move(5.5, 11),
+                .line(5.5, 11),
+                .curve(7.885, 11, 8.5, 11.615, 8.5, 14),
+                .line(8.5, 18),
+                .curve(8.5, 20.385, 7.885, 21, 5.5, 21),
+                .line(5.5, 21),
+                .curve(3.115, 21, 2.5, 20.385, 2.5, 18),
+                .line(2.5, 14),
+                .curve(2.5, 11.615, 3.115, 11, 5.5, 11),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(3.45, 13.25),
+                .curve(3.45, 12.3833, 3.8833, 11.95, 4.75, 11.95),
+            ]),
+        ]),
+        GlassPart(id: "cup-r", anchor: CGPoint(x: 18.5, y: 21), tint: .accent, sees: "band", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(15.75, 12.75),
+                .line(15.75, 12.75),
+                .curve(17.015, 12.75, 17.3, 13.035, 17.3, 14.3),
+                .line(17.3, 18.2),
+                .curve(17.3, 19.465, 17.015, 19.75, 15.75, 19.75),
+                .line(15.75, 19.75),
+                .curve(14.485, 19.75, 14.2, 19.465, 14.2, 18.2),
+                .line(14.2, 14.3),
+                .curve(14.2, 13.035, 14.485, 12.75, 15.75, 12.75),
+                .close,
+            ]),
+            GlassLayer(kind: .body, elements: [
+                .move(18.5, 11),
+                .line(18.5, 11),
+                .curve(20.885, 11, 21.5, 11.615, 21.5, 14),
+                .line(21.5, 18),
+                .curve(21.5, 20.385, 20.885, 21, 18.5, 21),
+                .line(18.5, 21),
+                .curve(16.115, 21, 15.5, 20.385, 15.5, 18),
+                .line(15.5, 14),
+                .curve(15.5, 11.615, 16.115, 11, 18.5, 11),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(16.45, 13.25),
+                .curve(16.45, 12.3833, 16.8833, 11.95, 17.75, 11.95),
+            ]),
+        ]),
+    ])
+    static let deviceSpeaker = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 20.8),
+                .curve(16.0899, 20.8, 19, 21.2477, 19, 21.8),
+                .curve(19, 22.3523, 16.0899, 22.8, 12.5, 22.8),
+                .curve(8.9101, 22.8, 6, 22.3523, 6, 21.8),
+                .curve(6, 21.2477, 8.9101, 20.8, 12.5, 20.8),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "cabinet", anchor: CGPoint(x: 12, y: 21), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(9.89, 2.5),
+                .line(14.11, 2.5),
+                .curve(17.135, 2.5, 17.75, 3.115, 17.75, 6.14),
+                .line(17.75, 17.36),
+                .curve(17.75, 20.385, 17.135, 21, 14.11, 21),
+                .line(9.89, 21),
+                .curve(6.865, 21, 6.25, 20.385, 6.25, 17.36),
+                .line(6.25, 6.14),
+                .curve(6.25, 3.115, 6.865, 2.5, 9.89, 2.5),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(10.85, 6.8),
+                .curve(10.85, 7.2109, 11.0692, 7.5905, 11.425, 7.7959),
+                .curve(11.7808, 8.0014, 12.2192, 8.0014, 12.575, 7.7959),
+                .curve(12.9308, 7.5905, 13.15, 7.2109, 13.15, 6.8),
+                .curve(13.15, 6.1649, 12.6351, 5.65, 12, 5.65),
+                .curve(11.3649, 5.65, 10.85, 6.1649, 10.85, 6.8),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(7.1, 4.9),
+                .curve(7.1, 3.9, 7.6, 3.4, 8.6, 3.4),
+            ]),
+        ]),
+        GlassPart(id: "woofer", anchor: CGPoint(x: 12, y: 14.5), tint: .accent, sees: "cabinet", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(8.4, 14.5),
+                .curve(8.4, 16.4882, 10.0118, 18.1, 12, 18.1),
+                .curve(13.9882, 18.1, 15.6, 16.4882, 15.6, 14.5),
+                .curve(15.6, 13.2138, 14.9138, 12.0254, 13.8, 11.3823),
+                .curve(12.6862, 10.7392, 11.3138, 10.7392, 10.2, 11.3823),
+                .curve(9.0862, 12.0254, 8.4, 13.2138, 8.4, 14.5),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(10.7, 14.5),
+                .curve(10.7, 14.9644, 10.9478, 15.3936, 11.35, 15.6258),
+                .curve(11.7522, 15.8581, 12.2478, 15.8581, 12.65, 15.6258),
+                .curve(13.0522, 15.3936, 13.3, 14.9644, 13.3, 14.5),
+                .curve(13.3, 14.0356, 13.0522, 13.6064, 12.65, 13.3742),
+                .curve(12.2478, 13.1419, 11.7522, 13.1419, 11.35, 13.3742),
+                .curve(10.9478, 13.6064, 10.7, 14.0356, 10.7, 14.5),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(9.37, 13.54),
+                .curve(9.6532, 12.7643, 10.2643, 12.1532, 11.04, 11.87),
+            ]),
+        ]),
+    ])
+    static let deviceWireless = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 20.8),
+                .curve(15.5376, 20.8, 18, 21.2477, 18, 21.8),
+                .curve(18, 22.3523, 15.5376, 22.8, 12.5, 22.8),
+                .curve(9.4624, 22.8, 7, 22.3523, 7, 21.8),
+                .curve(7, 21.2477, 9.4624, 20.8, 12.5, 20.8),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "arc-1", anchor: CGPoint(x: 12, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.6), elements: [
+                .move(9.215, 9.49),
+                .curve(9.9261, 8.7014, 10.9382, 8.2512, 12, 8.2512),
+                .curve(13.0618, 8.2512, 14.0739, 8.7014, 14.785, 9.49),
+            ]),
+        ]),
+        GlassPart(id: "arc-2", anchor: CGPoint(x: 12, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.6), elements: [
+                .move(7.485, 6.985),
+                .curve(10.0519, 4.6753, 13.9481, 4.6753, 16.515, 6.985),
+            ]),
+        ]),
+        GlassPart(id: "body", anchor: CGPoint(x: 12, y: 21), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(11.65, 10.5),
+                .line(12.35, 10.5),
+                .curve(15.59, 10.5, 16.25, 11.16, 16.25, 14.4),
+                .line(16.25, 17.4),
+                .curve(16.25, 20.64, 15.59, 21.3, 12.35, 21.3),
+                .line(11.65, 21.3),
+                .curve(8.41, 21.3, 7.75, 20.64, 7.75, 17.4),
+                .line(7.75, 14.4),
+                .curve(7.75, 11.16, 8.41, 10.5, 11.65, 10.5),
+                .close,
+            ]),
+            GlassLayer(kind: .detail(.ink), elements: [
+                .move(10.2, 16.7),
+                .curve(10.2, 17.3431, 10.5431, 17.9373, 11.1, 18.2588),
+                .curve(11.6569, 18.5804, 12.3431, 18.5804, 12.9, 18.2588),
+                .curve(13.4569, 17.9373, 13.8, 17.3431, 13.8, 16.7),
+                .curve(13.8, 16.0569, 13.4569, 15.4627, 12.9, 15.1412),
+                .curve(12.3431, 14.8196, 11.6569, 14.8196, 11.1, 15.1412),
+                .curve(10.5431, 15.4627, 10.2, 16.0569, 10.2, 16.7),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(8.6, 12.9),
+                .curve(8.6, 11.9, 9.1, 11.4, 10.1, 11.4),
+            ]),
+        ]),
+    ])
+    static let flow = GlassGlyph(parts: [
+        GlassPart(id: "path", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(6.5, 12),
+                .line(18.5, 12),
+            ]),
+        ]),
+        GlassPart(id: "source", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(1.2, 12),
+                .curve(1.2, 13.2703, 2.2297, 14.3, 3.5, 14.3),
+                .curve(4.7703, 14.3, 5.8, 13.2703, 5.8, 12),
+                .curve(5.8, 10.7297, 4.7703, 9.7, 3.5, 9.7),
+                .curve(2.2297, 9.7, 1.2, 10.7297, 1.2, 12),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(1.95, 11.435),
+                .curve(2.1343, 10.9285, 2.5543, 10.544, 3.075, 10.405),
+            ]),
+        ]),
+        GlassPart(id: "receiver", anchor: CGPoint(x: 21.5, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(21.5, 8.5),
+                .line(21.5, 15.5),
+            ]),
+        ]),
+    ])
+    static let lock = GlassGlyph(parts: [
+        GlassPart(id: "path", anchor: nil, tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(1.5, 15),
+                .line(22.5, 15),
+            ]),
+        ]),
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 19.7),
+                .curve(15.8137, 19.7, 18.5, 20.1477, 18.5, 20.7),
+                .curve(18.5, 21.2523, 15.8137, 21.7, 12.5, 21.7),
+                .curve(9.1863, 21.7, 6.5, 21.2523, 6.5, 20.7),
+                .curve(6.5, 20.1477, 9.1863, 19.7, 12.5, 19.7),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "shackle", anchor: CGPoint(x: 9.3, y: 12), tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(9.3, 12),
+                .line(9.3, 8.2),
+                .curve(9.3, 6.7088, 10.5088, 5.5, 12, 5.5),
+                .curve(13.4912, 5.5, 14.7, 6.7088, 14.7, 8.2),
+                .line(14.7, 12),
+            ]),
+        ]),
+        GlassPart(id: "body", anchor: nil, tint: .none, sees: "path", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(9.74, 10.75),
+                .line(14.26, 10.75),
+                .curve(16.745, 10.75, 17.25, 11.255, 17.25, 13.74),
+                .line(17.25, 16.26),
+                .curve(17.25, 18.745, 16.745, 19.25, 14.26, 19.25),
+                .line(9.74, 19.25),
+                .curve(7.255, 19.25, 6.75, 18.745, 6.75, 16.26),
+                .line(6.75, 13.74),
+                .curve(6.75, 11.255, 7.255, 10.75, 9.74, 10.75),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(7.6, 13),
+                .curve(7.6, 12.0667, 8.0667, 11.6, 9, 11.6),
+            ]),
+        ]),
+        GlassPart(id: "keyhole", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .detail(.amber), elements: [
+                .move(11.39, 15.175),
+                .curve(10.9552, 14.9029, 10.7531, 14.3758, 10.8946, 13.8828),
+                .curve(11.0362, 13.3898, 11.4871, 13.0501, 12, 13.0501),
+                .curve(12.5129, 13.0501, 12.9638, 13.3898, 13.1054, 13.8828),
+                .curve(13.2469, 14.3758, 13.0448, 14.9029, 12.61, 15.175),
+                .line(12.85, 17.1),
+                .line(11.15, 17.1),
+                .close,
+            ]),
+        ]),
+    ])
+    static let lockOpen = GlassGlyph(parts: [
+        GlassPart(id: "path", anchor: nil, tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(1.5, 15),
+                .line(22.5, 15),
+            ]),
+        ]),
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12.5, 19.7),
+                .curve(15.8137, 19.7, 18.5, 20.1477, 18.5, 20.7),
+                .curve(18.5, 21.2523, 15.8137, 21.7, 12.5, 21.7),
+                .curve(9.1863, 21.7, 6.5, 21.2523, 6.5, 20.7),
+                .curve(6.5, 20.1477, 9.1863, 19.7, 12.5, 19.7),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "shackle", anchor: CGPoint(x: 9.3, y: 9.5), tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(9.3, 9.5),
+                .line(9.3, 5.7),
+                .curve(9.3, 4.2088, 10.5088, 3, 12, 3),
+                .curve(13.4912, 3, 14.7, 4.2088, 14.7, 5.7),
+                .line(14.7, 7.25),
+            ]),
+        ]),
+        GlassPart(id: "body", anchor: nil, tint: .none, sees: "path", layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(9.74, 10.75),
+                .line(14.26, 10.75),
+                .curve(16.745, 10.75, 17.25, 11.255, 17.25, 13.74),
+                .line(17.25, 16.26),
+                .curve(17.25, 18.745, 16.745, 19.25, 14.26, 19.25),
+                .line(9.74, 19.25),
+                .curve(7.255, 19.25, 6.75, 18.745, 6.75, 16.26),
+                .line(6.75, 13.74),
+                .curve(6.75, 11.255, 7.255, 10.75, 9.74, 10.75),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(7.6, 13),
+                .curve(7.6, 12.0667, 8.0667, 11.6, 9, 11.6),
+            ]),
+        ]),
+        GlassPart(id: "keyhole", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .detail(.amber), elements: [
+                .move(11.39, 15.175),
+                .curve(10.9552, 14.9029, 10.7531, 14.3758, 10.8946, 13.8828),
+                .curve(11.0362, 13.3898, 11.4871, 13.0501, 12, 13.0501),
+                .curve(12.5129, 13.0501, 12.9638, 13.3898, 13.1054, 13.8828),
+                .curve(13.2469, 14.3758, 13.0448, 14.9029, 12.61, 15.175),
+                .line(12.85, 17.1),
+                .line(11.15, 17.1),
+                .close,
+            ]),
+        ]),
+    ])
+    static let sameAsMac = GlassGlyph(parts: [
+        GlassPart(id: "trunk", anchor: nil, tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(2, 15.5),
+                .line(19, 15.5),
+            ]),
+        ]),
+        GlassPart(id: "branch", anchor: CGPoint(x: 12.5, y: 15.5), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(2, 8),
+                .curve(6.5, 8, 7.5, 15.5, 12.5, 15.5),
+            ]),
+        ]),
+        GlassPart(id: "receiver", anchor: CGPoint(x: 21.5, y: 15.5), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(21.5, 12),
+                .line(21.5, 19),
+            ]),
+        ]),
+    ])
+    static let statusAttention = GlassGlyph(parts: [
+        GlassPart(id: "dot-1", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(6.05, 12),
+                .curve(6.05, 12.3394, 6.2311, 12.653, 6.525, 12.8227),
+                .curve(6.8189, 12.9924, 7.1811, 12.9924, 7.475, 12.8227),
+                .curve(7.7689, 12.653, 7.95, 12.3394, 7.95, 12),
+                .curve(7.95, 11.4753, 7.5247, 11.05, 7, 11.05),
+                .curve(6.4753, 11.05, 6.05, 11.4753, 6.05, 12),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "dot-2", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(8.8, 12),
+                .curve(8.8, 12.5247, 9.2253, 12.95, 9.75, 12.95),
+                .curve(10.2747, 12.95, 10.7, 12.5247, 10.7, 12),
+                .curve(10.7, 11.4753, 10.2747, 11.05, 9.75, 11.05),
+                .curve(9.2253, 11.05, 8.8, 11.4753, 8.8, 12),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "dot-3", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(11.55, 12),
+                .curve(11.55, 12.5247, 11.9753, 12.95, 12.5, 12.95),
+                .curve(13.0247, 12.95, 13.45, 12.5247, 13.45, 12),
+                .curve(13.45, 11.4753, 13.0247, 11.05, 12.5, 11.05),
+                .curve(11.9753, 11.05, 11.55, 11.4753, 11.55, 12),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "dot-4", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(14.3, 12),
+                .curve(14.3, 12.3394, 14.4811, 12.653, 14.775, 12.8227),
+                .curve(15.0689, 12.9924, 15.4311, 12.9924, 15.725, 12.8227),
+                .curve(16.0189, 12.653, 16.2, 12.3394, 16.2, 12),
+                .curve(16.2, 11.4753, 15.7747, 11.05, 15.25, 11.05),
+                .curve(14.7253, 11.05, 14.3, 11.4753, 14.3, 12),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "source", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(1.2, 12),
+                .curve(1.2, 13.2703, 2.2297, 14.3, 3.5, 14.3),
+                .curve(4.7703, 14.3, 5.8, 13.2703, 5.8, 12),
+                .curve(5.8, 10.7297, 4.7703, 9.7, 3.5, 9.7),
+                .curve(2.2297, 9.7, 1.2, 10.7297, 1.2, 12),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(1.95, 11.435),
+                .curve(2.1343, 10.9285, 2.5543, 10.544, 3.075, 10.405),
+            ]),
+        ]),
+        GlassPart(id: "receiver", anchor: CGPoint(x: 21.5, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(21.5, 8.5),
+                .line(21.5, 15.5),
+            ]),
+        ]),
+    ])
+    static let statusError = GlassGlyph(parts: [
+        GlassPart(id: "path-in", anchor: CGPoint(x: 9, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(6.5, 12),
+                .line(9, 12),
+            ]),
+        ]),
+        GlassPart(id: "path-out", anchor: CGPoint(x: 15, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(15, 12),
+                .line(18.5, 12),
+            ]),
+        ]),
+        GlassPart(id: "cross", anchor: CGPoint(x: 12, y: 12), tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(10.25, 9.75),
+                .line(13.75, 14.25),
+                .move(13.75, 9.75),
+                .line(10.25, 14.25),
+            ]),
+        ]),
+        GlassPart(id: "source", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(1.2, 12),
+                .curve(1.2, 13.2703, 2.2297, 14.3, 3.5, 14.3),
+                .curve(4.7703, 14.3, 5.8, 13.2703, 5.8, 12),
+                .curve(5.8, 10.7297, 4.7703, 9.7, 3.5, 9.7),
+                .curve(2.2297, 9.7, 1.2, 10.7297, 1.2, 12),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(1.95, 11.435),
+                .curve(2.1343, 10.9285, 2.5543, 10.544, 3.075, 10.405),
+            ]),
+        ]),
+        GlassPart(id: "receiver", anchor: CGPoint(x: 21.5, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(21.5, 8.5),
+                .line(21.5, 15.5),
+            ]),
+        ]),
+    ])
+    static let statusLive = GlassGlyph(parts: [
+        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .shadow, elements: [
+                .move(12, 20.7),
+                .curve(15.5899, 20.7, 18.5, 21.1477, 18.5, 21.7),
+                .curve(18.5, 22.2523, 15.5899, 22.7, 12, 22.7),
+                .curve(8.4101, 22.7, 5.5, 22.2523, 5.5, 21.7),
+                .curve(5.5, 21.1477, 8.4101, 20.7, 12, 20.7),
+                .close,
+            ]),
+        ]),
+        GlassPart(id: "wave-1", anchor: CGPoint(x: 6.25, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.9), elements: [
+                .move(10.21, 8.555),
+                .curve(11.9278, 10.5304, 11.9278, 13.4696, 10.21, 15.445),
+            ]),
+        ]),
+        GlassPart(id: "wave-2", anchor: CGPoint(x: 6.25, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.75), elements: [
+                .move(12.855, 6.26),
+                .curve(15.7161, 9.5519, 15.7161, 14.4481, 12.855, 17.74),
+            ]),
+        ]),
+        GlassPart(id: "wave-3", anchor: CGPoint(x: 6.25, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.6), elements: [
+                .move(15.495, 3.965),
+                .curve(19.4994, 8.5733, 19.4994, 15.4267, 15.495, 20.035),
+            ]),
+        ]),
+        GlassPart(id: "source", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(3.8, 12),
+                .curve(3.8, 12.8753, 4.267, 13.6841, 5.025, 14.1218),
+                .curve(5.783, 14.5594, 6.717, 14.5594, 7.475, 14.1218),
+                .curve(8.233, 13.6841, 8.7, 12.8753, 8.7, 12),
+                .curve(8.7, 10.6469, 7.6031, 9.55, 6.25, 9.55),
+                .curve(4.8969, 9.55, 3.8, 10.6469, 3.8, 12),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(4.605, 11.4),
+                .curve(4.8005, 10.8645, 5.2445, 10.4578, 5.795, 10.31),
+            ]),
+        ]),
+    ])
+    static let statusPaused = GlassGlyph(parts: [
+        GlassPart(id: "path-in", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(6.5, 12),
+                .line(8.75, 12),
+            ]),
+        ]),
+        GlassPart(id: "path-out", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(15.5, 12),
+                .line(18.5, 12),
+            ]),
+        ]),
+        GlassPart(id: "bars", anchor: CGPoint(x: 12.125, y: 12), tint: .none, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(10.75, 8.25),
+                .line(10.75, 15.75),
+            ]),
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(13.5, 8.25),
+                .line(13.5, 15.75),
+            ]),
+        ]),
+        GlassPart(id: "source", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(1.2, 12),
+                .curve(1.2, 13.2703, 2.2297, 14.3, 3.5, 14.3),
+                .curve(4.7703, 14.3, 5.8, 13.2703, 5.8, 12),
+                .curve(5.8, 10.7297, 4.7703, 9.7, 3.5, 9.7),
+                .curve(2.2297, 9.7, 1.2, 10.7297, 1.2, 12),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(1.95, 11.435),
+                .curve(2.1343, 10.9285, 2.5543, 10.544, 3.075, 10.405),
+            ]),
+        ]),
+        GlassPart(id: "receiver", anchor: CGPoint(x: 21.5, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(21.5, 8.5),
+                .line(21.5, 15.5),
+            ]),
+        ]),
+    ])
+    static let statusReady = GlassGlyph(parts: [
+        GlassPart(id: "path", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.7), elements: [
+                .move(6.5, 12),
+                .line(18.5, 12),
+            ]),
+        ]),
+        GlassPart(id: "source", anchor: nil, tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .body, elements: [
+                .move(1.2, 12),
+                .curve(1.2, 13.2703, 2.2297, 14.3, 3.5, 14.3),
+                .curve(4.7703, 14.3, 5.8, 13.2703, 5.8, 12),
+                .curve(5.8, 10.7297, 4.7703, 9.7, 3.5, 9.7),
+                .curve(2.2297, 9.7, 1.2, 10.7297, 1.2, 12),
+                .close,
+            ]),
+            GlassLayer(kind: .highlight(width: 0.45), elements: [
+                .move(1.95, 11.435),
+                .curve(2.1343, 10.9285, 2.5543, 10.544, 3.075, 10.405),
+            ]),
+        ]),
+        GlassPart(id: "receiver", anchor: CGPoint(x: 21.5, y: 12), tint: .accent, sees: nil, layers: [
+            GlassLayer(kind: .tube(width: 1.8), elements: [
+                .move(21.5, 8.5),
+                .line(21.5, 15.5),
+            ]),
+        ]),
+    ])
+}

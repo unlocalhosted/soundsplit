@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Combined output</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.4" rx="17" ry="2"/></g>
+  <g id="square-a" data-anchor="17.5 18.5"><path data-layer="body" d="M13.02 7H21.98C27.81 7 29 8.19 29 14.02V22.98C29 28.81 27.81 30 21.98 30H13.02C7.19 30 6 28.81 6 22.98V14.02C6 8.19 7.19 7 13.02 7Z"/><path data-layer="highlight" stroke-width="0.9" d="M7.8 11.8Q7.8 8.8 10.8 8.8"/></g>
+  <g id="square-b" data-anchor="30.5 29.5" data-sees="square-a"><path data-layer="body" d="M26.02 18H34.98C40.81 18 42 19.19 42 25.02V33.98C42 39.81 40.81 41 34.98 41H26.02C20.19 41 19 39.81 19 33.98V25.02C19 19.19 20.19 18 26.02 18Z"/><path data-layer="detail" data-tone="accent" d="M21.86 18H26.14C28.52 18 29 18.48 29 20.86V27.14C29 29.52 28.52 30 26.14 30H21.86C19.48 30 19 29.52 19 27.14V20.86C19 18.48 19.48 18 21.86 18Z"/><path data-layer="highlight" stroke-width="0.9" d="M20.8 22.8Q20.8 19.8 23.8 19.8"/></g>
+</svg>

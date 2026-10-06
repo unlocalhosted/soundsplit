@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Speaker</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="13" ry="2"/></g>
+  <g id="cabinet" data-anchor="24 42"><path data-layer="body" d="M19.78 5H28.22C34.27 5 35.5 6.23 35.5 12.28V34.72C35.5 40.77 34.27 42 28.22 42H19.78C13.73 42 12.5 40.77 12.5 34.72V12.28C12.5 6.23 13.73 5 19.78 5Z"/><path data-layer="detail" data-tone="ink" d="M21.7 13.6a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M14.2 9.8Q14.2 6.8 17.2 6.8"/></g>
+  <g id="woofer" data-anchor="24 29" data-sees="cabinet"><path data-layer="body" d="M16.8 29a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0Z"/><path data-layer="detail" data-tone="ink" d="M21.4 29a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M18.74 27.08A5.6 5.6 0 0 1 22.08 23.74"/></g>
+</svg>

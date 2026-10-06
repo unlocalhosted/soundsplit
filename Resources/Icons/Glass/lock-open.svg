@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Allowed</title>
+  <g id="path" data-tint="none"><path data-layer="tube" stroke-width="3.4" d="M3 30H45"/></g>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="41.4" rx="12" ry="2"/></g>
+  <g id="shackle" data-anchor="18.6 19" data-tint="none"><path data-layer="tube" stroke-width="3.4" d="M18.6 19V11.4A5.4 5.4 0 0 1 29.4 11.4V14.5"/></g>
+  <g id="body" data-sees="path" data-tint="none"><path data-layer="body" d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z"/><path data-layer="highlight" stroke-width="0.9" d="M15.2 26Q15.2 23.2 18 23.2"/></g>
+  <g id="keyhole"><path data-layer="detail" data-tone="amber" d="M22.78 30.35A2.3 2.3 0 1 1 25.22 30.35L25.7 34.2H22.3Z"/></g>
+</svg>
