@@ -34,9 +34,9 @@ struct RouteRow: View {
                 }
             }
             RouteVolumeControl(appName: route.appName, volume: $draft.volume)
-            if let message = store.messages[route.id], draft.enabled {
+            if let message = store.message(for: route) {
                 Text(message).foregroundStyle(.secondary).textSelection(.enabled)
-                if !message.hasPrefix("Waiting for") {
+                if needsRecovery {
                     HStack {
                         if !store.startingIDs.contains(route.id) { Button("Retry") { store.retry(route.id) } }
                         Button("Audio permissions") { openPermissions() }
@@ -45,7 +45,7 @@ struct RouteRow: View {
             } else {
                 Label(statusText, systemImage: draft.enabled ? "speaker.wave.2" : "pause.circle")
                     .foregroundStyle(.secondary)
-                if draft.enabled && !store.heardIDs.contains(route.id) {
+                if state.isPermissionRelated {
                     Button("Audio access…") { openPermissions() }
                         .help("Allow SoundSplit under System Audio Recording Only in Privacy & Security. If absent, use + to add SoundSplit.app.")
                 }
@@ -62,12 +62,21 @@ struct RouteRow: View {
         }
     }
 
+    private var state: RouteState { store.state(for: route) }
+
+    private var needsRecovery: Bool {
+        if case .error = state { return true }
+        return state == .permissionPending
+    }
+
     private var statusText: String {
-        if store.startingIDs.contains(route.id) { return "Starting route…" }
         let outputName = route.outputUID == AudioRoute.systemDefaultOutputUID ? store.defaultOutputName : route.outputName
-        if store.heardIDs.contains(route.id) { return "Audio received · playing through \(outputName)" }
-        if store.activeIDs.contains(route.id) { return "Ready · waiting for \(route.appName) audio" }
-        return "Paused · using system output"
+        switch state {
+        case .starting: return "Starting route…"
+        case .live: return "Audio received · playing through \(outputName)"
+        case .ready: return "Ready · waiting for \(route.appName) audio"
+        default: return "Paused · using system output"
+        }
     }
 
     private func openPermissions() {

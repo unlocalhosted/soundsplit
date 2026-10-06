@@ -4,13 +4,23 @@ import ServiceManagement
 
 @MainActor @Observable
 final class RouteStore {
+    /// Input peak above which a route counts as carrying audio.
+    static let heardThreshold: Float = 0.0001
+    /// A route stays live this long after its last audible peak, so gaps between songs don't flicker.
+    static let heardHold: TimeInterval = 10
+    /// Startup that blocks this long is assumed to be waiting on the macOS permission prompt.
+    static let permissionWait: TimeInterval = 8
+
     var routes: [AudioRoute] = []
     var devices: [AudioDevice] = []
     var apps: [AppChoice] = []
-    var messages: [UUID: String] = [:]
     var activeIDs = Set<UUID>()
     var heardIDs = Set<UUID>()
     var startingIDs = Set<UUID>()
+    /// Engine failures; a route with one stays stopped until Retry, a route change, or wake.
+    var failures: [UUID: RouteFailure] = [:]
+    /// Routes whose startup outlived `permissionWait`; like failures, they don't restart on their own.
+    var permissionWaitIDs = Set<UUID>()
     var defaultOutputName = "System default"
     var launchAtLogin = false
     var notice: String?
@@ -20,6 +30,7 @@ final class RouteStore {
     @ObservationIgnored private var startups: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var deviceIDs: [UUID: UInt32] = [:]
     @ObservationIgnored private var startTimes: [UUID: Date] = [:]
+    @ObservationIgnored private var lastHeard: [UUID: Date] = [:]
     @ObservationIgnored private var frameCounts: [UUID: UInt64] = [:]
     @ObservationIgnored private var renderedFrameCounts: [UUID: UInt64] = [:]
     @ObservationIgnored private var outputPeaks: [UUID: Float] = [:]
@@ -60,6 +71,30 @@ final class RouteStore {
     var activeCount: Int { activeIDs.count }
     var allPaused: Bool { !routes.contains(where: \.enabled) }
 
+    /// The one derivation of a route's user-facing state. Precedence runs top to bottom.
+    func state(for route: AudioRoute) -> RouteState {
+        guard route.enabled else { return .paused }
+        guard outputDevice(for: route) != nil else { return .attention(.deviceMissing(name: route.outputName)) }
+        if let failure = failures[route.id] { return .error(failure.reason) }
+        if permissionWaitIDs.contains(route.id) { return .permissionPending }
+        if startingIDs.contains(route.id) { return .starting }
+        guard activeIDs.contains(route.id) else { return .paused }
+        guard apps.contains(where: { $0.id == route.appBundleID }) else { return .attention(.appNotRunning(name: route.appName)) }
+        return heardIDs.contains(route.id) ? .live : .ready
+    }
+
+    /// Explanatory text for states that need one; nil when the short status line suffices.
+    func message(for route: AudioRoute) -> String? {
+        switch state(for: route) {
+        case .paused, .starting, .ready, .live: nil
+        case .attention(.deviceMissing(let name)): "Waiting for \(name). Audio follows system output until it returns."
+        case .attention(.appNotRunning(let name)): "Waiting for \(name) to open."
+        case .permissionPending:
+            "Audio setup is waiting for macOS. Allow SoundSplit under System Audio Recording Only; if absent, use + to add this app. Relaunch after granting access."
+        case .error: failures[route.id]?.detail
+        }
+    }
+
     func refreshCatalog() {
         devices = AudioHardwareCatalog.outputs()
         apps = AppChoice.running()
@@ -74,8 +109,9 @@ final class RouteStore {
         }
         let name = outputUID == AudioRoute.systemDefaultOutputUID ? "System default" : devices.first(where: { $0.uid == outputUID })?.name
         guard let name else { return }
-        routes.append(AudioRoute(appBundleID: app.id, appName: app.name, outputUID: outputUID, outputName: name))
+        routes.append(AudioRoute(appBundleID: app.id, appName: app.name, outputUID: outputUID, outputName: name, enabled: true))
         save()
+        reconcile()
     }
 
     func update(_ route: AudioRoute) {
@@ -84,7 +120,7 @@ final class RouteStore {
         routes[index] = route
         if previous.outputUID != route.outputUID || previous.enabled != route.enabled {
             stopEngine(route.id)
-            messages.removeValue(forKey: route.id)
+            clearProblems(route.id)
         }
         if let engine = engines[route.id] { Task { await engine.setVolume(route.volume) } }
         save()
@@ -94,7 +130,7 @@ final class RouteStore {
     func remove(_ id: UUID) {
         stopEngine(id)
         routes.removeAll { $0.id == id }
-        messages.removeValue(forKey: id)
+        clearProblems(id)
         save()
         reconcile()
     }
@@ -102,7 +138,8 @@ final class RouteStore {
     func pauseAll() {
         for index in routes.indices { routes[index].enabled = false }
         for id in Array(engines.keys) { stopEngine(id) }
-        messages.removeAll()
+        failures.removeAll()
+        permissionWaitIDs.removeAll()
         activeIDs.removeAll()
         save()
     }
@@ -116,7 +153,7 @@ final class RouteStore {
     }
 
     func retry(_ id: UUID) {
-        messages.removeValue(forKey: id)
+        clearProblems(id)
         stopEngine(id)
         reconcile()
     }
@@ -134,9 +171,20 @@ final class RouteStore {
 
     private func resume() {
         suspended = false
-        messages.removeAll()
+        failures.removeAll()
+        permissionWaitIDs.removeAll()
         refreshCatalog()
         reconcile()
+    }
+
+    private func outputDevice(for route: AudioRoute) -> AudioDevice? {
+        route.outputUID == AudioRoute.systemDefaultOutputUID
+            ? devices.first(where: { $0.id == defaultOutputID }) : devices.first(where: { $0.uid == route.outputUID })
+    }
+
+    private func clearProblems(_ id: UUID) {
+        failures.removeValue(forKey: id)
+        permissionWaitIDs.remove(id)
     }
 
     private func stopEngine(_ id: UUID) {
@@ -145,6 +193,7 @@ final class RouteStore {
         startTimes.removeValue(forKey: id)
         activeIDs.remove(id)
         heardIDs.remove(id)
+        lastHeard.removeValue(forKey: id)
         deviceIDs.removeValue(forKey: id)
         frameCounts.removeValue(forKey: id)
         renderedFrameCounts.removeValue(forKey: id)
@@ -157,17 +206,15 @@ final class RouteStore {
         guard !suspended else { return }
         for route in routes {
             guard route.enabled else { continue }
-            let output = route.outputUID == AudioRoute.systemDefaultOutputUID
-                ? devices.first(where: { $0.id == defaultOutputID }) : devices.first(where: { $0.uid == route.outputUID })
-            guard let device = output else {
+            guard let device = outputDevice(for: route) else {
+                // A missing output supersedes earlier problems; the route restarts when it returns.
                 stopEngine(route.id)
-                messages[route.id] = "Waiting for \(route.outputName). Audio follows system output until it returns."
+                clearProblems(route.id)
                 continue
             }
             if deviceIDs[route.id] != device.id {
                 stopEngine(route.id)
-                if messages[route.id]?.hasPrefix("Waiting for") == true { messages.removeValue(forKey: route.id) }
-                guard messages[route.id] == nil else { continue }
+                guard failures[route.id] == nil, !permissionWaitIDs.contains(route.id) else { continue }
                 let engine = AudioRouteEngine()
                 engines[route.id] = engine
                 deviceIDs[route.id] = device.id
@@ -184,26 +231,28 @@ final class RouteStore {
                         }
                         self.startingIDs.remove(route.id)
                         self.startTimes.removeValue(forKey: route.id)
-                        self.messages.removeValue(forKey: route.id)
+                        self.clearProblems(route.id)
                         self.startups.removeValue(forKey: route.id)
                         self.activeIDs.insert(route.id)
                     } catch {
                         guard let self, !Task.isCancelled, self.engines[route.id] === engine else { return }
                         self.startingIDs.remove(route.id)
                         self.startTimes.removeValue(forKey: route.id)
-                        self.messages.removeValue(forKey: route.id)
+                        self.permissionWaitIDs.remove(route.id)
                         self.startups.removeValue(forKey: route.id)
-                        self.messages[route.id] = error.localizedDescription
+                        self.failures[route.id] = RouteFailure(error)
                     }
                 }
             }
-            if let began = startTimes[route.id], Date().timeIntervalSince(began) > 8 {
-                messages[route.id] = "Audio setup is waiting for macOS. Allow SoundSplit under System Audio Recording Only; if absent, use + to add this app. Relaunch after granting access."
+            if let began = startTimes[route.id], Date().timeIntervalSince(began) > Self.permissionWait,
+               !permissionWaitIDs.contains(route.id) {
+                permissionWaitIDs.insert(route.id)
             }
             guard activeIDs.contains(route.id), let engine = engines[route.id] else { continue }
-            if !apps.contains(where: { $0.id == route.appBundleID }) {
-                messages[route.id] = "Waiting for \(route.appName) to open."
-            } else { messages.removeValue(forKey: route.id) }
+            if heardIDs.contains(route.id),
+               Date().timeIntervalSince(lastHeard[route.id] ?? .distantPast) > Self.heardHold {
+                heardIDs.remove(route.id)
+            }
             Task { [weak self] in
                 let metrics = await engine.metrics()
                 guard let self, self.engines[route.id] === engine else { return }
@@ -211,8 +260,10 @@ final class RouteStore {
                 self.renderedFrameCounts[route.id] = metrics.renderedFrames
                 self.outputPeaks[route.id] = metrics.outputPeak
                 self.inputPeaks[route.id] = metrics.peak
-                if metrics.peak > 0.0001 { self.heardIDs.insert(route.id) }
-                else { self.heardIDs.remove(route.id) }
+                if metrics.peak > Self.heardThreshold {
+                    self.lastHeard[route.id] = Date()
+                    if !self.heardIDs.contains(route.id) { self.heardIDs.insert(route.id) }
+                }
             }
         }
     }
@@ -225,21 +276,25 @@ final class RouteStore {
     }
 
     private func writeDiagnostics() {
+        let now = Date()
         let snapshots: [[String: Any]] = routes.map { route in
             let capturedFrames: UInt64 = frameCounts[route.id] ?? 0
             let playedFrames: UInt64 = renderedFrameCounts[route.id] ?? 0
             let inputPeak: Float = inputPeaks[route.id] ?? 0
             let outputPeak: Float = outputPeaks[route.id] ?? 0
+            let heardAgo: Any = lastHeard[route.id].map { (now.timeIntervalSince($0) * 10).rounded() / 10 } ?? NSNull()
             return ["app": route.appName, "bundleID": route.appBundleID, "output": route.outputName,
-             "enabled": route.enabled, "active": activeIDs.contains(route.id), "starting": startingIDs.contains(route.id),
+             "enabled": route.enabled, "state": state(for: route).code,
+             "active": activeIDs.contains(route.id), "starting": startingIDs.contains(route.id),
              "frames": capturedFrames, "heardAudio": heardIDs.contains(route.id),
+             "lastHeardSecondsAgo": heardAgo,
              "renderedFrames": playedFrames,
              "inputPeak": inputPeak, "outputPeak": outputPeak,
              "volume": route.volume,
-             "message": messages[route.id] ?? ""]
+             "message": message(for: route) ?? ""]
         }
         let snapshot: [String: Any] = ["defaultOutput": defaultOutputName, "routes": snapshots,
-            "updated": Date().ISO8601Format()]
+            "updated": now.ISO8601Format()]
         if let data = try? JSONSerialization.data(withJSONObject: snapshot, options: .prettyPrinted) {
             try? data.write(to: storage.appendingPathComponent("status.json"), options: .atomic)
         }
