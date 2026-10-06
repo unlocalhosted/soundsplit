@@ -13,6 +13,18 @@ xcrun swiftc -swift-version 6 -O -sdk "$sdk_dir" -target arm64-apple-macosx26.0 
     "${swift_files[@]}" "$build_dir/AudioBridge.o" -lc++ \
     -framework CoreAudio -framework Foundation -framework AppKit -framework SwiftUI -framework ServiceManagement -framework AVFoundation \
     -o "$app_dir/Contents/MacOS/SoundSplit"
+# SwiftUI shaders: compile every .metal into the bundle's default.metallib (ShaderLibrary.default).
+metal_files=("$project_dir"/Sources/**/*.metal(N))
+if (( ${#metal_files} )); then
+    mkdir -p "$app_dir/Contents/Resources"
+    air_files=()
+    for metal_file in "${metal_files[@]}"; do
+        air_file="$build_dir/${metal_file:t:r}.air"
+        xcrun -sdk macosx metal -std=metal3.1 -O3 -mmacosx-version-min=26.0 -c "$metal_file" -o "$air_file"
+        air_files+=("$air_file")
+    done
+    xcrun -sdk macosx metallib "${air_files[@]}" -o "$app_dir/Contents/Resources/default.metallib"
+fi
 cp "$project_dir/Info.plist" "$app_dir/Contents/Info.plist"
 # Prefer an existing development identity so privacy authorization can survive
 # subsequent builds. The override supports another identity or explicit ad-hoc '-'.

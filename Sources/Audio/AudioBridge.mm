@@ -4,6 +4,7 @@
 #import <CoreAudio/AudioHardwareTapping.h>
 #import <CoreAudio/CATapDescription.h>
 #include <libproc.h>
+#include <dlfcn.h>
 #include <atomic>
 #include <algorithm>
 #include <array>
@@ -33,7 +34,21 @@ struct SSRoute {
     std::vector<AudioObjectID> lastAudioProcessIDs;
 };
 
-// Audio helpers belong to the application whose bundle contains their executable.
+// libsystem SPI, looked up at runtime: without it only the responsible-process rule is lost.
+static pid_t responsiblePID(pid_t pid) {
+    using Lookup = pid_t (*)(pid_t);
+    static Lookup lookup = reinterpret_cast<Lookup>(dlsym(RTLD_DEFAULT, "responsibility_get_pid_responsible_for_pid"));
+    return lookup ? lookup(pid) : 0;
+}
+
+static bool executableHasPrefix(pid_t pid, NSString *prefix) {
+    char path[PROC_PIDPATHINFO_MAXSIZE]{};
+    if (pid <= 0 || proc_pidpath(pid, path, sizeof(path)) <= 0) return false;
+    return [[[NSString stringWithUTF8String:path] stringByResolvingSymlinksInPath] hasPrefix:prefix];
+}
+
+// Audio helpers belong to the application whose bundle contains their executable,
+// or that macOS holds responsible for them (Safari's WebKit GPU process lives in /System).
 // PID/path lookup stays off audio callbacks. Refresh handles lazily launched browser
 // audio services and helper restarts without separate user-visible routes.
 void SSRouteRefreshSources(SSRoute *route) {
@@ -58,11 +73,12 @@ void SSRouteRefreshSources(SSRoute *route) {
                 pid_t pid = 0;
                 size = sizeof(pid);
                 address.mSelector = kAudioProcessPropertyPID;
-                char path[PROC_PIDPATHINFO_MAXSIZE]{};
-                if (AudioObjectGetPropertyData(id, &address, 0, nullptr, &size, &pid) == noErr
-                    && proc_pidpath(pid, path, sizeof(path)) > 0) {
-                    NSString *executable = [[NSString stringWithUTF8String:path] stringByResolvingSymlinksInPath];
-                    belongs = [executable hasPrefix:prefix];
+                if (AudioObjectGetPropertyData(id, &address, 0, nullptr, &size, &pid) == noErr) {
+                    belongs = executableHasPrefix(pid, prefix);
+                    if (!belongs) {
+                        pid_t owner = responsiblePID(pid);
+                        belongs = owner > 0 && owner != pid && executableHasPrefix(owner, prefix);
+                    }
                 }
             }
             if (belongs) { [processes addObject:@(id)]; [route->bundleIDs addObject:name]; }

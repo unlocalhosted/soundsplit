@@ -11,8 +11,9 @@ enum AudioHardwareCatalog {
         return ids.compactMap { id in
             guard hasOutput(id), let uid = string(id, kAudioDevicePropertyDeviceUID),
                   let name = string(id, kAudioObjectPropertyName), !name.hasPrefix("SoundSplit") else { return nil }
+            let identity = DeviceIdentity.read(id, uid: uid, name: name)
             return AudioDevice(id: id, uid: uid, name: name,
-                isBuiltIn: number(id, kAudioDevicePropertyTransportType) == kAudioDeviceTransportTypeBuiltIn)
+                isBuiltIn: identity.transportType == kAudioDeviceTransportTypeBuiltIn, identity: identity)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -20,7 +21,7 @@ enum AudioHardwareCatalog {
         number(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice)
     }
 
-    private static func number(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> UInt32 {
+    static func number(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> UInt32 {
         var address = AudioObjectPropertyAddress(mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         var value: UInt32 = 0
@@ -29,7 +30,7 @@ enum AudioHardwareCatalog {
         return value
     }
 
-    private static func string(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
+    static func string(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
         var address = AudioObjectPropertyAddress(mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         var value: Unmanaged<CFString>?

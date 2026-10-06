@@ -80,7 +80,7 @@ extension SoundCue {
         return (left, right)
     }
 
-    private static func write(_ channels: [[Float]], to url: URL) throws {
+    static func write(_ channels: [[Float]], to url: URL) throws {
         let frames = channels[0].count
         guard let format = AVAudioFormat(standardFormatWithSampleRate: SoundSynthesis.sampleRate,
                                          channels: AVAudioChannelCount(channels.count)),

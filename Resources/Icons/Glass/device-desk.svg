@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Desk audio</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="40.6" rx="20" ry="2"/></g>
+  <g id="box" data-anchor="24 37"><path data-layer="body" d="M11.52 15H36.48C42.31 15 43.5 16.19 43.5 22.02V29.98C43.5 35.81 42.31 37 36.48 37H11.52C5.69 37 4.5 35.81 4.5 29.98V22.02C4.5 16.19 5.69 15 11.52 15Z"/><path data-layer="detail" data-tone="accent" d="M10.7 26a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M6.2 19.8Q6.2 16.8 9.2 16.8"/></g>
+  <g id="knob" data-anchor="31 26" data-sees="box"><path data-layer="body" d="M24.4 26a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0Z"/><path data-layer="detail" data-tone="ink" d="M31 20.8V24.6"/><path data-layer="highlight" stroke-width="0.9" d="M26.3 24.29A5 5 0 0 1 29.29 21.3"/></g>
+</svg>

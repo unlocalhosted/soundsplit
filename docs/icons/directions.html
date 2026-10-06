@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundSplit Icon Directions</title>
+<meta name="description" content="Four art directions for SoundSplit's icons, each with the same five glyphs, a menu-bar template, event-driven motion and a Plays on list.">
+<style>
+:root {
+  --bg: #F3F2EF; --surface: #FFFFFF; --ink: #19191C; --muted: #66666C; --faint: #8E8E94; --line: rgba(20,20,30,.09);
+  --focus: #4F46E5; --btn: #19191C; --btn-ink: #FFFFFF;
+  --tile-l: #FBFBFA; --tile-d: #1D1D20; --tile-l-line: rgba(0,0,0,.06); --tile-d-line: rgba(255,255,255,.07);
+  --r-s: 8px; --r-m: 14px; --r-l: 22px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111113; --surface: #19191C; --ink: #F1F1F3; --muted: #A0A0A7; --faint: #77777E; --line: rgba(255,255,255,.08);
+    --focus: #8B93FF; --btn: #F1F1F3; --btn-ink: #111113; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111113; --surface: #19191C; --ink: #F1F1F3; --muted: #A0A0A7; --faint: #77777E; --line: rgba(255,255,255,.08);
+  --focus: #8B93FF; --btn: #F1F1F3; --btn-ink: #111113; color-scheme: dark;
+}
+
+/* Icon tokens per tile tone. Light values are also the fallbacks baked into the .svg files. */
+.tl {
+  --A-ind-hi: rgba(214,217,255,.95); --A-ind-lo: rgba(92,96,236,.86); --A-ind-deep: #312E81; --A-ind-ca: #8B93FF;
+  --A-clr-hi: rgba(255,255,255,.96); --A-clr-lo: rgba(170,180,200,.72); --A-clr-deep: #4B5568; --A-clr-ca: #9DBBFF;
+  --A-grn-hi: rgba(214,250,226,.96); --A-grn-lo: rgba(36,178,92,.9); --A-grn-deep: #0E5A2A; --A-grn-ca: #5BE08C;
+  --A-tea-hi: rgba(205,247,240,.96); --A-tea-lo: rgba(18,160,146,.88); --A-tea-deep: #0B524B; --A-tea-ca: #3FD9C6;
+  --A-amb-hi: #FFE7A8; --A-amb-lo: #D97706; --A-amb-deep: #7C2D12; --A-amb-ca: #FBBF24;
+  --A-spec: rgba(255,255,255,.95); --A-shadow: rgba(20,24,48,.26); --A-disp: #3A4150;
+  --B-body: #E3DFD6; --B-body2: #D3CEC2; --B-ink: #1E1D1B; --B-sig: #FF5A1F; --B-sig-soft: #FFB592;
+  --C-ink: #17171A; --C-key: #C2410C;
+  --D-ink: #1C1C1E; --D-key: #FF9F0A; --D-lit: transparent;
+  --tile: var(--tile-l); --tile-line: var(--tile-l-line); --tile-ink: #1D1D1F; --tile-muted: #6E6E73;
+}
+.td {
+  --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shade: #000; --g-shadow: rgba(0,0,0,.62); --g-milk: #737987; --g-disp: #0B0D12;
+  --g-cl-0: rgba(255,255,255,.22); --g-cl-1: rgba(255,255,255,.04); --g-cl-t0: rgba(255,255,255,.6); --g-cl-t1: rgba(200,208,225,.2); --g-cl-t2: rgba(0,0,0,.35);
+  --g-fr-0: rgba(255,255,255,.32); --g-fr-1: rgba(255,255,255,.14); --g-fr-t0: rgba(255,255,255,.55); --g-fr-t1: rgba(220,225,235,.3); --g-fr-t2: rgba(120,128,145,.45);
+  --g-ind-hi: #A3A9FF; --g-ind-lo: #5B5FF5; --g-ind-deep: #2B2896; --g-ind-ca: #6C73FF;
+  --g-sil-hi: #C9D2E0; --g-sil-lo: #6E7A90; --g-sil-deep: #2C3444; --g-sil-ca: #7F9CD6;
+  --g-grn-ca: #2FC46C; --g-tea-ca: #22BBA8;
+  --A-ind-hi: rgba(170,176,255,.8); --A-ind-lo: rgba(67,56,202,.82); --A-ind-deep: #B4BCFF; --A-ind-ca: #6D74FF;
+  --A-clr-hi: rgba(255,255,255,.6); --A-clr-lo: rgba(120,130,150,.42); --A-clr-deep: #DCE2EE; --A-clr-ca: #6E8FD8;
+  --A-grn-hi: rgba(175,245,200,.88); --A-grn-lo: rgba(22,150,72,.92); --A-grn-deep: #A5F3C2; --A-grn-ca: #2FBF6B;
+  --A-tea-hi: rgba(165,240,228,.85); --A-tea-lo: rgba(13,140,128,.92); --A-tea-deep: #9CEFE2; --A-tea-ca: #22B8A6;
+  --A-amb-hi: #FFE7A8; --A-amb-lo: #F59E0B; --A-amb-deep: #FCD34D; --A-amb-ca: #F59E0B;
+  --A-spec: rgba(255,255,255,.88); --A-shadow: rgba(0,0,0,.62); --A-disp: #0C0E13;
+  --B-body: #3B3934; --B-body2: #4A4740; --B-ink: #F3EFE6; --B-sig: #FF6B35; --B-sig-soft: #A9502C;
+  --C-ink: #EFEDE8; --C-key: #FB923C;
+  --D-ink: #E9E9EB; --D-key: #FF9F0A; --D-lit: transparent;
+  --tile: var(--tile-d); --tile-line: var(--tile-d-line); --tile-ink: #F2F2F7; --tile-muted: #98989D;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: color-mix(in oklab, var(--focus) 28%, transparent); }
+main { max-width: 1280px; margin: 0 auto; padding: var(--s7) var(--s4) var(--s8); }
+a { color: inherit; text-underline-offset: 3px; }
+button, input { font: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+.top { display: grid; gap: var(--s5); grid-template-columns: 1fr auto; align-items: end; margin-bottom: var(--s7); }
+.top h1 { font: 600 clamp(30px, 4.4vw, 48px)/1.04 -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.028em; margin: 0; text-wrap: balance; }
+.top p { margin: var(--s3) 0 0; color: var(--muted); max-width: 62ch; }
+.controls { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: flex-end; }
+.seg { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 3px; box-shadow: 0 0 0 1px var(--line); }
+.seg button { border: 0; background: none; color: var(--muted); padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
+.toggle { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; color: var(--muted); background: var(--surface);
+  padding: 6px 12px; border-radius: 999px; box-shadow: 0 0 0 1px var(--line); cursor: pointer; user-select: none; }
+.toggle input { accent-color: var(--ink); margin: 0; }
+nav.jump { display: flex; flex-wrap: wrap; gap: var(--s2); margin: calc(-1 * var(--s5)) 0 var(--s7); }
+nav.jump a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line); text-decoration: none; font-size: 13px; font-weight: 500; }
+nav.jump a span.chip { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; background: var(--tile); }
+nav.jump a svg { width: 20px; height: 20px; }
+
+section.dir { padding-top: var(--s7); margin-top: var(--s7); border-top: 1px solid var(--line); scroll-margin-top: var(--s4); }
+.dir-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--s6); align-items: start; margin-bottom: var(--s6); }
+.dir-head h2 { margin: 0; font: 600 clamp(28px, 3.4vw, 40px)/1.05 -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.024em; display: flex; align-items: baseline; gap: 14px; }
+.dir-head h2 .letter { font-size: .5em; font-weight: 500; color: var(--faint); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.dir-head .thesis { margin: var(--s3) 0 0; color: var(--muted); max-width: 64ch; }
+.dir-head dl { margin: 0; padding: var(--s4) var(--s5); background: var(--surface); border-radius: var(--r-m); box-shadow: 0 0 0 1px var(--line); }
+.dir-head dt { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.dir-head dd { margin: 0; color: var(--muted); font-size: 14px; }
+
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.tile { background: var(--tile); color: var(--tile-ink); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--tile-line); }
+.hero .tile { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); padding: var(--s6) var(--s4) var(--s5); }
+.hero figure { margin: 0; display: grid; justify-items: center; gap: var(--s3); }
+.hero figure svg { width: min(128px, 100%); height: auto; aspect-ratio: 1; overflow: visible; }
+.hero figcaption { font-size: 12px; color: var(--tile-muted); text-align: center; }
+
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); margin-top: var(--s3); }
+.panel { background: var(--surface); border-radius: var(--r-l); box-shadow: 0 0 0 1px var(--line); padding: var(--s5); min-width: 0; }
+.panel h3 { margin: 0 0 var(--s4); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: var(--s3); }
+.panel h3 small { font-weight: 400; color: var(--faint); }
+
+.ladder { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.ladder .tile { padding: var(--s3) var(--s3) var(--s2); border-radius: var(--r-m); }
+.ladder table { border-collapse: collapse; width: 100%; }
+.ladder td { padding: 6px 2px; text-align: center; vertical-align: middle; }
+.ladder th { font-size: 10px; font-weight: 500; color: var(--tile-muted); padding: 0 0 4px; font-variant-numeric: tabular-nums; }
+.ladder svg { display: inline-block; vertical-align: middle; overflow: visible; }
+
+.menubar { height: 30px; display: flex; align-items: center; gap: 14px; padding: 0 12px; border-radius: 10px; font-size: 13px; margin-bottom: var(--s2); }
+.menubar.l { background: linear-gradient(180deg, rgba(246,246,248,.92), rgba(236,236,240,.92)); color: #1d1d1f; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.menubar.d { background: linear-gradient(180deg, rgba(48,48,54,.95), rgba(36,36,40,.95)); color: #f5f5f7; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.menubar .app { font-weight: 600; }
+.menubar .menu { opacity: .82; }
+.menubar .spacer { flex: 1; }
+.menubar .item { display: grid; place-items: center; width: 28px; height: 22px; border-radius: 5px; }
+.menubar .item.on { background: rgba(127,127,127,.22); }
+.menubar svg { width: 18px; height: 18px; display: block; }
+.menubar .clock { font-variant-numeric: tabular-nums; opacity: .9; }
+.tplset { display: flex; gap: 6px; align-items: center; }
+
+.popover { margin-top: var(--s4); border-radius: 16px; padding: 10px; max-width: 340px; }
+.popover.tl { background: rgba(250,250,251,.96); box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 12px 32px -8px rgba(20,20,40,.22); }
+.popover.td { background: rgba(38,38,42,.96); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 32px -8px rgba(0,0,0,.6); }
+.app-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 6px 6px 10px; }
+.app-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(160deg, #3BE07A, #17A34A); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.app-row .name { font-weight: 600; font-size: 13px; color: var(--tile-ink); }
+.app-row .state { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tile-muted); }
+.app-row .state svg { width: 16px; height: 16px; }
+.vol { width: 70px; height: 4px; border-radius: 4px; background: rgba(127,127,127,.25); position: relative; }
+.vol::after { content: ""; position: absolute; inset: 0 30% 0 0; border-radius: 4px; background: var(--tile-ink); opacity: .7; }
+.vol::before { content: ""; position: absolute; left: calc(70% - 7px); top: -5px; width: 14px; height: 14px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 1px 3px rgba(0,0,0,.25); z-index: 1; }
+.plays { font-size: 11px; font-weight: 600; color: var(--tile-muted); padding: 4px 8px 4px; }
+.dev { display: grid; grid-template-columns: 22px 1fr 14px; gap: 9px; align-items: center; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: var(--tile-ink); }
+.dev svg { width: 22px; height: 22px; overflow: visible; }
+.dev .check { color: var(--tile-ink); font-weight: 600; font-size: 12px; text-align: right; }
+.dev.sel { background: rgba(127,127,127,.13); }
+.dev .ph { width: 22px; height: 22px; }
+.ask { display: grid; grid-template-columns: 22px 1fr auto; gap: 9px; align-items: center; margin-top: 8px; padding: 8px; border-radius: 10px; background: rgba(127,127,127,.09); font-size: 12px; color: var(--tile-ink); }
+.ask svg { width: 22px; height: 22px; overflow: visible; }
+.ask b { font-weight: 600; }
+.ask span.btn { font-size: 12px; padding: 3px 10px; border-radius: 6px; background: var(--tile-ink); color: var(--tile); font-weight: 500; }
+
+.motion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
+.demo { display: grid; grid-template-rows: auto 1fr auto; gap: var(--s3); }
+.demo h3 { margin: 0; }
+.demo { grid-template-rows: auto auto auto 1fr; }
+.stage { display: grid; place-items: center; height: 200px; border-radius: var(--r-m); position: relative; }
+.stage svg { width: 120px; height: 120px; overflow: visible; }
+.stage .meter { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 3px; border-radius: 3px; background: rgba(127,127,127,.18); overflow: hidden; }
+.stage .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--tile-muted); border-radius: 3px; }
+.stage .meter-label { position: absolute; left: 14px; bottom: 20px; font-size: 10px; color: var(--tile-muted); }
+.stage .status { position: absolute; top: 12px; left: 14px; font-size: 11px; color: var(--tile-muted); }
+.events { display: flex; flex-wrap: wrap; gap: 6px; }
+.events button { border: 0; cursor: pointer; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 500;
+  background: var(--btn); color: var(--btn-ink); transition: transform .12s cubic-bezier(.2,.8,.2,1), opacity .12s; }
+.events button.ghost { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.events button:hover { opacity: .88; }
+.events button:active { transform: scale(.97); }
+.quiet-putty { --B-sig: var(--B-body2); }
+.quiet-glass { --A-clr-ca: transparent; }
+.tl .sel-grille { --D-lit: #5B5FEF; } .td .sel-grille { --D-lit: #8B93FF; }
+.note { margin: var(--s7) 0 0; color: var(--faint); font-size: 13px; max-width: 72ch; }
+
+.grammar { list-style: none; padding: 0; margin: calc(-1 * var(--s5)) 0 var(--s6); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.grammar li { background: var(--surface); border-radius: var(--r-m); box-shadow: 0 0 0 1px var(--line); padding: var(--s4); font-size: 13px; color: var(--muted); }
+.grammar b { color: var(--ink); font-weight: 600; }
+.rec { font: 500 12px/1 -apple-system, system-ui, sans-serif; letter-spacing: 0; padding: 6px 10px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); align-self: center; }
+.pops { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.pops .popover { margin: 0; max-width: none; }
+.mnote { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.mnote b { color: var(--ink); font-weight: 600; }
+.parked-dir { margin-top: var(--s5); }
+.parked-dir h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.parked-dir p { margin: 0 0 var(--s3); color: var(--muted); font-size: 13px; max-width: 80ch; }
+.parked-dir .tile { padding: var(--s4); }
+#tpl { padding: var(--s4); }
+@media (max-width: 980px) { .grammar, .pops { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 980px) {
+  .dir-head, .row2, .hero { grid-template-columns: 1fr; }
+  .motion { grid-template-columns: 1fr; }
+  .top { grid-template-columns: 1fr; }
+  .controls { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .hero .tile { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s5); }
+  .ladder { grid-template-columns: 1fr; }
+  .menubar .menu:nth-of-type(n+4) { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Glass prototypes</h1>
+      <p>SoundSplit's icons as small objects of glass, in three variants on the same five icons. The material is the motion vocabulary: every change of material means something happened to the sound.</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Page theme">
+        <button type="button" data-theme-set="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="rm"> Reduce motion</label>
+      <label class="toggle"><input type="checkbox" id="snd" checked> Glass cues</label>
+    </div>
+  </header>
+  <ul class="grammar">
+    <li><b>Soft frost</b> is rest. <b>Dense frost</b>, colour drained to cool grey, means blocked or paused. <b>Thin frost</b> means open.</li>
+    <li><b>Backlight</b> means sound is present: colour glows through the frost from the source side, as bright as the level.</li>
+    <li><b>Glint</b> means arrival. It sweeps from the side the sound came from.</li>
+    <li><b>One light</b>, top-left, for the whole app. Highlights move only because something moved.</li>
+  </ul>
+  <nav class="jump" id="jump" aria-label="Variants"></nav>
+  <div id="dirs"></div>
+  <section class="dir" id="menubar">
+    <div class="dir-head"><div><h2>Menu bar</h2><p class="thesis">Glass does not survive an 18 px template image, so every variant shares one crisp monochrome set built from the same silhouettes: solid bodies, the keyhole as a knockout, the waves as plain arcs.</p></div></div>
+    <div class="panel" id="tpl"></div>
+  </section>
+  <section class="dir" id="parked">
+    <div class="dir-head"><div><h2>Parked directions</h2><p class="thesis">Explored before Glass was chosen. Kept for reference, not polished.</p></div></div>
+  </section>
+  <p class="note">Springs are integrated in the page (semi-implicit Euler, 2 ms substeps) from the Motion tokens: snap 0.18/0.90, settle 0.32/0.82, bounce 0.45/0.65 as response/damping fraction. Level ballistics use MeterTiming (60 ms attack, 300 ms release). Reduce Motion keeps frost, clear and tint (they are state) and drops travel, squash and glint. SVG sources: docs/icons/directions/&lt;variant&gt;/.</p>
+</main>
+<script>
+/* SoundSplit icon directions: one geometry library, four art directions.
+ * Plain script (no modules) so the same source is inlined into directions.html
+ * and evaluated by scripts/gen-directions.mjs to write the .svg files.
+ * Grid: 48 x 48 units. Light comes from the top left in every dimensional style.
+ * Every animatable part is a <g data-part="..."> so MOTION.md events can drive it.
+ */
+var SS = (function () {
+  'use strict';
+  var f = function (n) { return +(+n).toFixed(2); };
+  var V = function (name, fb) { return 'var(--' + name + ',' + fb + ')'; };
+  var rad = function (d) { return d * Math.PI / 180; };
+
+  /* ---------- geometry primitives ---------- */
+
+  // Continuous-corner rounded rect (squircle-ish): corners start 1.3r from the
+  // vertex and pull tight, so the curvature ramps instead of snapping like an arc.
+  function sq(x, y, w, h, r) {
+    var a = Math.min(r * 1.3, w / 2, h / 2), c = r * 0.22;
+    var X = x + w, Y = y + h;
+    return 'M' + f(x + a) + ' ' + f(y) + 'H' + f(X - a) +
+      'C' + f(X - c) + ' ' + f(y) + ' ' + f(X) + ' ' + f(y + c) + ' ' + f(X) + ' ' + f(y + a) +
+      'V' + f(Y - a) +
+      'C' + f(X) + ' ' + f(Y - c) + ' ' + f(X - c) + ' ' + f(Y) + ' ' + f(X - a) + ' ' + f(Y) +
+      'H' + f(x + a) +
+      'C' + f(x + c) + ' ' + f(Y) + ' ' + f(x) + ' ' + f(Y - c) + ' ' + f(x) + ' ' + f(Y - a) +
+      'V' + f(y + a) +
+      'C' + f(x) + ' ' + f(y + c) + ' ' + f(x + c) + ' ' + f(y) + ' ' + f(x + a) + ' ' + f(y) + 'Z';
+  }
+  function circ(cx, cy, r) {
+    return 'M' + f(cx - r) + ' ' + f(cy) + 'a' + f(r) + ' ' + f(r) + ' 0 1 0 ' + f(2 * r) + ' 0a' + f(r) + ' ' + f(r) + ' 0 1 0 ' + f(-2 * r) + ' 0Z';
+  }
+  // Keyhole as one outline (round head + flared slot) so it can be an evenodd knockout.
+  function keyhole(cx, cy, r, bottom, hw) {
+    var a = rad(58), lx = cx - r * Math.cos(a), rx = cx + r * Math.cos(a), yy = cy + r * Math.sin(a);
+    return 'M' + f(lx) + ' ' + f(yy) + 'A' + r + ' ' + r + ' 0 1 1 ' + f(rx) + ' ' + f(yy) + 'L' + f(cx + hw) + ' ' + f(bottom) + 'H' + f(cx - hw) + 'Z';
+  }
+  function pt(cx, cy, r, deg) { return [cx + r * Math.cos(rad(deg)), cy + r * Math.sin(rad(deg))]; }
+  function arc(cx, cy, r, a0, a1) {
+    var p0 = pt(cx, cy, r, a0), p1 = pt(cx, cy, r, a1);
+    var large = Math.abs(a1 - a0) > 180 ? 1 : 0, sweep = a1 > a0 ? 1 : 0;
+    return 'M' + f(p0[0]) + ' ' + f(p0[1]) + 'A' + f(r) + ' ' + f(r) + ' 0 ' + large + ' ' + sweep + ' ' + f(p1[0]) + ' ' + f(p1[1]);
+  }
+  // Arc as cubic segments (for the brush engine).
+  function arcSegs(cx, cy, r, a0, a1) {
+    var n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 90)), segs = [], step = (a1 - a0) / n;
+    for (var i = 0; i < n; i++) {
+      var s = rad(a0 + i * step), e = rad(a0 + (i + 1) * step), k = 4 / 3 * Math.tan((e - s) / 4);
+      var p0 = [cx + r * Math.cos(s), cy + r * Math.sin(s)], p3 = [cx + r * Math.cos(e), cy + r * Math.sin(e)];
+      segs.push([p0[0], p0[1], p0[0] - k * r * Math.sin(s), p0[1] + k * r * Math.cos(s),
+        p3[0] + k * r * Math.sin(e), p3[1] - k * r * Math.cos(e), p3[0], p3[1]]);
+    }
+    return segs;
+  }
+  function line(x0, y0, x1, y1) { return [x0, y0, x0 + (x1 - x0) / 3, y0 + (y1 - y0) / 3, x0 + 2 * (x1 - x0) / 3, y0 + 2 * (y1 - y0) / 3, x1, y1]; }
+
+  /* ---------- brush engine (direction C) ----------
+   * A broad-nib pen: width depends on stroke direction relative to a fixed nib
+   * angle, so every glyph is "written by the same hand". An optional envelope
+   * multiplies the width along the stroke (attack -> sustain -> decay).          */
+  function sample(segs, per) {
+    var pts = [];
+    segs.forEach(function (s, si) {
+      for (var i = (si ? 1 : 0); i <= per; i++) {
+        var t = i / per, u = 1 - t;
+        var x = u * u * u * s[0] + 3 * u * u * t * s[2] + 3 * u * t * t * s[4] + t * t * t * s[6];
+        var y = u * u * u * s[1] + 3 * u * u * t * s[3] + 3 * u * t * t * s[5] + t * t * t * s[7];
+        var dx = 3 * u * u * (s[2] - s[0]) + 6 * u * t * (s[4] - s[2]) + 3 * t * t * (s[6] - s[4]);
+        var dy = 3 * u * u * (s[3] - s[1]) + 6 * u * t * (s[5] - s[3]) + 3 * t * t * (s[7] - s[5]);
+        if (Math.abs(dx) + Math.abs(dy) < 1e-6) { dx = s[6] - s[0]; dy = s[7] - s[1]; }
+        pts.push({ x: x, y: y, a: Math.atan2(dy, dx) });
+      }
+    });
+    var L = 0; pts[0].s = 0;
+    for (var i = 1; i < pts.length; i++) { L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); pts[i].s = L; }
+    pts.forEach(function (p) { p.u = L ? p.s / L : 0; p.L = L; });
+    return pts;
+  }
+  function brush(segs, o) {
+    o = o || {};
+    var nib = rad(o.nib == null ? 24 : o.nib), wMin = o.wMin == null ? 1.3 : o.wMin, wMax = o.wMax == null ? 5.2 : o.wMax;
+    var pts = sample(segs, o.per || 28);
+    var W = pts.map(function (p) {
+      var w = wMin + (wMax - wMin) * Math.abs(Math.sin(p.a - nib));
+      if (o.width) w = o.width(p, w);
+      return Math.max(0.05, w);
+    });
+    var Lp = [], Rp = [];
+    pts.forEach(function (p, i) {
+      var h = W[i] / 2, nx = -Math.sin(p.a), ny = Math.cos(p.a);
+      Lp.push([p.x + nx * h, p.y + ny * h]); Rp.push([p.x - nx * h, p.y - ny * h]);
+    });
+    var cap = function (p, w, from, to) {
+      var out = [], n = 8;
+      for (var k = 1; k < n; k++) { var t = from + (to - from) * k / n; out.push([p.x + Math.cos(t) * w / 2, p.y + Math.sin(t) * w / 2]); }
+      return out;
+    };
+    var e = pts[pts.length - 1], s0 = pts[0];
+    var ring = Lp.concat(cap(e, W[W.length - 1], e.a + Math.PI / 2, e.a - Math.PI / 2))
+      .concat(Rp.slice().reverse()).concat(cap(s0, W[0], s0.a - Math.PI / 2, s0.a - 3 * Math.PI / 2));
+    return 'M' + ring.map(function (q) { return f(q[0]) + ' ' + f(q[1]); }).join('L') + 'Z';
+  }
+  function smooth(e0, e1, x) { var t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  // Sound envelope as a width multiplier: full at attack, holds, decays to `floor`.
+  function envelope(decayFrom, floor) {
+    return function (p, w) { return w * (1 - (1 - floor) * Math.pow(smooth(decayFrom, 1, p.u), 0.85)); };
+  }
+
+  /* ---------- shared shells ---------- */
+  function svg(inner, o) {
+    o = o || {};
+    var t = o.title ? '<title>' + o.title + '</title>' : '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="' + (o.size || 48) + '" height="' + (o.size || 48) + '"' +
+      (o.cls ? ' class="' + o.cls + '"' : '') + ' role="img" aria-label="' + (o.title || '') + '">' + t + inner + '</svg>';
+  }
+  var G = function (part, inner, extra) { return '<g data-part="' + part + '"' + (extra || '') + '>' + inner + '</g>'; };
+
+  // Mono template glyphs shared by A (and reused as menu-bar fallback). currentColor only.
+  var TPL = {
+    headphones: function () {
+      return G('band', '<path d="' + arc(24, 25, 13, 180, 360) + '" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>') +
+        G('cup-l', '<path d="' + sq(5, 23, 12, 19, 5.5) + '" fill="currentColor"/>') +
+        G('cup-r', '<path d="' + sq(31, 23, 12, 19, 5.5) + '" fill="currentColor"/>');
+    }
+  };
+
+  /* =====================================================================
+   * A. GLASS CHIME — tiny rendered glass objects with a coloured caustic.
+   * ===================================================================== */
+  var A = (function () {
+    var tones = {
+      ind: { hi: ['A-ind-hi', 'rgba(214,217,255,.95)'], lo: ['A-ind-lo', 'rgba(92,96,236,.86)'], deep: ['A-ind-deep', '#312E81'], ca: ['A-ind-ca', '#8B93FF'] },
+      clr: { hi: ['A-clr-hi', 'rgba(255,255,255,.96)'], lo: ['A-clr-lo', 'rgba(170,180,200,.72)'], deep: ['A-clr-deep', '#4B5568'], ca: ['A-clr-ca', '#9DBBFF'] },
+      grn: { hi: ['A-grn-hi', 'rgba(214,250,226,.96)'], lo: ['A-grn-lo', 'rgba(36,178,92,.9)'], deep: ['A-grn-deep', '#0E5A2A'], ca: ['A-grn-ca', '#5BE08C'] },
+      tea: { hi: ['A-tea-hi', 'rgba(205,247,240,.96)'], lo: ['A-tea-lo', 'rgba(18,160,146,.88)'], deep: ['A-tea-deep', '#0B524B'], ca: ['A-tea-ca', '#3FD9C6'] },
+      amb: { hi: ['A-amb-hi', '#FFE7A8'], lo: ['A-amb-lo', '#D97706'], deep: ['A-amb-deep', '#7C2D12'], ca: ['A-amb-ca', '#FBBF24'] }
+    };
+    var c = function (tone, k) { var t = tones[tone][k]; return V(t[0], t[1]); };
+    var SPEC = V('A-spec', 'rgba(255,255,255,.95)'), SHADOW = V('A-shadow', 'rgba(20,24,48,.26)');
+
+    function defs(P, list) {
+      var d = '<defs>';
+      list.forEach(function (tn) {
+        d += '<linearGradient id="' + P + tn + 'B" x1="0" y1="0" x2=".55" y2="1">' +
+          '<stop offset="0" style="stop-color:' + c(tn, 'hi') + '"/><stop offset="1" style="stop-color:' + c(tn, 'lo') + '"/></linearGradient>' +
+          '<linearGradient id="' + P + tn + 'R" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" style="stop-color:' + SPEC + '"/><stop offset=".42" style="stop-color:' + SPEC + ';stop-opacity:0"/>' +
+          '<stop offset=".7" style="stop-color:' + c(tn, 'deep') + ';stop-opacity:0"/><stop offset="1" style="stop-color:' + c(tn, 'deep') + ';stop-opacity:.75"/></linearGradient>';
+      });
+      d += '<linearGradient id="' + P + 'S" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:' + SPEC + ';stop-opacity:.75"/><stop offset=".5" style="stop-color:' + SPEC + ';stop-opacity:0"/></linearGradient>' +
+        '<filter id="' + P + 'blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.5"/></filter>' +
+        '<filter id="' + P + 'soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".35"/></filter>';
+      return d + '</defs>';
+    }
+    // A glass slab: body gradient, top sheen, rim light that turns into a refracted deep edge at the bottom.
+    function slab(P, d, tn) {
+      return '<path d="' + d + '" fill="url(#' + P + tn + 'B)"/>' +
+        '<path d="' + d + '" fill="url(#' + P + 'S)"/>' +
+        '<path d="' + d + '" fill="none" stroke="url(#' + P + tn + 'R)" stroke-width="1.1"/>';
+    }
+    // A glass tube along any path: body, darker underside, specular streak offset toward the light.
+    function tube(P, d, tn, w, gid, y0, y1) {
+      return '<linearGradient id="' + P + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y0) + '" x2="0" y2="' + f(y1) + '">' +
+        '<stop offset="0" style="stop-color:' + c(tn, 'hi') + '"/><stop offset=".55" style="stop-color:' + c(tn, 'lo') + '"/><stop offset="1" style="stop-color:' + c(tn, 'deep') + '"/></linearGradient>' +
+        '<path d="' + d + '" fill="none" stroke="url(#' + P + gid + ')" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="' + d + '" fill="none" style="stroke:' + SPEC + '" stroke-opacity=".8" stroke-width="' + f(w * 0.26) + '" stroke-linecap="round" transform="translate(-.35 ' + f(-w * 0.22) + ')" filter="url(#' + P + 'soft)"/>';
+    }
+    // The signature: a soft contact shadow with a coloured caustic pooled inside it.
+    function caustic(P, cx, cy, rx, tn) {
+      return G('caustic',
+        '<ellipse cx="' + f(cx + 1) + '" cy="' + f(cy) + '" rx="' + f(rx) + '" ry="2.1" style="fill:' + SHADOW + '" filter="url(#' + P + 'blur)"/>' +
+        '<ellipse cx="' + f(cx + 2.5) + '" cy="' + f(cy - 0.2) + '" rx="' + f(rx * 0.55) + '" ry="1.15" style="fill:' + c(tn, 'ca') + '" opacity=".85" filter="url(#' + P + 'blur)"/>');
+    }
+    function spec(cx, cy, rx, ry, rot) {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + (rot || -30) + ' ' + cx + ' ' + cy + ')" style="fill:' + SPEC + '" opacity=".9"/>';
+    }
+
+    var icons = {
+      headphones: function (P) {
+        var cup = function (x, side) {
+          var pad = side === 'l' ? sq(x + 8.5, 25.5, 6, 14, 2.6) : sq(x - 2.5, 25.5, 6, 14, 2.6);
+          return '<path d="' + pad + '" fill="url(#' + P + 'indB)" opacity=".9"/><path d="' + pad + '" style="fill:' + c('ind', 'deep') + '" opacity=".35"/>' +
+            slab(P, sq(x, 22, 12, 20, 5.6), 'ind') + spec(x + 3.6, 26, 1.7, 0.9);
+        };
+        return defs(P, ['ind']) + caustic(P, 24, 43.6, 19, 'ind') +
+          G('band', tube(P, arc(24, 25, 13, 180, 360), 'ind', 4.4, 'bt', 9.5, 16)) +
+          G('cup-l', cup(5, 'l')) + G('cup-r', cup(31, 'r'));
+      },
+      laptop: function (P) {
+        var screen = sq(9, 10, 30, 22, 3.4), disp = sq(11.6, 12.6, 24.8, 16.8, 1.6);
+        var base = 'M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z';
+        return defs(P, ['clr']) +
+          '<clipPath id="' + P + 'dc"><path d="' + disp + '"/></clipPath>' +
+          caustic(P, 24, 40.6, 21, 'clr') +
+          G('screen', slab(P, screen, 'clr') +
+            '<path d="' + disp + '" style="fill:' + c('clr', 'deep') + '" opacity=".72"/>' +
+            '<g clip-path="url(#' + P + 'dc)"><path d="M14 30L27 12h6L20 30Z" style="fill:' + SPEC + '" opacity=".22"/><path d="M22.5 30L35.5 12h2L24.5 30Z" style="fill:' + SPEC + '" opacity=".14"/></g>') +
+          G('base', slab(P, base, 'clr') + '<path d="M20.5 33.8h7c-.4 1-1.1 1.4-2 1.4h-3c-.9 0-1.6-.4-2-1.4Z" style="fill:' + c('clr', 'deep') + '" opacity=".5"/>');
+      },
+      live: function (P, o) {
+        o = o || {};
+        var cx = 12.5, cy = 24, R = [10.5, 17.5, 24.5], W = [3.8, 3.5, 3.2];
+        var waves = R.map(function (r, i) {
+          return G('wave-' + (i + 1), tube(P, arc(cx, cy, r, -41, 41), 'grn', W[i], 'w' + i, cy - r * 0.66, cy + r * 0.66));
+        }).join('');
+        return defs(P, ['grn']) +
+          '<radialGradient id="' + P + 'bead" cx=".36" cy=".32" r=".75"><stop offset="0" style="stop-color:' + SPEC + '"/><stop offset=".35" style="stop-color:' + c('grn', 'hi') + '"/><stop offset=".8" style="stop-color:' + c('grn', 'lo') + '"/><stop offset="1" style="stop-color:' + c('grn', 'deep') + '"/></radialGradient>' +
+          G('waves', waves, ' data-cx="' + cx + '" data-cy="' + cy + '"') +
+          G('source', '<circle cx="' + cx + '" cy="' + cy + '" r="4.8" fill="url(#' + P + 'bead)"/>' + spec(cx - 1.6, cy - 1.9, 1.3, 0.75));
+      },
+      lock: function (P, o) {
+        o = o || {};
+        var y = 30;
+        return defs(P, ['clr', 'amb']) +
+          '<linearGradient id="' + P + 'pt" gradientUnits="userSpaceOnUse" x1="0" y1="' + (y - 1.8) + '" x2="0" y2="' + (y + 1.8) + '"><stop offset="0" style="stop-color:' + c('clr', 'hi') + '"/><stop offset=".55" style="stop-color:' + c('clr', 'lo') + '"/><stop offset="1" style="stop-color:' + c('clr', 'deep') + '"/></linearGradient>' +
+          G('path-in', A.pathHalf(P, 'in', 3, 14)) + G('path-out', A.pathHalf(P, 'out', 34, 45)) +
+          G('lock', caustic(P, 24, 41.4, 12, 'amb') +
+            G('shackle', tube(P, 'M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24', 'clr', 3.4, 'sk', 10, 22), ' data-pivot="18.6 24"') +
+            G('body', slab(P, sq(13.5, 21.5, 21, 17, 4.6), 'clr') + spec(17.5, 24.4, 2.2, 0.8, -12) +
+              G('keyhole', '<path d="' + keyhole(24, 28.4, 2.3, 34.2, 1.7) + '" style="fill:' + c('amb', 'lo') + '"/><path d="' + circ(23.4, 28, 0.8) + '" style="fill:' + c('amb', 'hi') + '" opacity=".9"/>')),
+            ' data-cx="24" data-cy="30"');
+      },
+      mark: function (P) {
+        var wave = 'M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24';
+        var up = 'M23.6 24C29.2 24 29 12.6 35 12.6H44', dn = 'M23.6 24C29.2 24 29 35.4 35 35.4H44';
+        return defs(P, ['clr', 'ind', 'tea']) + caustic(P, 25, 43.6, 19, 'ind') +
+          G('path-lower', tube(P, dn, 'tea', 4.4, 'd', 24, 37.6)) +
+          G('path-upper', tube(P, up, 'ind', 4.4, 'u', 10.4, 26)) +
+          G('wave', tube(P, wave, 'clr', 4.6, 'wv', 10.3, 37.7));
+      }
+    };
+    return {
+      key: 'glass', name: 'Glass Chime',
+      thesis: 'Every icon is a small piece of glass you could pick up: layered translucent bodies, a rim of light along the top, a refracted deep edge at the bottom. It is the visual twin of the Glass sound palette, so the click you hear when access is granted is the material you see. Sound is light passing through an object, and an app about where sound lands should show that landing physically.',
+      signature: 'The caustic. Every object throws a soft contact shadow with a pool of coloured light inside it, in the device\'s own accent, the way real glass focuses light onto a table. Sound itself (the waves) is never an object, so it never casts one.',
+      ghost: 0.16,
+      pathY: 30,
+      pathHalf: function (P, side, xa, xb) {
+        var y = 30, d = 'M' + f(xa) + ' ' + y + 'H' + f(xb);
+        return '<path d="' + d + '" fill="none" stroke="url(#' + P + 'pt)" stroke-width="3.4" stroke-linecap="round"/>' +
+          '<path d="M' + f(xa) + ' ' + (y - 0.75) + 'H' + f(xb) + '" fill="none" style="stroke:' + SPEC + '" stroke-opacity=".75" stroke-width=".9" stroke-linecap="round"/>';
+      },
+      pathSpan: [3, 45],
+      icons: icons,
+      template: {
+        headphones: TPL.headphones,
+        laptop: function () {
+          return G('screen', '<path d="' + sq(9, 10, 30, 22, 3.4) + sq(12.6, 13.6, 22.8, 14.8, 1.2).replace(/^M/, 'M') + '" fill="currentColor" fill-rule="evenodd"/>') +
+            G('base', '<path d="' + sq(3, 34, 42, 4.6, 2.2) + '" fill="currentColor"/>');
+        },
+        live: function () {
+          var cx = 12.5, cy = 24;
+          return G('waves', [10.5, 17.5, 24.5].map(function (r, i) {
+            return G('wave-' + (i + 1), '<path d="' + arc(cx, cy, r, -41, 41) + '" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>');
+          }).join(''), ' data-cx="' + cx + '" data-cy="' + cy + '"') + G('source', '<circle cx="' + cx + '" cy="' + cy + '" r="4.6" fill="currentColor"/>');
+        },
+        lock: function () {
+          return G('path-in', '<path d="M3 30H12" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>') +
+            G('path-out', '<path d="M36 30H45" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>') +
+            G('lock', G('shackle', '<path d="M18.6 22V16.4A5.4 5.4 0 0 1 29.4 16.4V22" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>') +
+              G('body', '<path d="' + sq(13.5, 21.5, 21, 17, 4.6) + keyhole(24, 28.4, 2.5, 34.4, 2) + '" fill="currentColor" fill-rule="evenodd"/>'));
+        },
+        mark: function () {
+          return '<path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24C29.2 24 29 12.6 35 12.6H44M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>';
+        }
+      }
+    };
+  })();
+
+  /* =====================================================================
+   * B. PUTTY — duotone toy objects; orange always marks where sound is.
+   * ===================================================================== */
+  var B = (function () {
+    var BODY = V('B-body', '#E3DFD6'), BODY2 = V('B-body2', '#D3CEC2'), INK = V('B-ink', '#1E1D1B'), SIG = V('B-sig', '#FF5A1F'), SIGS = V('B-sig-soft', '#FFB592');
+    var ink = function (d, w) { return '<path d="' + d + '" fill="none" style="stroke:' + INK + '" stroke-width="' + (w || 2.4) + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+    var body = function (d, alt) { return '<path d="' + d + '" style="fill:' + (alt ? BODY2 : BODY) + '"/>'; };
+    var dot = function (cx, cy, r) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" style="fill:' + SIG + '"/>'; };
+    var icons = {
+      headphones: function () {
+        var cup = function (x, side) {
+          var seam = side === 'l' ? 'M' + (x + 11) + ' 28.5V37.5' : 'M' + (x + 3) + ' 28.5V37.5';
+          return body(sq(x, 23, 14, 20.5, 6.6)) + ink(seam) + (side === 'r' ? dot(x + 8.3, 33, 2.5) : '');
+        };
+        return G('band', '<path d="' + arc(24, 26, 13.6, 180, 360) + '" fill="none" style="stroke:' + BODY2 + '" stroke-width="7" stroke-linecap="round"/>' + ink(arc(24, 26, 10.4, 208, 332))) +
+          G('cup-l', cup(3.4, 'l')) + G('cup-r', cup(30.6, 'r'));
+      },
+      laptop: function () {
+        return G('screen', body(sq(8, 8.5, 32, 24, 5.4)) + ink(sq(12.2, 12.7, 23.6, 15.6, 2.2))) +
+          G('base', body(sq(3, 33.8, 42, 8, 3.8), true) + ink('M19.5 37.8H28.5') + dot(39.6, 37.8, 1.9));
+      },
+      live: function () {
+        var cx = 11.5, cy = 24;
+        return G('waves', [11.5, 18.5, 25.5].map(function (r, i) {
+          return G('wave-' + (i + 1), '<path d="' + arc(cx, cy, r, -40, 40) + '" fill="none" style="stroke:' + SIGS + '" stroke-width="5.4" stroke-linecap="round"/>');
+        }).join(''), ' data-cx="' + cx + '" data-cy="' + cy + '"') + G('source', dot(cx, cy, 5.4));
+      },
+      lock: function () {
+        return G('path-in', B.pathHalf(null, 'in', 4.5, 13)) + G('path-out', B.pathHalf(null, 'out', 35, 44.5)) +
+          G('source', dot(5, 30.5, 3.4)) +
+          G('lock', G('shackle', ink('M18 23V16.4A6 6 0 0 1 30 16.4V23', 3.6), ' data-pivot="18 23"') +
+            G('body', body(sq(12, 21.5, 24, 19, 6)) + G('keyhole', '<path d="' + keyhole(24, 29.2, 2.6, 35, 1.8) + '" style="fill:' + INK + '"/>')),
+            ' data-cx="24" data-cy="31"');
+      },
+      mark: function () {
+        var d = 'M10.4 24C12 24 12.4 13.5 15.2 13.5S18.4 34.5 21 34.5C22.6 34.5 23.2 24 25.2 24C30 24 29.8 13 35 13H43.5M25.2 24C30 24 29.8 35 35 35H43.5';
+        return G('wave', '<path d="' + d + '" fill="none" style="stroke:' + BODY2 + '" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>' + ink('M30 13.4C31.2 13.1 32.5 13 35 13H38M30 34.6C31.2 34.9 32.5 35 35 35H38', 2)) +
+          G('source', dot(5.6, 24, 4.2));
+      }
+    };
+    return {
+      key: 'putty', name: 'Putty',
+      thesis: 'Chunky, soft-cornered objects in a warm putty tone with a crisp ink layer that only draws the mechanism: a seam, a bezel, a hinge, a shackle. It reads like a well-made desk toy, which suits a utility that sits next to you all day and should feel friendly to someone who has never heard the word "output". The fill carries the shape, the ink carries how it works.',
+      signature: 'The orange dot. Orange appears in exactly one place per icon and it always means "the sound is here": the status light on the cup that is receiving, the speaker on the laptop base, the source of the waves, and on the lock, the sound waiting at the gate. Nothing else is ever orange.',
+      ghost: 0.22,
+      pathY: 30.5,
+      pathSpan: [4.5, 44.5],
+      pathHalf: function (P, side, xa, xb) {
+        return '<path d="M' + f(xa) + ' 30.5H' + f(xb) + '" fill="none" style="stroke:' + INK + '" stroke-width="3" stroke-linecap="round"/>';
+      },
+      icons: icons,
+      template: {
+        // Duotone collapses to one colour: the body becomes solid, the ink layer becomes a knockout.
+        headphones: function (P) {
+          return '<defs><mask id="' + P + 'm"><rect width="48" height="48" fill="#fff"/><path d="M14.4 28.5V37.5M33.6 28.5V37.5" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><circle cx="38.9" cy="33" r="3.6" fill="#000"/></mask></defs>' +
+            '<g mask="url(#' + P + 'm)">' + G('band', '<path d="' + arc(24, 26, 13.6, 180, 360) + '" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>') +
+            G('cup-l', '<path d="' + sq(3.4, 23, 14, 20.5, 6.6) + '" fill="currentColor"/>') + G('cup-r', '<path d="' + sq(30.6, 23, 14, 20.5, 6.6) + '" fill="currentColor"/>') + '</g>' +
+            '<circle cx="38.9" cy="33" r="2" fill="currentColor"/>';
+        },
+        laptop: function (P) {
+          return '<defs><mask id="' + P + 'm"><rect width="48" height="48" fill="#fff"/><path d="' + sq(12.2, 12.7, 23.6, 15.6, 2.2) + '" fill="none" stroke="#000" stroke-width="2.6"/><path d="M19.5 37.8H28.5" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></mask></defs>' +
+            '<g mask="url(#' + P + 'm)"><path d="' + sq(8, 8.5, 32, 24, 5.4) + sq(3, 33.8, 42, 8, 3.8) + '" fill="currentColor"/></g>';
+        },
+        live: function () {
+          var cx = 11.5, cy = 24;
+          return G('waves', [11.5, 18.5, 25.5].map(function (r, i) {
+            return G('wave-' + (i + 1), '<path d="' + arc(cx, cy, r, -40, 40) + '" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>');
+          }).join(''), ' data-cx="' + cx + '" data-cy="' + cy + '"') + G('source', '<circle cx="' + cx + '" cy="' + cy + '" r="5.2" fill="currentColor"/>');
+        },
+        lock: function (P) {
+          return '<defs><mask id="' + P + 'm"><rect width="48" height="48" fill="#fff"/><path d="' + keyhole(24, 29.2, 2.8, 35.2, 2) + '"/></mask></defs>' +
+            '<circle cx="5" cy="30.5" r="3.4" fill="currentColor"/><path d="M11 30.5H12M36 30.5H44.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<path d="M18 23V16.4A6 6 0 0 1 30 16.4V23" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>' +
+            '<path d="' + sq(12, 21.5, 24, 19, 6) + '" fill="currentColor" mask="url(#' + P + 'm)"/>';
+        },
+        mark: function () {
+          return '<path d="M10.4 24C12 24 12.4 13.5 15.2 13.5S18.4 34.5 21 34.5C22.6 34.5 23.2 24 25.2 24C30 24 29.8 13 35 13H43.5M25.2 24C30 24 29.8 35 35 35H43.5" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.6" cy="24" r="4.2" fill="currentColor"/>';
+        }
+      }
+    };
+  })();
+
+  /* =====================================================================
+   * C. ENVELOPE — broad-nib ink; every main stroke is a sound envelope.
+   * ===================================================================== */
+  var C = (function () {
+    var INK = V('C-ink', '#17171A');
+    var fill = function (d, rule) { return '<path d="' + d + '" style="fill:' + INK + '"' + (rule ? ' fill-rule="evenodd"' : '') + '/>'; };
+    // Optical sizes: at 16-24 px hairlines would vanish, so the small cut raises the nib minimum.
+    var nibs = function (o) { return o && o.small ? { wMin: 2.6, wMax: 5.4 } : { wMin: 1.15, wMax: 5.4 }; };
+    function drop(cx, cy, r) { return fill(circ(cx, cy, r)); }
+    var icons = {
+      headphones: function (P, o) {
+        var n = nibs(o);
+        // Band: attack at the left cup, long decay into the right cup. Written left to right, like the flow.
+        var band = brush(arcSegs(24, 26.5, 13.4, 180, 360), { nib: 24, wMin: n.wMin, wMax: n.wMax + 0.6, per: 30, width: envelope(0.35, o && o.small ? 0.5 : 0.22) });
+        var cup = function (x) {
+          // A heavy ink drop with a hairline counter: the cushion catches light.
+          var body = sq(x, 24, 11.4, 19.4, 5.7);
+          var cx = x + 5.7, slit = 'M' + f(cx - 2.6) + ' 29.5C' + f(cx - 3.3) + ' 33 ' + f(cx - 3.1) + ' 36.4 ' + f(cx - 2.2) + ' 38.4C' + f(cx - 2.8) + ' 36 ' + f(cx - 2.9) + ' 32.6 ' + f(cx - 2.6) + ' 29.5Z';
+          return fill(body + (o && o.small ? '' : slit), true);
+        };
+        return G('band', fill(band)) + G('cup-l', cup(5)) + G('cup-r', cup(31.6));
+      },
+      laptop: function (P, o) {
+        var n = nibs(o);
+        var r = 4, x0 = 9.5, y0 = 9.5, x1 = 38.5, y1 = 31;
+        // Screen: one closed broad-nib loop, verticals heavy, horizontals light.
+        var segs = [line(x0, y1 - r, x0, y0 + r)].concat(arcSegs(x0 + r, y0 + r, r, 180, 270), [line(x0 + r, y0, x1 - r, y0)],
+          arcSegs(x1 - r, y0 + r, r, 270, 360), [line(x1, y0 + r, x1, y1 - r)], arcSegs(x1 - r, y1 - r, r, 0, 90), [line(x1 - r, y1, x0 + r, y1)], arcSegs(x0 + r, y1 - r, r, 90, 180));
+        var screen = brush(segs, { nib: 18, wMin: n.wMin, wMax: n.wMax, per: 14 });
+        // Base: the envelope stroke. Ink drop (attack) at the leading end, decays to a hairline.
+        var base = brush([line(5.4, 36.8, 44.6, 36.8)], { nib: 18, wMin: 3.8, wMax: 3.8, per: 40, width: envelope(0.18, o && o.small ? 0.4 : 0.12) });
+        return G('screen', fill(screen)) + G('base', fill(base) + drop(5.4, 36.8, 2.9));
+      },
+      live: function (P, o) {
+        var n = nibs(o), cx = 11, cy = 24;
+        // Each wave is a swell (thin-thick-thin); each one further out is lighter: sound decays with distance.
+        var gain = [1, 0.8, 0.62];
+        var waves = [10.5, 17.5, 24.5].map(function (r, i) {
+          var d = brush(arcSegs(cx, cy, r, -42, 42), { nib: 24, wMin: n.wMin, wMax: n.wMax, per: 22, width: function (p, w) {
+            var s = Math.sin(Math.PI * p.u); return Math.max(o && o.small ? 1.4 : 0.5, (n.wMax + 0.4) * gain[i] * Math.pow(s, 0.7));
+          } });
+          return G('wave-' + (i + 1), fill(d));
+        }).join('');
+        return G('waves', waves, ' data-cx="' + cx + '" data-cy="' + cy + '"') + G('source', drop(cx, cy, 4.6));
+      },
+      lock: function (P, o) {
+        var n = nibs(o);
+        var shackle = brush([line(18.4, 23.5, 18.4, 16.5)].concat(arcSegs(24, 16.5, 5.6, 180, 360), [line(29.6, 16.5, 29.6, 23.5)]), { nib: 24, wMin: n.wMin, wMax: n.wMax - 0.6, per: 16 });
+        var bodyD = sq(13.4, 21.6, 21.2, 17.4, 4.2) + keyhole(24, 28.6, 2.5, 34.6, 1.8);
+        return G('path-in', C.pathHalf(P, 'in', 3.8, 13.5, o)) + G('path-out', C.pathHalf(P, 'out', 34.5, 45, o)) +
+          G('source', drop(3.8, 30.2, 2.7)) +
+          G('lock', G('shackle', fill(shackle), ' data-pivot="18.4 23.5"') +
+            G('body', fill(bodyD, true) + G('keyhole', '<path d="' + circ(24, 28.8, 1.15) + '" style="fill:' + V('C-key', '#C2410C') + '"/>')),
+            ' data-cx="24" data-cy="30.2"');
+      },
+      mark: function (P, o) {
+        var n = nibs(o);
+        var waveSegs = [[6.2, 24, 8.2, 24, 9, 12.6, 12.4, 12.6], [12.4, 12.6, 15.8, 12.6, 16.2, 35.4, 19.6, 35.4], [19.6, 35.4, 21.9, 35.4, 22.4, 24, 24.6, 24]];
+        var wave = brush(waveSegs, { nib: 24, wMin: n.wMin + 0.6, wMax: n.wMax + 0.6, per: 22 });
+        var branch = function (dy) {
+          return brush([[24.6, 24, 30, 24, 29.8, 24 + dy, 35.4, 24 + dy], line(35.4, 24 + dy, 45, 24 + dy)], { nib: 24, wMin: n.wMin, wMax: n.wMax, per: 22, width: envelope(0.05, o && o.small ? 0.45 : 0.12) });
+        };
+        return G('path-upper', fill(branch(-11.4))) + G('path-lower', fill(branch(11.4))) + G('wave', fill(wave)) + G('source', drop(5.4, 24, 3.4));
+      }
+    };
+    return {
+      key: 'envelope', name: 'Envelope',
+      thesis: 'Drawn with one broad-nib pen held at a fixed 24° angle, so thick and thin are a consequence of direction, not decoration, and every glyph looks written by the same hand. Each main stroke is shaped like a sound: a hard attack, a sustain, a long decay. It gives SoundSplit an editorial, human voice in a category of hairline system glyphs, and it literally draws sound leaving one place and fading toward another.',
+      signature: 'The attack-and-decay stroke. Every icon has one stroke that begins in a round ink drop (the source dot, where the pen lands) and thins out in the direction sound travels. Waves get lighter the further they are from the source. Device glyphs carry the envelope in their structure (band, base), never as waves, so they don\'t falsely claim sound.',
+      ghost: 0.12,
+      pathY: 30.2,
+      pathSpan: [3.8, 45],
+      pathHalf: function (P, side, xa, xb, o) {
+        // One envelope over the full span, cut into halves, so the joined path is seamless.
+        var small = o && o.small, X0 = 3.8, X1 = 45;
+        var w = function (x) { var u = (x - X0) / (X1 - X0); return 3.6 * (1 - (1 - (small ? 0.45 : 0.14)) * Math.pow(smooth(0.2, 1, u), 0.85)); };
+        if (xb - xa < 0.2) return '';
+        var segs = [line(xa, 30.2, xb, 30.2)];
+        return fill(brush(segs, { nib: 24, wMin: 1, wMax: 1, per: 24, width: function (p) { return w(xa + (xb - xa) * p.u); } }));
+      },
+      icons: icons,
+      template: null // the ink set is already monochrome; the template is the small optical cut in currentColor
+    };
+  })();
+
+  /* =====================================================================
+   * D. GRILLE — solid hardware, perforated where sound passes; sound is samples.
+   * ===================================================================== */
+  var D = (function () {
+    var INK = V('D-ink', '#1C1C1E'), LIT = V('D-lit', 'transparent');
+    // Holes are real knockouts (evenodd); a lit layer behind them can fill them with the device colour.
+    var holes = function (list, r) { return list.map(function (p) { return circ(p[0], p[1], r); }).join(''); };
+    var solid = function (d) { return '<path d="' + d + '" style="fill:' + INK + '" fill-rule="evenodd"/>'; };
+    var icons = {
+      headphones: function (P, o) {
+        var small = o && o.small;
+        var cup = function (x) {
+          var cx = x + 6, hs = small ? [[cx, 30], [cx, 36]] : [[cx - 2.2, 28.4], [cx + 2.2, 28.4], [cx - 2.2, 32.8], [cx + 2.2, 32.8], [cx - 2.2, 37.2], [cx + 2.2, 37.2]];
+          var b = sq(x, 22.5, 12, 20, 5.8);
+          return '<path d="' + b + '" style="fill:' + LIT + '"/>' + solid(b + holes(hs, small ? 1.9 : 1.25));
+        };
+        return G('band', '<path d="' + arc(24, 25, 13, 180, 360) + '" fill="none" style="stroke:' + INK + '" stroke-width="5" stroke-linecap="round"/>') +
+          G('cup-l', cup(5)) + G('cup-r', cup(31));
+      },
+      laptop: function (P, o) {
+        var small = o && o.small, hs = [];
+        var n = small ? 5 : 9, x0 = small ? 11 : 9.6, step = small ? 6.5 : 3.6;
+        for (var i = 0; i < n; i++) hs.push([x0 + i * step, 36.9]);
+        // keep the trackpad zone solid in the big cut
+        if (!small) hs = hs.filter(function (p) { return Math.abs(p[0] - 24) > 3; }).concat([[6.2, 36.9], [41.8, 36.9]]).filter(function (p) { return p[0] < 43; });
+        var screen = sq(9, 9, 30, 23, 3.6) + sq(12.4, 12.4, 23.2, 16.2, 1.4);
+        var base = sq(3, 33.6, 42, 6.6, 2.8);
+        return G('screen', solid(screen)) + G('base', '<path d="' + base + '" style="fill:' + LIT + '"/>' + solid(base + holes(hs, small ? 1.6 : 1.15)));
+      },
+      live: function (P, o) {
+        var small = o && o.small, cx = 11, cy = 24;
+        var specs = small ? [[11, 2, 2.3], [18, 3, 2.2], [25, 3, 2.1]] : [[11, 3, 2.3], [18, 5, 2.05], [25, 7, 1.8]];
+        var waves = specs.map(function (s, i) {
+          var r = s[0], n = s[1], dots = '';
+          for (var k = 0; k < n; k++) { var a = n === 1 ? 0 : -38 + 76 * k / (n - 1); var p = pt(cx, cy, r, a); dots += circ(p[0], p[1], s[2]); }
+          return G('wave-' + (i + 1), solid(dots));
+        }).join('');
+        return G('waves', waves, ' data-cx="' + cx + '" data-cy="' + cy + '"') + G('source', solid(circ(cx, cy, 4.8)));
+      },
+      lock: function (P, o) {
+        return G('path-in', D.pathHalf(P, 'in', 3, 12.5, o)) + G('path-out', D.pathHalf(P, 'out', 35.5, 45, o)) +
+          G('lock', G('shackle', '<path d="M18.4 23V16.6A5.6 5.6 0 0 1 29.6 16.6V23" fill="none" style="stroke:' + INK + '" stroke-width="4.6" stroke-linecap="butt"/>', ' data-pivot="18.4 23"') +
+            G('body', solid(sq(12.8, 21.4, 22.4, 18, 4) + keyhole(24, 28.4, 2.8, 35, 2)) +
+              G('keyhole', '<path d="' + circ(24, 28.6, 1.5) + '" style="fill:' + V('D-key', '#FF9F0A') + '"/>')),
+            ' data-cx="24" data-cy="30.4"');
+      },
+      mark: function (P, o) {
+        var small = o && o.small;
+        // A sampled waveform: dots on a sine, then the samples divide into two lanes.
+        var dots = '', step = small ? 5.4 : 3.4, r0 = small ? 2.5 : 1.95;
+        var waveY = function (x) { var t = (x - 4) / 19.6; return 24 - 11.5 * Math.sin(t * Math.PI * 2) * Math.pow(1 - t, 0.25) * (t < 0.04 ? t / 0.04 : 1); };
+        for (var x = 4; x <= 22.5; x += step) dots += circ(x, waveY(x), r0);
+        var lanes = '', i = 0;
+        for (var x2 = 25.4 + (small ? 1.6 : 0); x2 <= 44.5; x2 += step, i++) {
+          var k = Math.min(1, (x2 - 24.6) / 11), e = k * k * (3 - 2 * k), rr = r0 * (1 - 0.3 * (x2 - 25) / 20);
+          lanes += circ(x2, 24 - 11.4 * e, rr) + circ(x2, 24 + 11.4 * e, rr);
+        }
+        return G('wave', solid(dots)) + G('lanes', solid(lanes));
+      }
+    };
+    return {
+      key: 'grille', name: 'Grille',
+      thesis: 'Solid, graphite hardware in the Braun tradition, perforated only where sound actually comes out: the cups, the speaker row along the laptop base. Sound itself is drawn as samples, dots, the way digital audio really is. It gives SoundSplit the identity of a well-built audio instrument rather than a settings panel, and makes "where does the sound come out" visible on every device.',
+      signature: 'The perforation. A hole means "sound passes here", and nothing else in the set has one except the keyhole. When a device receives sound its grille fills with the device colour from behind; the waves and the app mark are the same dots set free.',
+      ghost: 0.14,
+      pathY: 30.4,
+      pathSpan: [3, 45],
+      pathHalf: function (P, side, xa, xb, o) {
+        // Path as a row of samples on a fixed 3.75u lattice, so halves rejoin into one evenly spaced row.
+        var d = '';
+        for (var x = 3; x <= 45.01; x += 3.5) if (x >= xa - 0.01 && x <= xb + 0.01) d += circ(x, 30.4, 1.45);
+        return d ? solid(d) : '';
+      },
+      icons: icons,
+      template: null
+    };
+  })();
+
+  /* =====================================================================
+   * GLASS — the chosen direction, as a material system with three variants.
+   * Material is the motion vocabulary:
+   *   frost  = blocked / paused       (milk veil + blur of whatever is behind)
+   *   tint   = sound present          (accent fills from the source side)
+   *   glint  = arrival                (a specular sweep from the side sound came from)
+   * One fixed light, top-left. Highlights move only because something moved.
+   * Animatable layers carry data-role: tint, milk, blur, sweep, glint, shadow, sblur, ca, spec, fillA, fillB.
+   * ===================================================================== */
+  var GLASS = (function () {
+    var TONE = {
+      ind: { hi: ['g-ind-hi', '#AEB3FF'], lo: ['g-ind-lo', '#5A5EF0'], deep: ['g-ind-deep', '#26238A'], ca: ['g-ind-ca', '#7C83FF'] },
+      grn: { hi: ['g-grn-hi', '#9AF2B8'], lo: ['g-grn-lo', '#1FAE55'], deep: ['g-grn-deep', '#0B5328'], ca: ['g-grn-ca', '#3FDB7C'] },
+      tea: { hi: ['g-tea-hi', '#8CEDE0'], lo: ['g-tea-lo', '#109E8F'], deep: ['g-tea-deep', '#074C45'], ca: ['g-tea-ca', '#2FD3C0'] },
+      sil: { hi: ['g-sil-hi', '#DCE3EE'], lo: ['g-sil-lo', '#8592A8'], deep: ['g-sil-deep', '#3A4456'], ca: ['g-sil-ca', '#A9C2EE'] },
+      amb: { hi: ['g-amb-hi', '#FFE29A'], lo: ['g-amb-lo', '#E08A00'], deep: ['g-amb-deep', '#7A3A06'], ca: ['g-amb-ca', '#FFC14D'] }
+    };
+    var tc = function (t, k) { var x = TONE[t][k]; return V(x[0], x[1]); };
+    var SPEC = V('g-spec', 'rgba(255,255,255,.96)'), LINE = V('g-line', 'rgba(16,20,40,.16)'), SHADE = V('g-shade', '#0E1426');
+    var SHADOW = V('g-shadow', 'rgba(16,20,44,.30)'), MILK = V('g-milk', '#F4F6FA'), DISP = V('g-disp', '#2C3241');
+
+    var VARIANTS = {
+      clear: {
+        key: 'glass-clear', name: 'Clear',
+        body: [V('g-cl-0', 'rgba(255,255,255,.58)'), V('g-cl-1', 'rgba(255,255,255,.10)')],
+        tube: [V('g-cl-t0', 'rgba(255,255,255,.75)'), V('g-cl-t1', 'rgba(205,212,228,.35)'), V('g-cl-t2', 'rgba(70,80,104,.45)')],
+        tintRest: 0, tintLive: 0.82, shade: 0.26, milkMax: 0.82, blurMax: 2.2, lensBlur: 0.35, caustic: 0.7, rimW: 2,
+        thesis: 'Liquid glass with no colour of its own. At rest every object is clear, so the only colour in the menu is sound: the device that is receiving fills with its accent, everything else stays water-clear. It matches macOS 26 most closely and is the purest expression of "colour is earned by sound".',
+        signature: 'Lensing. You can see what is behind the glass, displaced by its thickness: the headband through the cups, the path through the lock. Frost hides it; clearing the glass reveals it.'
+      },
+      frost: {
+        key: 'glass-frost', name: 'Frosted',
+        body: [V('g-fr-0', 'rgba(255,255,255,.88)'), V('g-fr-1', 'rgba(236,239,246,.66)')],
+        tube: [V('g-fr-t0', 'rgba(255,255,255,.95)'), V('g-fr-t1', 'rgba(226,230,240,.8)'), V('g-fr-t2', 'rgba(150,160,182,.7)')],
+        tintRest: 0.3, tintLive: 0.86, shade: 0.12, milkMax: 0.9, blurMax: 3, lensBlur: 1.2, caustic: 0.5, rimW: 1.4,
+        thesis: 'The chosen direction. Satin, sand-blasted glass with a pastel of each device\'s identity colour. Frost is the resting material, and its density is the state: blocked or paused, the frost densifies and the colour drains to a cool grey; open and flowing, the frost thins and the colour glows through from behind, like light through frosted glass, as bright as the sound is loud.',
+        signature: 'The backlight. Colour never sits on the surface; it shines through the frost from behind, so "sound is here" reads as light, and "blocked" reads as a cold, dense pane.'
+      },
+      jewel: {
+        key: 'glass-jewel', name: 'Jewel',
+        body: null, // dense coloured glass: the tone itself
+        tube: null,
+        tintRest: 0.45, tintLive: 1, shade: 0.4, milkMax: 0.75, blurMax: 2.4, lensBlur: 0.6, caustic: 1, rimW: 2,
+        thesis: 'Dense, saturated, cast glass, like a boiled sweet or a glass paperweight. Light enters at the top-left and exits through the bottom-right as a bright inner glow, then lands on the table as a coloured pool. The most collectible, most "ours" of the three, and the one with the most presence in the Dock and onboarding.',
+        signature: 'The luminous caustic. Light passes through the body and pools on the surface in the object\'s colour; when sound is present the glass glows from inside and the pool brightens with the level.'
+      }
+    };
+
+    /* ---------- defs ---------- */
+    function defs(P, v, tones, extra) {
+      var d = '<defs>';
+      tones.forEach(function (t) {
+        var b0 = v.body ? v.body[0] : tc(t, 'lo'), b1 = v.body ? v.body[1] : tc(t, 'deep');
+        d += '<linearGradient id="' + P + 'B' + t + '" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:' + b0 + '"/><stop offset="1" style="stop-color:' + b1 + '"/></linearGradient>' +
+          '<linearGradient id="' + P + 'T' + t + '" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:' + tc(t, 'hi') + '"/><stop offset="1" style="stop-color:' + tc(t, 'lo') + '"/></linearGradient>';
+      });
+      d += '<linearGradient id="' + P + 'rim" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" style="stop-color:' + SPEC + '"/><stop offset=".34" style="stop-color:' + SPEC + ';stop-opacity:0"/>' +
+        '<stop offset=".78" style="stop-color:' + SPEC + ';stop-opacity:0"/><stop offset="1" style="stop-color:' + SPEC + ';stop-opacity:.6"/></linearGradient>' +
+        '<linearGradient id="' + P + 'shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" style="stop-color:' + SHADE + ';stop-opacity:0"/><stop offset="1" style="stop-color:' + SHADE + ';stop-opacity:' + v.shade + '"/></linearGradient>' +
+        // Fill-from-source mask: white up to fillA, black from fillB. Static icons are fully filled.
+        '<linearGradient id="' + P + 'fg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="46" y2="0"><stop data-role="fillA" offset="1" stop-color="#fff"/><stop data-role="fillB" offset="1" stop-color="#000"/></linearGradient>' +
+        '<mask id="' + P + 'fill" maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56"><rect x="-4" y="-4" width="56" height="56" fill="url(#' + P + 'fg)"/></mask>' +
+        '<linearGradient id="' + P + 'sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:' + SPEC + ';stop-opacity:0"/><stop offset=".5" style="stop-color:' + SPEC + ';stop-opacity:.9"/><stop offset="1" style="stop-color:' + SPEC + ';stop-opacity:0"/></linearGradient>' +
+        '<filter id="' + P + 'soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".3"/></filter>';
+      return d + (extra || '') + '</defs>';
+    }
+
+    /* A glass slab. o: { tint, frost, behind (seen-through content, gets frost blur), inner (crisp content under the glass surface), sweep } */
+    function slab(P, id, d, t, v, o, box) {
+      o = o || {};
+      var cid = P + id + 'c', fid = P + id + 'f', frost = o.frost || 0;
+      var rect = function (role, fill, op, extra) {
+        return '<rect data-role="' + role + '" x="' + box[0] + '" y="' + box[1] + '" width="' + box[2] + '" height="' + box[3] + '" ' + fill + ' opacity="' + op + '"' + (extra || '') + '/>';
+      };
+      var s = '<clipPath id="' + cid + '"><path d="' + d + '"/></clipPath>';
+      if (o.behind) s += '<filter id="' + fid + '" filterUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><feGaussianBlur data-role="blur" data-max="' + v.blurMax + '" data-min="' + v.lensBlur + '" stdDeviation="' + f(v.lensBlur + frost * (v.blurMax - v.lensBlur)) + '"/></filter>';
+      s += '<g data-mat="' + id + '">' + '<path d="' + d + '" fill="url(#' + P + 'B' + t + ')"/>' + '<g clip-path="url(#' + cid + ')">';
+      if (o.inner) s += o.inner;
+      if (o.behind) s += '<g filter="url(#' + fid + ')" transform="translate(.5 .8)">' + o.behind + '</g>';
+      s += rect('milk', 'style="fill:' + MILK + '"', f(frost * v.milkMax), ' data-max="' + v.milkMax + '"');
+      s += rect('tint', 'fill="url(#' + P + 'T' + t + ')"', o.tint == null ? v.tintRest : o.tint, ' mask="url(#' + P + 'fill)"');
+      if (o.sweep) s += '<rect data-role="sweep" x="' + (box[0] - 8) + '" y="' + (box[1] - 4) + '" width="9" height="' + (box[3] + 8) + '" fill="url(#' + P + 'sw)" opacity="0" transform="skewX(-18)"/>';
+      s += '<path d="' + d + '" fill="none" stroke="url(#' + P + 'shade)" stroke-width="3.2"/>' +
+        '<path data-role="spec" d="' + d + '" fill="none" stroke="url(#' + P + 'rim)" stroke-width="' + v.rimW + '"/>';
+      s += '</g><path d="' + d + '" fill="none" style="stroke:' + LINE + '" stroke-width=".5"/></g>';
+      return s;
+    }
+    /* A glass tube along a path; userSpace gradient across y0..y1 gives the light from above. */
+    function tube(P, id, d, t, w, v, o, y0, y1) {
+      o = o || {};
+      var c0 = v.tube ? v.tube[0] : tc(t, 'hi'), c1 = v.tube ? v.tube[1] : tc(t, 'lo'), c2 = v.tube ? v.tube[2] : tc(t, 'deep');
+      var stroke = function (extra, wd, style) { return '<path d="' + d + '" fill="none" ' + style + ' stroke-width="' + f(wd) + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '/>'; };
+      return '<linearGradient id="' + P + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y0) + '" x2="0" y2="' + f(y1) + '">' +
+        '<stop offset="0" style="stop-color:' + c0 + '"/><stop offset=".55" style="stop-color:' + c1 + '"/><stop offset="1" style="stop-color:' + c2 + '"/></linearGradient>' +
+        '<linearGradient id="' + P + id + 'tg" gradientUnits="userSpaceOnUse" x1="0" y1="' + f(y0) + '" x2="0" y2="' + f(y1) + '">' +
+        '<stop offset="0" style="stop-color:' + tc(t, 'hi') + '"/><stop offset="1" style="stop-color:' + tc(t, 'lo') + '"/></linearGradient>' +
+        '<g data-mat="' + id + '">' +
+        stroke('', w + 0.6, 'style="stroke:' + LINE + '"') +
+        stroke('', w, 'stroke="url(#' + P + id + 'g)"') +
+        stroke(' data-role="tint" opacity="' + (o.tint == null ? v.tintRest : o.tint) + '" mask="url(#' + P + 'fill)"', w, 'stroke="url(#' + P + id + 'tg)"') +
+        stroke(' transform="translate(.3 ' + f(w * 0.24) + ')" opacity="' + v.shade + '"', w * 0.3, 'style="stroke:' + SHADE + '"') +
+        stroke(' data-role="spec" transform="translate(-.3 ' + f(-w * 0.24) + ')" opacity=".9" filter="url(#' + P + 'soft)"', w * 0.26, 'style="stroke:' + SPEC + '"') +
+        '</g>';
+    }
+    /* Contact shadow + coloured caustic. The caustic is light that passed through the glass. */
+    function caustic(P, cx, cy, rx, t, v, level) {
+      return '<filter id="' + P + 'cb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur data-role="sblur" stdDeviation="1.5"/></filter>' +
+        G('caustic',
+          '<ellipse data-role="shadow" cx="' + f(cx + 1) + '" cy="' + f(cy) + '" rx="' + f(rx) + '" ry="2" style="fill:' + SHADOW + '" filter="url(#' + P + 'cb)"/>' +
+          '<ellipse data-role="ca" cx="' + f(cx + 2.5) + '" cy="' + f(cy - 0.2) + '" rx="' + f(rx * 0.58) + '" ry="1.1" style="fill:' + tc(t, 'ca') + '" opacity="' + f(v.caustic * (level == null ? 1 : level)) + '" filter="url(#' + P + 'cb)"/>',
+          ' data-cx="' + f(cx) + '" data-cy="' + f(cy) + '"');
+    }
+    // A tight catch-light on a corner: a short arc hugging the edge, never a blob.
+    function catchLight(x, y, r) {
+      return '<path d="M' + f(x) + ' ' + f(y + r) + 'Q' + f(x) + ' ' + f(y) + ' ' + f(x + r) + ' ' + f(y) + '" fill="none" style="stroke:' + SPEC + '" stroke-width=".9" stroke-linecap="round" opacity=".95"/>';
+    }
+
+    function make(vk) {
+      var v = VARIANTS[vk];
+      var icons = {
+        headphones: function (P, o) {
+          o = o || {};
+          var tint = o.tint, band = arc(24, 25, 13, 180, 360);
+          var seen = '<path d="' + band + '" fill="none" style="stroke:' + SHADE + '" stroke-opacity=".28" stroke-width="4.4" stroke-linecap="round"/>';
+          var cup = function (x, side) {
+            var pad = side === 'l' ? [x + 8.4, 25.5, 6.2, 14] : [x - 2.6, 25.5, 6.2, 14];
+            return slab(P, 'pad' + side, sq(pad[0], pad[1], pad[2], pad[3], 2.6), 'ind', v, { tint: tint == null ? null : tint }, [pad[0], pad[1], pad[2], pad[3]]) +
+              slab(P, 'cup' + side, sq(x, 22, 12, 20, 5.6), 'ind', v, { tint: tint, behind: seen }, [x, 22, 12, 20]) + catchLight(x + 1.9, 23.9, 2.6);
+          };
+          var glint = '<linearGradient id="' + P + 'gl" gradientUnits="userSpaceOnUse" x1="-14" y1="0" x2="-4" y2="0"><stop offset="0" style="stop-color:' + SPEC + ';stop-opacity:0"/><stop offset=".5" style="stop-color:' + SPEC + '"/><stop offset="1" style="stop-color:' + SPEC + ';stop-opacity:0"/></linearGradient>';
+          return defs(P, v, ['ind']) + caustic(P, 24, 43.6, 19, 'ind', v, tint == null ? (v.tintRest ? 1 : 0.6) : 0.4 + tint) +
+            G('band', tube(P, 'bt', band, 'ind', 4.4, v, { tint: tint }, 9.5, 16) + glint +
+              '<path data-role="glint" d="' + band + '" fill="none" stroke="url(#' + P + 'gl)" stroke-width="2.2" stroke-linecap="round" opacity="0" transform="translate(-.3 -.9)"/>') +
+            G('cup-l', cup(5, 'l')) + G('cup-r', cup(31, 'r'));
+        },
+        laptop: function (P, o) {
+          o = o || {};
+          var screen = sq(9, 10, 30, 22, 3.4), disp = sq(11.8, 12.8, 24.4, 16.4, 1.5);
+          var base = 'M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z';
+          var display = '<path d="' + disp + '" style="fill:' + DISP + '"/><path d="M14 29.2L26.4 12.8h5.4L19.4 29.2Z" style="fill:' + SPEC + '" opacity=".16"/>';
+          return defs(P, v, ['sil']) + caustic(P, 24, 40.6, 21, 'sil', v, o.tint == null ? 0.6 : 0.4 + o.tint) +
+            G('screen', slab(P, 'scr', screen, 'sil', v, { tint: o.tint, inner: display }, [9, 10, 30, 22]) + catchLight(10.4, 11.4, 2.4)) +
+            G('base', slab(P, 'base', base, 'sil', v, { tint: o.tint }, [3, 33.6, 42, 4.8]) +
+              '<path d="M20.5 33.8h7c-.4 1-1.1 1.4-2 1.4h-3c-.9 0-1.6-.4-2-1.4Z" style="fill:' + SHADE + '" opacity=".22"/>');
+        },
+        live: function (P, o) {
+          o = o || {};
+          var cx = 12.5, cy = 24, R = [10.5, 17.5, 24.5], W = [3.8, 3.5, 3.2], tint = o.tint == null ? v.tintLive : o.tint;
+          var waves = R.map(function (r, i) {
+            return G('wave-' + (i + 1), tube(P, 'w' + i, arc(cx, cy, r, -41, 41), 'grn', W[i], v, { tint: tint }, cy - r * 0.66, cy + r * 0.66));
+          }).join('');
+          return defs(P, v, ['grn']) + caustic(P, 24, 43.4, 13, 'grn', v, o.level == null ? 1 : o.level) +
+            G('waves', waves, ' data-cx="' + cx + '" data-cy="' + cy + '"') +
+            G('source', slab(P, 'bead', circ(cx, cy, 4.9), 'grn', v, { tint: tint }, [cx - 5, cy - 5, 10, 10]) +
+              '<path d="' + arc(cx, cy, 3.5, 200, 255) + '" fill="none" style="stroke:' + SPEC + '" stroke-width="1" stroke-linecap="round"/>');
+        },
+        lock: function (P, o) {
+          o = o || {};
+          var y = 30, frost = o.frost == null ? 1 : o.frost;
+          var pathD = 'M3 ' + y + 'H45';
+          var seen = '<path d="M10 ' + y + 'H38" fill="none" style="stroke:' + SHADE + '" stroke-opacity=".55" stroke-width="3.4" stroke-linecap="round"/>';
+          return defs(P, v, ['sil', 'amb', 'ind']) +
+            G('path', tube(P, 'pt', pathD, 'sil', 3.4, v, { tint: 0 }, y - 1.8, y + 1.8)) +
+            G('lock',
+              caustic(P, 24, 41.4, 12, 'amb', v, 0.7) +
+              G('shackle', tube(P, 'sk', 'M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24', 'sil', 3.4, v, { tint: 0 }, 10, 22), ' data-pivot="18.6 24"') +
+              G('body', slab(P, 'body', sq(13.5, 21.5, 21, 17, 4.6), 'ind', v, { tint: 0, frost: frost, behind: seen, sweep: true }, [13.5, 21.5, 21, 17]) + catchLight(15.2, 23.2, 2.8) +
+                G('keyhole', '<path d="' + keyhole(24, 28.4, 2.3, 34.2, 1.7) + '" style="fill:' + tc('amb', 'lo') + '"/><path d="' + arc(24, 28.4, 1.5, 200, 260) + '" fill="none" style="stroke:' + tc('amb', 'hi') + '" stroke-width=".7" stroke-linecap="round"/>')),
+              ' data-cx="24" data-cy="30"');
+        },
+        mark: function (P) {
+          var wave = 'M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24';
+          var up = 'M23.6 24C29.2 24 29 12.6 35 12.6H44', dn = 'M23.6 24C29.2 24 29 35.4 35 35.4H44';
+          return defs(P, v, ['sil', 'ind', 'tea']) + caustic(P, 25, 43.6, 19, 'ind', v, 1) +
+            G('path-lower', tube(P, 'd', dn, 'tea', 4.4, v, { tint: 1 }, 24, 37.6)) +
+            G('path-upper', tube(P, 'u', up, 'ind', 4.4, v, { tint: 1 }, 10.4, 26)) +
+            G('wave', tube(P, 'wv', wave, 'sil', 4.6, v, { tint: vk === 'jewel' ? 0.5 : 0 }, 10.3, 37.7));
+        }
+      };
+      return {
+        key: v.key, variant: vk, name: v.name, thesis: v.thesis, signature: v.signature,
+        tintRest: v.tintRest, tintLive: v.tintLive, caustic: v.caustic, ghost: 0.22,
+        icons: icons, template: A.template
+      };
+    }
+    return { clear: make('clear'), frost: make('frost'), jewel: make('jewel') };
+  })();
+
+  var DIRS = [B, C, D]; // parked explorations
+  var GLASSES = [GLASS.frost, GLASS.clear, GLASS.jewel]; // owner's pick first
+  var ICONS = [
+    { key: 'headphones', title: 'Headphones', file: 'device-headphones' },
+    { key: 'laptop', title: 'Built-in speakers', file: 'device-builtin' },
+    { key: 'live', title: 'Sound is playing', file: 'status-live' },
+    { key: 'lock', title: 'Blocked by macOS', file: 'lock' },
+    { key: 'mark', title: 'SoundSplit', file: 'app-mark' }
+  ];
+
+  function render(dir, icon, o) {
+    o = o || {};
+    var P = (o.P || dir.key + '-' + icon) + '-';
+    var t = ICONS.filter(function (i) { return i.key === icon; })[0];
+    var inner;
+    if (o.template) {
+      if (dir.template) inner = dir.template[icon](P, { small: true });
+      else inner = '<g style="--C-ink:currentColor;--D-ink:currentColor;--C-key:currentColor;--D-key:transparent;--D-lit:transparent">' + dir.icons[icon](P, { small: true }) + '</g>';
+    } else inner = dir.icons[icon](P, o);
+    return svg(inner, { title: t.title, size: o.size, cls: o.cls });
+  }
+
+  return { geo: { sq: sq, arc: arc, circ: circ, keyhole: keyhole, f: f }, DIRS: DIRS, GLASSES: GLASSES, ICONS: ICONS, render: render, brush: brush, f: f };
+})();
+
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var GL = SS.GLASSES, ICONS = SS.ICONS;
+  var uid = 0, nextP = function (k) { return 'i' + (++uid) + k; };
+  var root = document.documentElement;
+
+  /* ---------- theme + reduced motion ---------- */
+  var mq = matchMedia('(prefers-color-scheme: dark)'), rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  var themePref = 'auto';
+  try { themePref = localStorage.getItem('ss-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (themePref === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', themePref);
+    document.querySelectorAll('[data-theme-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeSet === themePref)); });
+    var dark = themePref === 'dark' || (themePref === 'auto' && mq.matches);
+    document.querySelectorAll('.ta').forEach(function (el) { el.classList.toggle('td', dark); el.classList.toggle('tl', !dark); });
+  }
+  document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () { themePref = b.dataset.themeSet; try { localStorage.setItem('ss-theme', themePref); } catch (e) {} applyTheme(); });
+  });
+  mq.addEventListener('change', applyTheme);
+  var rmBox = document.getElementById('rm');
+  rmBox.checked = rmq.matches;
+  rmq.addEventListener('change', function () { rmBox.checked = rmq.matches; });
+  var reduced = function () { return rmBox.checked; };
+
+  /* ---------- Glass cue: soft FM chime, bright ~10 ms then a pure tail ---------- */
+  var actx = null;
+  function chime(freq, vol) {
+    if (!document.getElementById('snd').checked) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var t = actx.currentTime, car = actx.createOscillator(), mod = actx.createOscillator(), mg = actx.createGain(), amp = actx.createGain();
+      car.frequency.value = freq; mod.frequency.value = freq * 3.5;
+      mg.gain.setValueAtTime(freq * 2.4, t); mg.gain.exponentialRampToValueAtTime(freq * 0.02, t + 0.012);
+      amp.gain.setValueAtTime(0.0001, t); amp.gain.exponentialRampToValueAtTime(vol || 0.06, t + 0.003); amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      mod.connect(mg); mg.connect(car.frequency); car.connect(amp); amp.connect(actx.destination);
+      car.start(t); mod.start(t); car.stop(t + 0.26); mod.stop(t + 0.26);
+    } catch (e) {}
+  }
+
+  /* ---------- damped spring solver (SwiftUI response / dampingFraction) ---------- */
+  var TOK = { snap: [0.18, 0.90], settle: [0.32, 0.82], bounce: [0.45, 0.65] };
+  function Spring(x, tok) { this.x = x; this.v = 0; this.target = x; this.tok = TOK[tok]; }
+  Spring.prototype.step = function (dt) {
+    var w = 2 * Math.PI / this.tok[0], z = this.tok[1], k = w * w, c = 2 * z * w, n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n;
+    for (var i = 0; i < n; i++) { var a = -k * (this.x - this.target) - c * this.v; this.v += a * h; this.x += this.v * h; }
+  };
+  Spring.prototype.resting = function () { return Math.abs(this.x - this.target) < 1e-3 && Math.abs(this.v) < 1e-2; };
+  var running = new Set(), last = 0, raf = 0;
+  function loop(now) {
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
+    running.forEach(function (fn) { if (!fn(dt, now / 1000)) running.delete(fn); });
+    raf = running.size ? requestAnimationFrame(loop) : (last = 0, 0);
+  }
+  function run(fn) { running.add(fn); if (!raf) raf = requestAnimationFrame(loop); return fn; }
+  var clamp = function (x, a, b) { return Math.min(b, Math.max(a, x)); };
+  var easeOut = function (t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
+  var easeInOut = function (t) { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  var q = function (el, part) { return el.querySelector('[data-part="' + part + '"]'); };
+  var roles = function (el, r) { return Array.prototype.slice.call(el.querySelectorAll('[data-role="' + r + '"]')); };
+
+  /* ---------- material setters ---------- */
+  function setTint(el, v) { roles(el, 'tint').forEach(function (n) { n.setAttribute('opacity', v.toFixed(3)); }); }
+  function setFill(svg, p) { // tint flows in from the source (leading) side
+    roles(svg, 'fillA').forEach(function (n) { n.setAttribute('offset', clamp(p, 0, 1).toFixed(3)); });
+    roles(svg, 'fillB').forEach(function (n) { n.setAttribute('offset', clamp(p + 0.12, 0, 1).toFixed(3)); });
+  }
+  function setFrost(el, fr) {
+    roles(el, 'milk').forEach(function (n) { n.setAttribute('opacity', (fr * +n.dataset.max).toFixed(3)); });
+    roles(el, 'blur').forEach(function (n) { var lo = +n.dataset.min, hi = +n.dataset.max; n.setAttribute('stdDeviation', (lo + fr * (hi - lo)).toFixed(3)); });
+  }
+  function scaleAbout(sx, sy, ox, oy) { return 'translate(' + ox + ' ' + oy + ') scale(' + sx.toFixed(4) + ' ' + sy.toFixed(4) + ') translate(' + (-ox) + ' ' + (-oy) + ')'; }
+
+  /* ---------- assembly ---------- */
+  function icon(dir, key, o) { o = o || {}; o.P = nextP(dir.key + key); return SS.render(dir, key, o); }
+  var host = document.getElementById('dirs'), jump = document.getElementById('jump');
+  GL.forEach(function (dir, di) {
+    var a = document.createElement('a'); a.href = '#' + dir.key;
+    a.innerHTML = '<span class="chip ta">' + icon(dir, 'headphones', { tint: dir.tintLive }) + '</span>' + dir.name + (di === 0 ? ' · owner\'s pick' : '');
+    jump.appendChild(a);
+
+    var heroTile = function (tone) {
+      return '<div class="tile ' + tone + '">' + ICONS.map(function (ic) {
+        return '<figure>' + icon(dir, ic.key, { size: 128 }) + '<figcaption>' + ic.title + '</figcaption></figure>';
+      }).join('') + '</div>';
+    };
+    var ladderTile = function (tone) {
+      var sizes = [16, 24, 32, 64];
+      return '<div class="tile ' + tone + '"><table><thead><tr>' + sizes.map(function (s) { return '<th>' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        ICONS.map(function (ic) { return '<tr>' + sizes.map(function (s) { return '<td>' + icon(dir, ic.key, { size: s }) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    };
+    var pop = function (tone) {
+      return '<div class="popover ' + tone + '">' +
+        '<div class="app-row"><div class="app-icon" aria-hidden="true">S</div><div><div class="name">Spotify</div><div class="state">' + icon(dir, 'live', { size: 16 }) + 'Playing</div></div><div class="vol" aria-hidden="true"></div></div>' +
+        '<div class="plays">Plays on</div>' +
+        '<div class="dev"><span class="ph"></span><span>Same as Mac</span><span class="check"></span></div>' +
+        '<div class="dev sel">' + icon(dir, 'headphones', { size: 22, tint: dir.tintLive }) + '<span>AirPods Pro</span><span class="check">✓</span></div>' +
+        '<div class="dev">' + icon(dir, 'laptop', { size: 22 }) + '<span>MacBook Pro Speakers</span><span class="check"></span></div>' +
+        '<div class="ask">' + icon(dir, 'lock', { size: 22 }) + '<span><b>Zoom</b> · macOS is asking</span><span class="btn">Allow</span></div></div>';
+    };
+    var s = document.createElement('section'); s.className = 'dir'; s.id = dir.key;
+    s.innerHTML =
+      '<div class="dir-head"><div><h2>' + dir.name + (di === 0 ? '<span class="rec">Owner\'s pick</span>' : '') + '</h2><p class="thesis">' + dir.thesis + '</p></div>' +
+      '<dl><dt>Signature detail</dt><dd>' + dir.signature + '</dd></dl></div>' +
+      '<div class="hero">' + heroTile('tl') + heroTile('td') + '</div>' +
+      '<div class="row2"><div class="panel"><h3>Size ladder <small>at rest; colour appears only with sound</small></h3><div class="ladder">' + ladderTile('tl') + ladderTile('td') + '</div></div>' +
+      '<div class="panel"><h3>Plays on <small>receiving device tinted, the rest at rest</small></h3><div class="pops">' + pop('tl') + pop('td') + '</div></div></div>' +
+      '<div class="motion">' +
+        card('lock', 'Permission', [['Waiting for your answer', 'pending', 1], ['macOS grants access', 'grant'], ['macOS says no', 'deny', 1], ['Reset', 'reset', 1]],
+          '<b>macOS grants access</b> → the way is open → key-turn dip, the shackle lifts with an elastic stretch and swings open, the frosted body clears to reveal the path running through it, and the lock dissolves into that path. <b>Waiting</b> → macOS is asking you → a soft highlight drifts across the frost; nothing else moves. <b>Says no</b> → still blocked, nothing broke → stays frosted, the path dims. No shake.') +
+        card('live', 'Live waves', [['Spotify starts playing', 'start'], ['Gets louder', 'louder', 1], ['Stops', 'stop', 1]],
+          '<b>Spotify plays</b> → sound is leaving this app, this loud → the glass fills with the accent from the source side, saturation follows the level, rings ripple outward on peaks, the caustic brightens with the level. <b>Stops</b> → silence → rings go dark from the outside in, the tint drains.') +
+        card('headphones', 'Device receives sound', [['Sound lands on headphones', 'land'], ['AirPods connect', 'appear', 1], ['Reset', 'reset', 1]],
+          '<b>Sound lands</b> → it arrived here → a glint crosses the band from the side the sound came from, the cups jelly-squash with their area preserved and bounce back, tint flows in, the contact shadow tightens on impact. <b>Connect</b> → it is here now → drops 4u and lands with a jelly settle, its shadow sharpening as it reaches the table.') +
+      '</div>';
+    host.appendChild(s);
+    bindLock(dir, s.querySelector('[data-demo="lock"]'));
+    bindLive(dir, s.querySelector('[data-demo="live"]'));
+    bindLand(dir, s.querySelector('[data-demo="headphones"]'));
+  });
+
+  // Shared menu-bar template set.
+  var tpl = document.getElementById('tpl'), g0 = GL[0];
+  var bar = function (tone) {
+    var t = function (k) { return icon(g0, k, { template: true, size: 18 }); };
+    return '<div class="menubar ' + tone + '"><span class="app">Finder</span><span class="menu">File</span><span class="menu">Edit</span><span class="menu">View</span><span class="spacer"></span>' +
+      '<span class="item on" title="SoundSplit, sound is playing">' + t('live') + '</span><span class="item" title="SoundSplit at rest">' + t('mark') + '</span><span class="clock">Tue 6 Oct 9:41</span></div>' +
+      '<div class="menubar ' + tone + '"><span class="menu" style="font-size:12px">All five at 18 px</span><span class="spacer"></span><span class="tplset">' +
+      ICONS.map(function (ic) { return '<span class="item">' + icon(g0, ic.key, { template: true, size: 18 }) + '</span>'; }).join('') + '</span></div>';
+  };
+  tpl.innerHTML = bar('l') + bar('d');
+
+  // Parked directions: hero only.
+  var parked = document.getElementById('parked');
+  SS.DIRS.forEach(function (dir) {
+    var d = document.createElement('div'); d.className = 'parked-dir';
+    d.innerHTML = '<h3>' + dir.name + '</h3><p>' + dir.thesis + '</p><div class="hero">' + ['tl', 'td'].map(function (tone) {
+      return '<div class="tile ' + tone + '">' + ICONS.map(function (ic) { return '<figure>' + icon(dir, ic.key, { size: 72 }) + '</figure>'; }).join('') + '</div>';
+    }).join('') + '</div>';
+    parked.appendChild(d);
+  });
+  applyTheme();
+
+  function card(key, title, buttons, note) {
+    return '<div class="panel demo" data-demo="' + key + '"><h3>' + title + '</h3><div class="stage tile ta"></div><div class="events">' +
+      buttons.map(function (b) { return '<button type="button" class="' + (b[2] ? 'ghost' : '') + '" data-ev="' + b[1] + '">' + b[0] + '</button>'; }).join('') +
+      '</div><p class="mnote">' + note + '</p></div>';
+  }
+  function stage(card, html, extra) { var st = card.querySelector('.stage'); st.innerHTML = html + (extra || ''); return st.querySelector('svg'); }
+
+  /* ---------- Lock: frost = blocked, clear = open ---------- */
+  function bindLock(dir, card) {
+    var svg, anim, status;
+    function build() {
+      running.delete(anim); anim = null;
+      svg = stage(card, icon(dir, 'lock', { size: 120 }), '<span class="status">Blocked by macOS</span>');
+      status = card.querySelector('.status');
+    }
+    build();
+    card.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var ev = b.dataset.ev;
+      if (ev === 'reset') build();
+      else if (svg.dataset.done) { build(); act(ev); } else act(ev);
+    });
+    function act(ev) {
+      running.delete(anim);
+      var lock = q(svg, 'lock'), sk = q(svg, 'shackle'), body = q(svg, 'body'), path = q(svg, 'path');
+      var sweep = roles(svg, 'sweep')[0];
+      var pv = sk.getAttribute('data-pivot').split(' ').map(Number), cx = 24, cy = 30;
+      var t0 = null;
+      if (ev === 'pending') {
+        status.textContent = 'macOS is asking';
+        if (reduced()) { sweep.setAttribute('opacity', '.3'); sweep.setAttribute('transform', 'translate(14 0) skewX(-18)'); return; }
+        // The only loop: one soft highlight drifting across the frost, 2.8 s, slow in and out.
+        anim = run(function (dt, now) {
+          if (t0 == null) t0 = now; var ph = ((now - t0) % 2.8) / 2.8;
+          sweep.setAttribute('transform', 'translate(' + (easeInOut(ph) * 36).toFixed(2) + ' 0) skewX(-18)');
+          sweep.setAttribute('opacity', (0.55 * Math.sin(Math.PI * ph)).toFixed(3));
+          return true;
+        });
+      }
+      if (ev === 'deny') {
+        status.textContent = 'Still blocked';
+        sweep.setAttribute('opacity', '0');
+        // Stays frosted; the path dims to 40 % over drift (0.6 s ease-in-out). Identical under Reduce Motion.
+        anim = run(function (dt, now) {
+          if (t0 == null) t0 = now; var t = (now - t0) / 0.6;
+          path.setAttribute('opacity', (1 - 0.6 * easeInOut(t)).toFixed(3));
+          return t < 1;
+        });
+      }
+      if (ev === 'grant') {
+        svg.dataset.done = '1';
+        status.textContent = 'Allowed';
+        sweep.setAttribute('opacity', '0');
+        if (reduced()) {
+          // No travel: the frost clears (state), then the lock fades into the path.
+          anim = run(function (dt, now) {
+            if (t0 == null) t0 = now; var t = now - t0;
+            sk.setAttribute('opacity', (1 - easeOut(t / 0.12)).toFixed(3));
+            setFrost(body, 1 - easeOut((t - 0.05) / 0.2));
+            lock.setAttribute('opacity', (1 - easeOut((t - 0.3) / 0.12)).toFixed(3));
+            if (t > 0.06 && !anim.c) { anim.c = 1; chime(1174.66, 0.05); }
+            return t < 0.45;
+          });
+          return;
+        }
+        var dipS = new Spring(1, 'settle'); dipS.target = 0;
+        var lift = new Spring(0, 'snap'), swing = new Spring(0, 'settle'), clicked = false, dip = 0;
+        anim = run(function (dt, now) {
+          if (t0 == null) t0 = now; var t = now - t0;
+          // 1. Key turns: the lock dips 0.5u (1 unit here) over 60 ms, ease-out.
+          if (t < 0.06) dip = easeOut(t / 0.06);
+          else {
+            dipS.step(dt); dip = dipS.x;
+            // 2. Shackle releases: lifts 2.5u on snap, stretching with its own velocity (area preserved), click.
+            if (!clicked) { clicked = true; lift.target = -5; chime(1174.66, 0.06); }
+            lift.step(dt);
+            if (t > 0.17) swing.target = -22;
+            swing.step(dt);
+          }
+          var st = clamp(-lift.v * 0.0016, 0, 0.12);
+          sk.setAttribute('transform', 'translate(0 ' + lift.x.toFixed(3) + ') rotate(' + swing.x.toFixed(3) + ' ' + pv[0] + ' ' + pv[1] + ') ' + scaleAbout(1 / (1 + st), 1 + st, pv[0], pv[1]));
+          // 3. The body defrosts: blur and milk go to zero and the path shows through, crisp.
+          // Frost thins and the backlight blooms through as the shackle releases (frosted variant grammar).
+          setFrost(body, 1 - 0.85 * easeOut((t - 0.06) / 0.3)); setTint(body, 0.85 * easeOut((t - 0.06) / 0.3));
+          // 4. The lock dissolves into the joined path (fade, 120 ms ease-out, scale to 0.9).
+          var fade = easeOut((t - 0.66) / 0.12);
+          lock.setAttribute('transform', 'translate(0 ' + dip.toFixed(3) + ') ' + scaleAbout(1 - 0.1 * fade, 1 - 0.1 * fade, cx, cy));
+          lock.setAttribute('opacity', (1 - fade).toFixed(3));
+          return !(t > 0.8 && lift.resting() && swing.resting());
+        });
+      }
+    }
+  }
+
+  /* ---------- Live: tint = sound present, ripple = peaks ---------- */
+  function bindLive(dir, card) {
+    var svg = stage(card, icon(dir, 'live', { size: 120, tint: 0, level: 0 }),
+      '<span class="status">Silent</span><span class="meter-label">Simulated level</span><span class="meter"><i></i></span>');
+    var waves = q(svg, 'waves'), W = [1, 2, 3].map(function (i) { return q(svg, 'wave-' + i); }), bead = q(svg, 'source');
+    var ca = roles(svg, 'ca')[0];
+    var cx = +waves.getAttribute('data-cx'), cy = +waves.getAttribute('data-cy');
+    var bar = card.querySelector('.meter i'), status = card.querySelector('.status');
+    var TH = [0.05, 0.35, 0.65], ghost = dir.ghost, tr = dir.tintRest, tl = dir.tintLive;
+    var op = [ghost, ghost, ghost], tn = [0, 0, 0], bt = 0;
+    W.forEach(function (w) { w.setAttribute('opacity', ghost); });
+    setFill(svg, 0);
+    var gain = 0, gainTarget = 0, m = 0, slow = 0, armed = true, kick = new Spring(0, 'settle'), fill = new Spring(0, 'settle');
+    var simT = 0, beat = -1, accent = 1, active = false, rmAcc = 0;
+    function raw(t) {
+      if (gain < 0.005) return 0;
+      var ph = t % 0.48, b = Math.floor(t / 0.48);
+      if (b !== beat) { beat = b; accent = 0.65 + 0.35 * Math.abs(Math.sin(b * 12.9898) * 43758.5453 % 1); }
+      return Math.min(1, gain * (0.42 + 0.52 * Math.exp(-ph / 0.09) * accent + 0.1 * Math.exp(-(t % 0.24) / 0.035) + 0.05 * Math.random()));
+    }
+    var ease = function (cur, target, dt, up, down) { return cur + (target - cur) * (1 - Math.exp(-dt / (target > cur ? up : down))); };
+    function tick(dt) {
+      simT += dt;
+      gain += (gainTarget - gain) * (gainTarget < gain ? 1 : 1 - Math.exp(-dt / 0.35));
+      var r = raw(simT);
+      m += (r - m) * (1 - Math.exp(-dt / (r > m ? 0.06 : 0.3)));          // MeterTiming attack / release
+      slow += (m - slow) * (1 - Math.exp(-dt / 0.4));
+      bar.style.width = (m * 100).toFixed(1) + '%';
+      var sat = clamp(m / 0.8, 0, 1), rm = reduced();
+      fill.step(dt); setFill(svg, rm ? (fill.target > 0 ? 1.2 : 0) : fill.x);
+      var step = !rm || (rmAcc += dt) >= 0.25; if (rm && step) rmAcc = 0;
+      if (step) {
+        W.forEach(function (w, i) {
+          var lit = m > TH[i], tO = lit ? 1 : ghost, tT = lit ? tr + (tl - tr) * (0.35 + 0.65 * sat) : 0;
+          op[i] = rm ? tO : ease(op[i], tO, dt, 0.03, 0.09); tn[i] = rm ? tT : ease(tn[i], tT, dt, 0.05, 0.12);
+          w.setAttribute('opacity', op[i].toFixed(3)); setTint(w, tn[i]);
+        });
+        var bT = m > 0.02 ? tr + (tl - tr) * Math.min(1, 0.4 + sat) : 0;
+        bt = rm ? bT : ease(bt, bT, dt, 0.05, 0.2); setTint(bead, bt);
+        ca.setAttribute('opacity', (dir.caustic * (0.15 + 0.85 * sat) * (m > 0.02 ? 1 : 0.2)).toFixed(3));
+      }
+      if (!rm) {
+        // A peak is the level jumping over its own recent average: the rings ripple outward like a lens disturbance.
+        if (armed && m - slow > 0.1) { kick.v += 2.34 * Math.min(1, m / 0.8); armed = false; }
+        if (m - slow < 0.03) armed = true;
+      }
+      kick.step(dt);
+      waves.setAttribute('transform', scaleAbout(1 + (rm ? 0 : kick.x), 1 + (rm ? 0 : kick.x), cx, cy));
+      var done = gainTarget === 0 && m < 0.002 && kick.resting() && op.every(function (o) { return Math.abs(o - ghost) < 0.005; }) && bt < 0.005;
+      if (done) { active = false; fill.x = fill.target = 0; setFill(svg, 0); bar.style.width = '0'; }
+      return !done;
+    }
+    function ensure() { if (!active) { active = true; run(tick); } }
+    card.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var ev = b.dataset.ev;
+      if (ev === 'start' || ev === 'louder') { if (gainTarget === 0) gain = 0.25; gainTarget = ev === 'start' ? 0.62 : 0.95; fill.target = 1.2; status.textContent = ev === 'start' ? 'Spotify is playing' : 'Spotify, louder'; ensure(); }
+      if (ev === 'stop') { gainTarget = 0; gain = 0; status.textContent = 'Silent'; ensure(); }
+    });
+  }
+
+  /* ---------- Headphones: glint = arrival, jelly squash, tint flows in ---------- */
+  function bindLand(dir, card) {
+    var svg, active, L, R, band, glint, glintG, shadow, sblur, ca;
+    var s, y, fill, t0, glintT, landed;
+    function build() {
+      svg = stage(card, icon(dir, 'headphones', { size: 120 }), '<span class="status">AirPods Pro</span>');
+      L = q(svg, 'cup-l'); R = q(svg, 'cup-r'); band = q(svg, 'band');
+      glint = roles(svg, 'glint')[0]; glintG = svg.querySelector('linearGradient[id$="gl"]');
+      shadow = roles(svg, 'shadow')[0]; sblur = roles(svg, 'sblur')[0]; ca = roles(svg, 'ca')[0];
+      s = new Spring(0, 'bounce'); y = new Spring(0, 'settle'); fill = new Spring(1.2, 'settle'); glintT = -1; landed = true; active = false;
+    }
+    build();
+    function frame(dt, now) {
+      s.step(dt); y.step(dt); fill.step(dt);
+      // Land on the table: the first frame the drop reaches the surface gives the squash its impulse.
+      if (!landed && y.x > -0.35 && y.v > 0) { landed = true; s.v += 1.3; }
+      var sq = clamp(s.x, -0.2, 0.2), sx = 1 - sq, sy = 1 / sx;       // area-preserving
+      var dy = y.x, h = clamp(-dy / 8, 0, 1);
+      L.setAttribute('transform', 'translate(' + (sq * 16).toFixed(3) + ' ' + dy.toFixed(3) + ') ' + scaleAbout(sx, sy, 11, 42));
+      R.setAttribute('transform', 'translate(' + (-sq * 16).toFixed(3) + ' ' + dy.toFixed(3) + ') ' + scaleAbout(sx, sy, 37, 42));
+      band.setAttribute('transform', 'translate(0 ' + (dy + sq * 6).toFixed(3) + ') ' + scaleAbout(1 - sq * 1.2, 1, 24, 25));
+      // Shadow: tightens on impact, sharpens as the object nears the table.
+      shadow.setAttribute('transform', scaleAbout((1 - sq * 1.4) * (1 - 0.4 * h), 1, 25, 43.6));
+      sblur.setAttribute('stdDeviation', (1.5 + 2.5 * h).toFixed(2));
+      shadow.setAttribute('opacity', clamp((1 - h) + sq * 3, 0, 1).toFixed(3));
+      setFill(svg, fill.x);
+      var done = s.resting() && y.resting() && fill.resting();
+      if (glintT >= 0) {
+        if (glintT === 0) glintT = now;
+        var g = (now - glintT) / 0.42, c = -8 + 60 * easeOut(g);
+        glintG.setAttribute('x1', (c - 6).toFixed(2)); glintG.setAttribute('x2', (c + 6).toFixed(2));
+        glint.setAttribute('opacity', (Math.sin(Math.PI * clamp(g, 0, 1)) * 0.95).toFixed(3));
+        if (g >= 1) { glintT = -1; glint.setAttribute('opacity', '0'); } else done = false;
+      }
+      if (done) active = false;
+      return !done;
+    }
+    function go() { if (!active) { active = true; run(frame); } }
+    card.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var ev = b.dataset.ev;
+      if (ev === 'reset') { running.delete(frame); build(); return; }
+      if (ev === 'land') {
+        card.querySelector('.status').textContent = 'Spotify plays on AirPods Pro';
+        setTint(svg, dir.tintLive);
+        if (reduced()) { setFill(svg, 1.2); ca.setAttribute('opacity', dir.caustic); return; } // tint is state: it stays
+        fill.x = 0; fill.target = 1.2; setFill(svg, 0);
+        ca.setAttribute('opacity', dir.caustic);
+        s.v += 1.75;         // impulse sized for a ~6 % squash peak; bounce damping gives the single overshoot
+        glintT = 0;          // the sound came from the leading side, so the glint travels left to right
+        go();
+      }
+      if (ev === 'appear') {
+        running.delete(frame); build();
+        card.querySelector('.status').textContent = 'AirPods Pro connected';
+        var parts = [L, R, band];
+        if (reduced()) {
+          var tf = null;
+          run(function (dt, now) { if (tf == null) tf = now; var k = easeOut((now - tf) / 0.12); parts.forEach(function (p) { p.setAttribute('opacity', k.toFixed(3)); }); return k < 1; });
+          return;
+        }
+        y.x = -8; y.target = 0; landed = false;
+        var to = null;
+        run(function (dt, now) { if (to == null) to = now; var k = easeOut((now - to) / 0.12); parts.forEach(function (p) { p.setAttribute('opacity', k.toFixed(3)); }); return k < 1; });
+        go();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

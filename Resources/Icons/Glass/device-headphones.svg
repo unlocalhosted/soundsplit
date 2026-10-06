@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Headphones</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="19" ry="2"/></g>
+  <g id="band" data-anchor="24 25"><path data-layer="tube" stroke-width="4.4" d="M11 25A13 13 0 0 1 37 25"/></g>
+  <g id="cup-l" data-anchor="11 42" data-sees="band"><path data-layer="body" d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z"/><path data-layer="body" d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z"/><path data-layer="highlight" stroke-width="0.9" d="M6.9 26.5Q6.9 23.9 9.5 23.9"/></g>
+  <g id="cup-r" data-anchor="37 42" data-sees="band"><path data-layer="body" d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z"/><path data-layer="body" d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z"/><path data-layer="highlight" stroke-width="0.9" d="M32.9 26.5Q32.9 23.9 35.5 23.9"/></g>
+</svg>

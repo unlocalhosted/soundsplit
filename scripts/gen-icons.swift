@@ -10,6 +10,12 @@
 // Transforms, groups, styles and units are rejected so the sources stay hand-authored.
 // Arcs (A/a), quadratics and smooth curves are converted to cubic béziers.
 // Output is deterministic: files are sorted and numbers rounded to 1e-4.
+//
+// Glass layer sources (Resources/Icons/Glass/*.svg, written by scripts/gen-glass-sources.mjs) use a
+// second, equally strict schema: viewBox "0 0 48 48", data-material="glass", one level of
+// <g id> parts (data-anchor, data-tint, data-sees) holding <path>/<circle>/<ellipse> layers with
+// data-layer = body | tube | detail | highlight | shadow. They are scaled onto the 24 grid. Every
+// icon except the menu-bar templates must have one, and every Glass source must name an icon.
 
 import Foundation
 
@@ -365,6 +371,192 @@ func load(_ url: URL) throws -> IconSource {
                       svg: String(decoding: data, as: UTF8.self))
 }
 
+// MARK: - Glass sources
+
+struct GlassLayerSource {
+    let kind: String          // body | tube | detail | highlight | shadow
+    let width: Double?        // tube / highlight, in 24-grid units
+    let tone: String?         // detail
+    let segs: [Seg]
+}
+
+struct GlassPartSource {
+    let id: String
+    let anchor: (Double, Double)?
+    let tint: String          // accent | secondary | none
+    let sees: String?
+    let layers: [GlassLayerSource]
+}
+
+struct GlassSource {
+    let name: String
+    let parts: [GlassPartSource]
+}
+
+final class GlassReader: NSObject, XMLParserDelegate {
+    struct Group { let attrs: [String: String]; var layers: [(String, [String: String])] = [] }
+    var root: [String: String]?
+    var groups: [Group] = []
+    private var depth = 0
+    private var inTitle = false
+    var failure: String?
+
+    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String]) {
+        depth += 1
+        func fail(_ m: String) { failure = m; parser.abortParsing() }
+        switch depth {
+        case 1:
+            guard name == "svg" else { return fail("root must be <svg>") }
+            root = attributes
+        case 2:
+            if name == "title" { inTitle = true }
+            else if name == "g" { groups.append(Group(attrs: attributes)) }
+            else { fail("top-level <\(name)>: only <title> and <g> parts are allowed") }
+        case 3:
+            guard !inTitle else { return }
+            guard ["path", "circle", "ellipse"].contains(name), !groups.isEmpty else { return fail("<\(name)> is not a layer element") }
+            groups[groups.count - 1].layers.append((name, attributes))
+        default:
+            fail("<\(name)> nested too deep")
+        }
+    }
+
+    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+        if name == "title" { inTitle = false }
+        depth -= 1
+    }
+}
+
+func scaled(_ segs: [Seg], by k: Double) -> [Seg] {
+    segs.map {
+        switch $0 {
+        case let .move(x, y): .move(x * k, y * k)
+        case let .line(x, y): .line(x * k, y * k)
+        case let .cubic(a, b, c, d, e, f): .cubic(a * k, b * k, c * k, d * k, e * k, f * k)
+        case .close: .close
+        }
+    }
+}
+
+func loadGlass(_ url: URL) throws -> GlassSource {
+    let name = url.deletingPathExtension().lastPathComponent
+    let reader = GlassReader()
+    let parser = XMLParser(data: try Data(contentsOf: url))
+    parser.delegate = reader
+    guard parser.parse(), reader.failure == nil, let root = reader.root else {
+        throw GenError("Glass/\(name): \(reader.failure ?? parser.parserError?.localizedDescription ?? "parse failed")")
+    }
+    guard root["viewBox"] == "0 0 48 48", root["data-material"] == "glass" else {
+        throw GenError("Glass/\(name): root needs viewBox=\"0 0 48 48\" and data-material=\"glass\"")
+    }
+    let k = 0.5   // 48 grid -> 24 grid
+    let groupAttrs: Set<String> = ["id", "data-anchor", "data-tint", "data-sees"]
+    var ids = Set<String>()
+    var parts: [GlassPartSource] = []
+    for g in reader.groups {
+        for key in g.attrs.keys where !groupAttrs.contains(key) { throw GenError("Glass/\(name): <g> attribute \(key) is not allowed") }
+        guard let id = g.attrs["id"], !id.isEmpty else { throw GenError("Glass/\(name): every part needs an id") }
+        guard ids.insert(id).inserted else { throw GenError("Glass/\(name): duplicate part \(id)") }
+        let tint = g.attrs["data-tint"] ?? "accent"
+        guard ["accent", "secondary", "none"].contains(tint) else { throw GenError("Glass/\(name)#\(id): bad data-tint \(tint)") }
+        var anchor: (Double, Double)?
+        if let a = g.attrs["data-anchor"] {
+            var sc = PathScanner(a)
+            anchor = (try sc.number() * k, try sc.number() * k)
+            guard sc.atEnd else { throw GenError("Glass/\(name)#\(id): data-anchor must be \"x y\"") }
+        }
+        guard !g.layers.isEmpty else { throw GenError("Glass/\(name)#\(id): empty part") }
+        var layers: [GlassLayerSource] = []
+        for (el, a) in g.layers {
+            guard let kind = a["data-layer"] else { throw GenError("Glass/\(name)#\(id): <\(el)> needs data-layer") }
+            var allowed: Set<String> = ["data-layer"]
+            switch el {
+            case "path": allowed.insert("d")
+            case "circle": allowed.formUnion(["cx", "cy", "r"])
+            default: allowed.formUnion(["cx", "cy", "rx", "ry"])
+            }
+            switch kind {
+            case "tube", "highlight": allowed.insert("stroke-width")
+            case "detail": allowed.insert("data-tone")
+            case "body", "shadow": break
+            default: throw GenError("Glass/\(name)#\(id): unknown data-layer \(kind)")
+            }
+            for key in a.keys where !allowed.contains(key) { throw GenError("Glass/\(name)#\(id): \(kind) <\(el)> attribute \(key) is not allowed") }
+            if kind == "shadow", el != "ellipse" { throw GenError("Glass/\(name)#\(id): shadow must be an <ellipse>") }
+            let width = try a["stroke-width"].map { s -> Double in
+                guard let v = Double(s), v > 0 else { throw GenError("Glass/\(name)#\(id): bad stroke-width \(s)") }
+                return v * k
+            }
+            if kind == "tube" || kind == "highlight", width == nil { throw GenError("Glass/\(name)#\(id): \(kind) needs stroke-width") }
+            let tone = a["data-tone"]
+            if kind == "detail" {
+                guard let tone, ["ink", "amber", "accent"].contains(tone) else { throw GenError("Glass/\(name)#\(id): detail needs data-tone ink|amber|accent") }
+            }
+            let segs: [Seg]
+            switch el {
+            case "path": segs = try parsePathData(a["d"] ?? "")
+            case "circle":
+                let r = try num(a, "r")
+                segs = ellipseSegs(cx: try num(a, "cx", default: 0), cy: try num(a, "cy", default: 0), rx: r, ry: r)
+            default:
+                segs = ellipseSegs(cx: try num(a, "cx", default: 0), cy: try num(a, "cy", default: 0), rx: try num(a, "rx"), ry: try num(a, "ry"))
+            }
+            layers.append(GlassLayerSource(kind: kind, width: width, tone: tone, segs: scaled(segs, by: k)))
+        }
+        parts.append(GlassPartSource(id: id, anchor: anchor, tint: tint, sees: g.attrs["data-sees"], layers: layers))
+    }
+    for p in parts {
+        if let s = p.sees {
+            guard ids.contains(s), s != p.id else { throw GenError("Glass/\(name)#\(p.id): data-sees \(s) is not another part") }
+        }
+    }
+    guard !parts.isEmpty else { throw GenError("Glass/\(name): no parts") }
+    return GlassSource(name: name, parts: parts)
+}
+
+func emitSegs(_ segs: [Seg], indent: String) -> String {
+    var o = ""
+    for s in segs {
+        switch s {
+        case let .move(x, y): o += "\(indent).move(\(fmt(x)), \(fmt(y))),\n"
+        case let .line(x, y): o += "\(indent).line(\(fmt(x)), \(fmt(y))),\n"
+        case let .cubic(a, b, c, d, e, f): o += "\(indent).curve(\(fmt(a)), \(fmt(b)), \(fmt(c)), \(fmt(d)), \(fmt(e)), \(fmt(f))),\n"
+        case .close: o += "\(indent).close,\n"
+        }
+    }
+    return o
+}
+
+func emitGlass(_ icons: [IconSource], _ glass: [GlassSource]) -> String {
+    var o = "\n/// Layered Glass geometry (Resources/Icons/Glass). Menu-bar templates have none: they stay monochrome.\nextension Icon {\n    var glass: GlassGlyph? {\n        switch self {\n"
+    let names = Set(glass.map(\.name))
+    for icon in icons {
+        o += names.contains(icon.name) ? "        case .\(camel(icon.name)): GlassGeometry.\(camel(icon.name))\n" : "        case .\(camel(icon.name)): nil\n"
+    }
+    o += "        }\n    }\n}\n\nprivate enum GlassGeometry {\n"
+    for g in glass {
+        o += "    static let \(camel(g.name)) = GlassGlyph(parts: [\n"
+        for p in g.parts {
+            let anchor = p.anchor.map { "CGPoint(x: \(fmt($0.0)), y: \(fmt($0.1)))" } ?? "nil"
+            let sees = p.sees.map(swiftString) ?? "nil"
+            o += "        GlassPart(id: \(swiftString(p.id)), anchor: \(anchor), tint: .\(p.tint), sees: \(sees), layers: [\n"
+            for l in p.layers {
+                let kind: String
+                switch l.kind {
+                case "tube": kind = ".tube(width: \(fmt(l.width!)))"
+                case "highlight": kind = ".highlight(width: \(fmt(l.width!)))"
+                case "detail": kind = ".detail(.\(l.tone!))"
+                default: kind = ".\(l.kind)"
+                }
+                o += "            GlassLayer(kind: \(kind), elements: [\n" + emitSegs(l.segs, indent: "                ") + "            ]),\n"
+            }
+            o += "        ]),\n"
+        }
+        o += "    ])\n"
+    }
+    return o + "}\n"
+}
+
 // MARK: - Emitting
 
 func fmt(_ v: Double) -> String {
@@ -643,6 +835,51 @@ extension Icon {
     }
 }
 
+// MARK: - Glass runtime
+
+/// The Glass rendering of an icon: named parts, each a stack of material layers on the 24 grid.
+struct GlassGlyph: Sendable {
+    let parts: [GlassPart]
+    func part(_ id: String) -> GlassPart? { parts.first { $0.id == id } }
+}
+
+/// A separately animatable piece. `anchor` is its pivot for squash, scale and rotation.
+struct GlassPart: Sendable, Identifiable {
+    /// Which colour the part takes on when sound is present.
+    enum Tint: Sendable { case accent, secondary, none }
+    let id: String
+    let anchor: CGPoint?
+    let tint: Tint
+    /// Another part seen through this one's glass (lensed; frost blurs it).
+    let sees: String?
+    let layers: [GlassLayer]
+}
+
+enum GlassTone: Sendable { case ink, amber, accent }
+
+struct GlassLayer: Sendable {
+    enum Kind: Sendable, Equatable {
+        case body, tube(width: CGFloat), detail(GlassTone), highlight(width: CGFloat), shadow
+    }
+    let kind: Kind
+    let elements: [IconElement]
+
+    /// Geometry in grid units (apply the grid transform yourself).
+    var gridPath: Path {
+        var path = Path()
+        for e in elements {
+            switch e {
+            case let .move(x, y): path.move(to: CGPoint(x: x, y: y))
+            case let .line(x, y): path.addLine(to: CGPoint(x: x, y: y))
+            case let .curve(x1, y1, x2, y2, x, y):
+                path.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
+            case .close: path.closeSubpath()
+            }
+        }
+        return path
+    }
+}
+
 """#
 
 // MARK: - Preview injection
@@ -677,7 +914,15 @@ do {
         .filter { $0.pathExtension == "svg" }
         .sorted { $0.deletingPathExtension().lastPathComponent < $1.deletingPathExtension().lastPathComponent }
     let icons = try files.map(load)
-    try emit(icons).write(to: output, atomically: true, encoding: .utf8)
+    let glassDir = iconDir.appendingPathComponent("Glass")
+    let glassFiles = try FileManager.default.contentsOfDirectory(at: glassDir, includingPropertiesForKeys: nil)
+        .filter { $0.pathExtension == "svg" }
+        .sorted { $0.deletingPathExtension().lastPathComponent < $1.deletingPathExtension().lastPathComponent }
+    let glass = try glassFiles.map(loadGlass)
+    let iconNames = Set(icons.map(\.name)), glassNames = Set(glass.map(\.name))
+    for g in glassNames.subtracting(iconNames).sorted() { throw GenError("Glass/\(g).svg names no icon") }
+    for i in iconNames.subtracting(glassNames).sorted() where !i.hasPrefix("menubar-") { throw GenError("\(i) has no Glass source") }
+    try (emit(icons) + emitGlass(icons, glass)).write(to: output, atomically: true, encoding: .utf8)
     try injectPreview(icons, into: preview)
     print("Generated \(icons.count) icons → \(output.path)")
 } catch {
