@@ -15,7 +15,9 @@ The current window is a stack of instructions: 6 grey sentences, 2 pickers, a di
 **Audience test: someone who has never heard the word "output".** They must understand, from the picture alone, what the app does and what every control will do *before* pressing it.
 
 Rules:
-- **The window is the diagram.** The main screen shows apps on the left, speakers/headphones on the right, and lines between them. You change where sound goes by choosing a different place on the right — not by filling a form.
+- **Follow the industry model; beat it on care, not novelty** (research, `docs/RESEARCH_CONVENTIONS.md`). Every successful consumer product — SoundSource, Windows Volume Mixer, FineTune, Spotify Connect, AirPlay — uses **one row per app, playing apps first, each with a volume and a "Plays on" device picker defaulting to "Same as Mac"**. Node/wire diagrams exist only in pro tools (Loopback, Audio Hijack, Helvum); even Rogue Amoeba keeps them out of its consumer app. So: there is no "route" concept in the UI and no "add" form. The user changes a property of an app ("Spotify plays on AirPods"), never builds something.
+- **The diagram is evidence, not the interface.** The Source → Signal → Path → Destination vocabulary below is used for *feedback*: the onboarding Jump, the brief travel from a row to its device chip when the choice changes, and a tiny per-row flow indicator (app icon ⟶ device glyph, filled while sound plays). It is never a canvas you click on.
+- **Surface: menu-bar popover first**, the industry convention for a utility like this. The full window is secondary (the same list, more room).
 - **No instructional paragraphs.** Zero always-visible help text. If a control needs a sentence to be understood, redesign the control. Help exists only as a short, contextual hint at the moment it's needed (e.g. "Connect your AirPods and they'll appear here." inside the empty slot where they'd appear).
 - **Every option is a picture plus at most three plain words.** App icon + "Spotify". Device icon + "AirPods Pro". "Same as Mac" instead of "System default". "Send to" instead of "Play through". Never: route, output, device, stream, capture, tap, system audio, refresh.
 - **Preview before commit.** Hovering/focusing a destination shows what will happen (the path to it draws in dotted) so pressing is never a guess.
@@ -40,7 +42,7 @@ When two facets conflict, the higher one wins (e.g. *Honest* beats *Warm*: no fa
 |---|---|---|
 | **Source** | An app making sound | Its real app icon (squircle), never a generic glyph. The only place full-colour imagery appears. |
 | **Signal** | The audio itself | A stroked line whose **weight is the level** (2 pt silent → 4 pt loud, `MeterTiming` smoothing) and whose colour is the source→destination gradient. Waves = concentric arcs sharing one centre. |
-| **Path** | A route | A cubic curve leaving the source horizontally and entering the destination horizontally. Dotted = possible, solid = active, broken by a glyph = blocked (lock, error). |
+| **Path** | Where an app plays (shown as feedback, never clicked) | A cubic curve leaving the source horizontally and entering the destination horizontally. Dotted = possible, solid = active, broken by a glyph = blocked (lock, error). |
 | **Destination** | An output device | A rounded-rect "receiver" with its custom transport icon and device accent. Receives the signal; it lands, it doesn't just change colour. |
 
 Flow direction is always **leading → trailing** (left → right in LTR; mirrored in RTL). Sources lead, destinations trail. Never vertical flow except in the menu-bar panel list, where each row is its own left→right sentence: `[icon] Spotify ⟶ [AirPods]`.
