@@ -11,7 +11,7 @@ swift_files=("$project_dir"/Sources/**/*.swift)
 xcrun swiftc -swift-version 6 -O -sdk "$sdk_dir" -target arm64-apple-macosx26.0 \
     -import-objc-header "$project_dir/Sources/Audio/AudioBridge.h" \
     "${swift_files[@]}" "$build_dir/AudioBridge.o" -lc++ \
-    -framework CoreAudio -framework Foundation -framework AppKit -framework SwiftUI -framework ServiceManagement \
+    -framework CoreAudio -framework Foundation -framework AppKit -framework SwiftUI -framework ServiceManagement -framework AVFoundation \
     -o "$app_dir/Contents/MacOS/SoundSplit"
 cp "$project_dir/Info.plist" "$app_dir/Contents/Info.plist"
 # Prefer an existing development identity so privacy authorization can survive

@@ -1,0 +1,312 @@
+import AVFoundation
+import CoreAudio
+import os
+
+/// Plays `SoundCue`s on the system default output.
+///
+/// Routing note: SoundSplit only ever taps *other* apps' processes, never its own,
+/// so cues played here on the system default output can never leak into a route.
+///
+/// Latency: cues are rendered once into PCM buffers and one player node per cue is
+/// attached up front. After `warmUp()`, `play` only schedules an existing buffer —
+/// no rendering, node creation or buffer allocation. The engine stops itself after
+/// a short idle period so the output device can sleep; callers about to need sound
+/// (e.g. when a panel opens) should call `warmUp()`.
+@MainActor
+final class SoundPlayer {
+    static let shared = SoundPlayer()
+
+    /// UserDefaults key for the in-app "Play sounds" preference (defaults to on).
+    static let playSoundsDefaultsKey = "sounds.playSounds"
+    /// Launch argument that plays every cue once, for end-to-end checks without UI.
+    static let demoLaunchArgument = "--play-cues"
+
+    static let masterGain: Float = 0.25
+    static let debounce: Duration = .milliseconds(300)
+    static let idleShutdown: Duration = .seconds(15)
+
+    /// In-app "Play sounds" preference.
+    var playSounds: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.playSoundsDefaultsKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.playSoundsDefaultsKey) }
+    }
+
+    /// macOS "Play user interface sound effects" (Sound settings). True when unset.
+    var systemInterfaceSoundsEnabled: Bool {
+        var exists: DarwinBoolean = false
+        let value = CFPreferencesGetAppBooleanValue(
+            "com.apple.sound.uiaudio.enabled" as CFString, kCFPreferencesAnyApplication, &exists)
+        return exists.boolValue ? value : true
+    }
+
+    /// Set while a system alert or TCC prompt is on screen; all cues are dropped.
+    var isSuppressed = false
+
+    /// Whether a cue requested now would be heard (ignoring debounce).
+    var isAllowed: Bool { playSounds && systemInterfaceSoundsEnabled && !isSuppressed }
+
+    private let logger = Logger(subsystem: "dev.local.SplitSound", category: "Sound")
+    private let clock = ContinuousClock()
+    private var lastPlayed: [ContinuousClock.Instant?] = Array(repeating: nil, count: SoundCue.allCases.count)
+    private var lastActivity: ContinuousClock.Instant?
+
+    private var monoBuffers: [AVAudioPCMBuffer] = []
+    /// The whoosh pans at play time; it alternates between two stereo buffers so a
+    /// buffer is never rewritten while the render thread may still be reading it.
+    private var whooshBuffers: [AVAudioPCMBuffer] = []
+    private var whooshNext = 0
+    private var whooshMono: [Float] = []
+    private var whooshTravel: [Float] = []
+
+    private var engine: AVAudioEngine?
+    private var players: [AVAudioPlayerNode] = []
+    private var configurationObserver: NSObjectProtocol?
+    private var idleTimer: Timer?
+    private var rebuildPending = false
+    private var defaultOutputListener: AudioObjectPropertyListenerBlock?
+
+    private init() {
+        UserDefaults.standard.register(defaults: [Self.playSoundsDefaultsKey: true])
+    }
+
+    // MARK: - Public API
+
+    /// Renders cues (first call only) and starts the engine so the next cue is instant.
+    func warmUp() {
+        renderIfNeeded()
+        if engine == nil { buildEngine() }
+        startIfNeeded()
+    }
+
+    /// Plays `cue` unless sounds are off, suppressed, or the same cue played within
+    /// the last 300 ms. `pan` is -1 (left) … 1 (right); for `.whoosh` it is the
+    /// destination and the sound travels from the mirrored side (`-pan`).
+    /// Returns whether the cue was scheduled.
+    @discardableResult
+    func play(_ cue: SoundCue, pan: Float = 0) -> Bool {
+        if cue == .whoosh { return whoosh(from: -pan, to: pan) }
+        guard admit(cue) else { return false }
+        return emit(cue, pan: pan)
+    }
+
+    /// Plays the whoosh travelling from `from` to `to` (each -1 left … 1 right),
+    /// e.g. from the source app's on-screen side toward the destination device.
+    @discardableResult
+    func whoosh(from: Float, to: Float) -> Bool {
+        guard admit(.whoosh) else { return false }
+        return emitWhoosh(from: from, to: to)
+    }
+
+    /// Runs `body` with cues suppressed (e.g. around a blocking TCC request),
+    /// restoring the previous state afterwards.
+    func suppressing<T>(_ body: () throws -> T) rethrows -> T {
+        let previous = isSuppressed
+        isSuppressed = true
+        defer { isSuppressed = previous }
+        return try body()
+    }
+
+    func suppressing<T>(_ body: @MainActor () async throws -> T) async rethrows -> T {
+        let previous = isSuppressed
+        isSuppressed = true
+        defer { isSuppressed = previous }
+        return try await body()
+    }
+
+    /// Plays every cue in order, ~600 ms apart, through the real engine. Ignores the
+    /// preferences and debounce so it is always audible; for verification only.
+    func demoAllCues() {
+        warmUp()
+        logger.notice("Cue demo: playSounds=\(self.playSounds) systemUISounds=\(self.systemInterfaceSoundsEnabled)")
+        Task { @MainActor in
+            for cue in SoundCue.allCases {
+                let scheduled = cue == .whoosh ? emitWhoosh(from: -0.8, to: 0.8) : emit(cue, pan: 0)
+                logger.notice("Cue demo: \(cue.rawValue, privacy: .public) scheduled=\(scheduled)")
+                try? await Task.sleep(for: .milliseconds(600))
+            }
+        }
+    }
+
+    /// Call once at launch; runs `demoAllCues()` when started with `--play-cues`.
+    func runDemoIfRequested(arguments: [String] = CommandLine.arguments) {
+        if arguments.contains(Self.demoLaunchArgument) { demoAllCues() }
+    }
+
+    // MARK: - Gating
+
+    private func admit(_ cue: SoundCue) -> Bool {
+        guard isAllowed else { return false }
+        let index = cue.index
+        let now = clock.now
+        if let last = lastPlayed[index], now - last < Self.debounce { return false }
+        lastPlayed[index] = now
+        return true
+    }
+
+    // MARK: - Playback
+
+    private func emit(_ cue: SoundCue, pan: Float) -> Bool {
+        warmUp()
+        guard engine?.isRunning == true else { return false }
+        let player = players[cue.index]
+        player.pan = min(max(pan, -1), 1)
+        player.scheduleBuffer(monoBuffers[cue.index], at: nil, options: .interrupts, completionHandler: nil)
+        if !player.isPlaying { player.play() }
+        lastActivity = clock.now
+        return true
+    }
+
+    private func emitWhoosh(from: Float, to: Float) -> Bool {
+        warmUp()
+        guard engine?.isRunning == true else { return false }
+        let buffer = whooshBuffers[whooshNext]
+        whooshNext = 1 - whooshNext
+        guard let channels = buffer.floatChannelData else { return false }
+        whooshMono.withUnsafeBufferPointer { mono in
+            whooshTravel.withUnsafeBufferPointer { travel in
+                SoundCue.panWhoosh(mono: mono, travel: travel,
+                                   from: min(max(from, -1), 1), to: min(max(to, -1), 1),
+                                   left: channels[0], right: channels[1])
+            }
+        }
+        let player = players[SoundCue.whoosh.index]
+        player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        if !player.isPlaying { player.play() }
+        lastActivity = clock.now
+        return true
+    }
+
+    // MARK: - Rendering
+
+    private func renderIfNeeded() {
+        guard monoBuffers.isEmpty else { return }
+        let mono = Self.format(channels: 1)
+        let stereo = Self.format(channels: 2)
+        for cue in SoundCue.allCases {
+            let samples = cue.renderMono()
+            let buffer = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(samples.count))!
+            buffer.frameLength = AVAudioFrameCount(samples.count)
+            samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+            monoBuffers.append(buffer)
+            if cue == .whoosh { whooshMono = samples }
+        }
+        whooshTravel = SoundCue.whooshTravel()
+        whooshBuffers = (0..<2).map { _ in
+            let buffer = AVAudioPCMBuffer(pcmFormat: stereo, frameCapacity: AVAudioFrameCount(whooshMono.count))!
+            buffer.frameLength = AVAudioFrameCount(whooshMono.count)
+            return buffer
+        }
+    }
+
+    private static func format(channels: AVAudioChannelCount) -> AVAudioFormat {
+        AVAudioFormat(standardFormatWithSampleRate: SoundSynthesis.sampleRate, channels: channels)!
+    }
+
+    // MARK: - Engine lifecycle
+
+    private func buildEngine() {
+        let engine = AVAudioEngine()
+        players = SoundCue.allCases.map { cue in
+            let player = AVAudioPlayerNode()
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: Self.format(channels: cue == .whoosh ? 2 : 1))
+            return player
+        }
+        engine.mainMixerNode.outputVolume = Self.masterGain
+        engine.prepare()
+        self.engine = engine
+        // The engine stops itself when the output configuration changes (device
+        // switched, sample rate changed); rebuild on the new default output.
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { SoundPlayer.shared.scheduleRebuild() }
+        }
+        installDefaultOutputListener()
+    }
+
+    private func startIfNeeded() {
+        guard let engine else { return }
+        if !engine.isRunning {
+            do {
+                try engine.start()
+            } catch {
+                logger.error("Sound engine failed to start: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+            startIdleTimer()
+        }
+        lastActivity = clock.now
+    }
+
+    private func tearDownEngine() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
+        engine?.stop()
+        engine = nil
+        players = []
+    }
+
+    /// Coalesces bursts of device notifications into one rebuild.
+    private func scheduleRebuild() {
+        guard !rebuildPending else { return }
+        rebuildPending = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            rebuildPending = false
+            guard engine != nil else { return }
+            let wasActive = idleTimer != nil
+            tearDownEngine()
+            buildEngine()
+            if wasActive { startIfNeeded() }
+            logger.info("Sound engine rebuilt for new output configuration")
+        }
+    }
+
+    private func installDefaultOutputListener() {
+        guard defaultOutputListener == nil else { return }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        let listener: AudioObjectPropertyListenerBlock = { _, _ in
+            MainActor.assumeIsolated { SoundPlayer.shared.scheduleRebuild() }
+        }
+        let status = AudioObjectAddPropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+        if status == noErr { defaultOutputListener = listener }
+    }
+
+    private func startIdleTimer() {
+        idleTimer?.invalidate()
+        idleTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+            MainActor.assumeIsolated { SoundPlayer.shared.stopIfIdle() }
+        }
+    }
+
+    private func stopIfIdle() {
+        guard let engine, engine.isRunning else { return }
+        if let lastActivity, clock.now - lastActivity < Self.idleShutdown { return }
+        for player in players { player.stop() }
+        engine.stop()
+        idleTimer?.invalidate()
+        idleTimer = nil
+    }
+}
+
+private extension SoundCue {
+    /// Position in `allCases`, without touching the array on the play path.
+    var index: Int {
+        switch self {
+        case .tick: 0
+        case .latchOn: 1
+        case .latchOff: 2
+        case .arrive: 3
+        case .whoosh: 4
+        case .undo: 5
+        case .nudge: 6
+        }
+    }
+}
