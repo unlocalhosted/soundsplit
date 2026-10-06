@@ -112,3 +112,13 @@ Custom set (`Resources/Icons/`, generated to `IconShape`). SF Symbols remain for
 ## 12. Forbidden
 
 Confetti, sparkles, particle bursts. Decorative equalizer bars or meters not driven by real levels (pre-permission uses a slow breathing ring, visibly different from a meter, labelled "playing"). Cables, plugs, jacks or patch-bay skeuomorphism. Musical notes as decoration. Glows, neon, gradient text. Shake on error. Bouncing on anything that isn't an arrival. Brand colour floods. Sounds on timers or programmatic changes.
+
+## 13. Material: frosted glass (owner pick, 2026-10-06)
+
+Icons and floating surfaces use **frosted glass** with one fixed top-left light source. The material carries state:
+- **Rest:** soft frost.
+- **Blocked / paused:** frost densifies (more blur, lower transmission), tint drains to cool grey — cold and closed.
+- **Open / flowing:** frost thins and the source's tint glows through from behind (backlit), intensity ∝ live level.
+- **Arrival:** a specular glint sweeps from the side the sound came from, with a volume-preserving jelly squash.
+
+Rendered with SwiftUI Metal shaders, budgeted for every M1 Mac and newer: shaders run only during an event or while live audio drives them, render static at rest, pause when not visible, and fall back to plain layers in Low Power Mode and under Reduce Transparency. Reduce Motion keeps frost/tint changes (state) and drops travel, squash and glint.
