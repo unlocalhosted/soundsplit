@@ -11,6 +11,8 @@ final class OnboardingCoordinator {
     private(set) var step: OnboardingStep
     private(set) var context: OnboardingContext
     private(set) var permission: OnboardingPermission = .undetermined
+    /// Access is granted in System Settings but this process still can't capture; only a relaunch helps.
+    private(set) var needsRelaunch = false
     private(set) var playingApps: [AppChoice] = []
     private(set) var outputs: [AudioDevice] = []
     private(set) var currentOutputName = ""
@@ -88,6 +90,7 @@ final class OnboardingCoordinator {
         cancelAll()
         context = OnboardingContext()
         permission = .undetermined
+        needsRelaunch = false
         errorMessage = nil
         completion = nil
         hasBegun = false
@@ -255,7 +258,7 @@ final class OnboardingCoordinator {
             let result = await probe.currentPermission()
             guard !Task.isCancelled, step == .permissionDenied else { return }
             permission = result
-            if result == .granted, routeStart == nil { startRoute(withTimeout: false) }
+            if result == .granted, routeStart == nil, !needsRelaunch { startRoute(withTimeout: false) }
             try? await Task.sleep(for: Self.permissionPollInterval)
         }
     }
@@ -291,6 +294,9 @@ final class OnboardingCoordinator {
         case .started:
             permission = .granted
             transition(to: .jump)
+        case .permissionDenied where permission == .granted && step == .permissionDenied:
+            // The grant is real but this process hasn't picked it up: stop retrying, offer Relaunch.
+            needsRelaunch = true
         case .permissionDenied:
             permission = .denied
             transition(to: .permissionDenied)
