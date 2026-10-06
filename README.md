@@ -1,10 +1,10 @@
-# SplitSound
+# SoundSplit
 
 Native macOS menu-bar app for independent app-to-output audio routes. Requires macOS 26 or later; this personal build targets Apple Silicon.
 
 ## Use
 
-Open `SplitSound.app` beside this source folder. App and output choices start blank. The app detects running applications and connected outputs. Open a missing app or connect a missing output, then refresh. Choose both explicitly, then add the route. Both selectors reset after adding; only user-created routes are saved and restored. Turn it on and allow macOS system-audio access. If no prompt appears, click Audio access, then use + under System Audio Recording Only to add SplitSound.app. After granting access, relaunch SplitSound or use Retry. Keep AirPods selected as your Mac's default output. Other apps continue using that output.
+Build and open `build/SoundSplit.app` from this repository. App and output choices start blank. The app detects running applications and connected outputs. Open a missing app or connect a missing output, then refresh. Choose both explicitly, then add the route. Both selectors reset after adding; only user-created routes are saved and restored. Turn it on and allow macOS system-audio access. If no prompt appears, click Audio access, then use + under System Audio Recording Only to add SoundSplit.app. After granting access, relaunch SoundSplit or use Retry. Keep AirPods selected as your Mac's default output. Other apps continue using that output.
 
 Use System default to adjust an app’s volume while following the Mac’s chosen output automatically. Choose a named device to pin that app to it. Add more running apps with the App and Play through pickers. Each app has one destination and its own volume. Routes can run simultaneously. Closing the window leaves the menu-bar app running; use its menu to reopen routes, pause all, or quit. Enable Open at login for automatic background launch. If macOS requires approval, allow it in General > Login Items.
 
@@ -18,10 +18,10 @@ Requires Xcode command-line tools with the macOS 26 SDK. No external packages, a
 
 ```sh
 zsh scripts/build.sh
-open ../SplitSound.app
+open build/SoundSplit.app
 ```
 
-The build script uses an existing Apple Development signing identity when available and otherwise signs ad-hoc. Set SPLITSOUND_SIGN_IDENTITY to select an identity explicitly (or use - for ad-hoc signing). This personal build is not notarized for distribution. Switching signing identity, or rebuilding ad-hoc, may require reauthorizing system-audio capture.
+The build script uses an existing Apple Development signing identity when available and otherwise signs ad-hoc. Set SOUNDSPLIT_SIGN_IDENTITY to select an identity explicitly (or use - for ad-hoc signing). Build artifacts stay inside ignored `.build/` and `build/` folders. The legacy SPLITSOUND_SIGN_IDENTITY override remains supported. This personal build is not notarized for distribution. Switching signing identity, or rebuilding ad-hoc, may require reauthorizing system-audio capture.
 
 ## Architecture
 
@@ -39,3 +39,5 @@ Preferences and local diagnostic counters live in `~/Library/Application Support
 ## Verification status
 
 See QA.md for build and native UI evidence. The user authorized the initial build and confirmed Klack routing worked with AirPods connected. The generic update adds helper ownership and system-default destinations; see QA.md for the latest verification and remaining limits.
+
+The project is named SoundSplit. Its original `dev.local.SplitSound` bundle identity and `SplitSound` preferences folder are retained so the rename preserves saved routes and the existing signing identity. macOS may display the earlier app name in audio permissions.

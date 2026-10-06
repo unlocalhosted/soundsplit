@@ -26,3 +26,7 @@ Removed all generated demo routes from local preferences and verified an empty c
 ## Exact per-app volume entry
 
 Added whole-percent numeric entry beside each route slider, with 1% slider steps. Native UI verification set Chrome to 10% and Klack to 35% independently, then Chrome to 75%; changing either preserved the other. Entering 101 clamped to 100 and -1 clamped to 0. A slider accessibility increment/decrement synchronized the numeric field by 1%. Relaunch restored Chrome at 10% and Klack at 35%, also confirmed in persisted route data. Temporary verification routes stayed paused and were removed afterward; no examples are preconfigured. App-level scope includes all browser tabs. Actual playback/gain verification for the development-signed build still awaits refreshed audio authorization, as noted above.
+
+## Repository relocation and naming
+
+Source moved to the soundsplit repository, with the display name SoundSplit. Build and app outputs now stay within ignored repository-local folders. The existing bundle ID and preferences directory remain unchanged for authorization/settings continuity. This change does not alter the audio engine or its verification limits.

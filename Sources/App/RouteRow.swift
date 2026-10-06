@@ -47,7 +47,7 @@ struct RouteRow: View {
                     .foregroundStyle(.secondary)
                 if draft.enabled && !store.heardIDs.contains(route.id) {
                     Button("Audio access…") { openPermissions() }
-                        .help("Allow SplitSound under System Audio Recording Only in Privacy & Security. If absent, use + to add SplitSound.app.")
+                        .help("Allow SoundSplit under System Audio Recording Only in Privacy & Security. If absent, use + to add SoundSplit.app.")
                 }
             }
         }

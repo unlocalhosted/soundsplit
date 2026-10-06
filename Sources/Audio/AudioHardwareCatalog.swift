@@ -10,7 +10,7 @@ enum AudioHardwareCatalog {
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids) == noErr else { return [] }
         return ids.compactMap { id in
             guard hasOutput(id), let uid = string(id, kAudioDevicePropertyDeviceUID),
-                  let name = string(id, kAudioObjectPropertyName), !name.hasPrefix("SplitSound") else { return nil }
+                  let name = string(id, kAudioObjectPropertyName), !name.hasPrefix("SoundSplit") else { return nil }
             return AudioDevice(id: id, uid: uid, name: name,
                 isBuiltIn: number(id, kAudioDevicePropertyTransportType) == kAudioDeviceTransportTypeBuiltIn)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

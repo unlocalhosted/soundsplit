@@ -111,7 +111,7 @@ final class RouteStore {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             launchAtLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
-            if SMAppService.mainApp.status == .requiresApproval { notice = "Allow SplitSound in System Settings > General > Login Items." }
+            if SMAppService.mainApp.status == .requiresApproval { notice = "Allow SoundSplit in System Settings > General > Login Items." }
         } catch { notice = error.localizedDescription }
     }
 
@@ -198,7 +198,7 @@ final class RouteStore {
                 }
             }
             if let began = startTimes[route.id], Date().timeIntervalSince(began) > 8 {
-                messages[route.id] = "Audio setup is waiting for macOS. Allow SplitSound under System Audio Recording Only; if absent, use + to add this app. Relaunch after granting access."
+                messages[route.id] = "Audio setup is waiting for macOS. Allow SoundSplit under System Audio Recording Only; if absent, use + to add this app. Relaunch after granting access."
             }
             guard activeIDs.contains(route.id), let engine = engines[route.id] else { continue }
             if !apps.contains(where: { $0.id == route.appBundleID }) {

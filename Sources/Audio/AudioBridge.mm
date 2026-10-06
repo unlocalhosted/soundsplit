@@ -214,14 +214,14 @@ SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t
         route->description = description;
         SSRouteRefreshSources(route);
         description.processRestoreEnabled = YES;
-        description.name = @"SplitSound application route";
+        description.name = @"SoundSplit application route";
         description.privateTap = YES;
         description.muteBehavior = CATapMutedWhenTapped;
         status = AudioHardwareCreateProcessTap(description, &route->tap);
         if (status == noErr) {
             stage = "Create private capture device";
             NSDictionary *aggregate = @{
-                @kAudioAggregateDeviceNameKey: @"SplitSound private capture",
+                @kAudioAggregateDeviceNameKey: @"SoundSplit private capture",
                 @kAudioAggregateDeviceUIDKey: NSUUID.UUID.UUIDString,
                 @kAudioAggregateDeviceIsPrivateKey: @YES,
                 @kAudioAggregateDeviceTapAutoStartKey: @YES,

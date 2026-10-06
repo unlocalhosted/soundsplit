@@ -12,7 +12,7 @@ actor AudioRouteEngine {
         }
         guard handle != nil else {
             let description = message.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
-            throw NSError(domain: "SplitSound", code: 1, userInfo: [NSLocalizedDescriptionKey: description])
+            throw NSError(domain: "SoundSplit", code: 1, userInfo: [NSLocalizedDescriptionKey: description])
         }
         SSRouteSetGain(handle, volume)
     }

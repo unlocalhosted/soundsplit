@@ -10,14 +10,14 @@ struct RoutesView: View {
         Form {
             Section {
                 Text("Choose where each app plays.").font(.headline)
-                Text("Other apps keep using \(store.defaultOutputName). SplitSound keeps running when this window closes.")
+                Text("Other apps keep using \(store.defaultOutputName). SoundSplit keeps running when this window closes.")
                     .foregroundStyle(.secondary)
                 if store.routes.isEmpty {
                     Text("Select an app and output below to create your first route.")
                         .foregroundStyle(.secondary)
                 }
                 DisclosureGroup("First-time audio setup") {
-                    Text("Allow SplitSound under System Audio Recording Only in Privacy & Security. If it isn’t listed, use + to add this app. Relaunch after granting access.")
+                    Text("Allow SoundSplit under System Audio Recording Only in Privacy & Security. If it isn’t listed, use + to add this app. Relaunch after granting access.")
                         .foregroundStyle(.secondary)
                     HStack {
                         Button("Open audio permissions") { openAudioPermissions() }
