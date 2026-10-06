@@ -18,3 +18,7 @@ A real logout/login, sleep/wake, repeated headphone reconnects, long-running mul
 ## Completion check
 
 Refresh SplitSound under System Settings > Privacy & Security > Screen & System Audio Recording > System Audio Recording Only, then relaunch if requested. Verify Chrome's standalone local tone through its chosen output, with Klack active on speakers. Compare input and output peaks at 50% and 100% gain, then remove temporary test routes and leave the user's Klack route enabled.
+
+## Explicit-selection update
+
+Removed all generated demo routes from local preferences and verified an empty configuration after relaunch. App and output selectors display their placeholders; Add route stays disabled until both choices refer to available items. Detection menus showed the actual running applications and connected outputs without selecting any of them. Missing/closed items have open/connect guidance, and invalid pending selections clear. Native screenshot inspection confirmed setup controls and the Add button fit in the initial window after removing the large empty-state panel. Final build and signature validation pass. The app is left with zero configured routes.

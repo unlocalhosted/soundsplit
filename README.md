@@ -4,7 +4,7 @@ Native macOS menu-bar app for independent app-to-output audio routes. Requires m
 
 ## Use
 
-Open `SplitSound.app` beside this source folder. Choose any running app and an output with the App and Play through pickers, then add its route. Turn it on and allow macOS system-audio access. If no prompt appears, click Audio access, then use + under System Audio Recording Only to add SplitSound.app. After granting access, relaunch SplitSound or use Retry. Keep AirPods selected as your Mac's default output. Other apps continue using that output.
+Open `SplitSound.app` beside this source folder. App and output choices start blank. The app detects running applications and connected outputs. Open a missing app or connect a missing output, then refresh. Choose both explicitly, then add the route. Both selectors reset after adding; only user-created routes are saved and restored. Turn it on and allow macOS system-audio access. If no prompt appears, click Audio access, then use + under System Audio Recording Only to add SplitSound.app. After granting access, relaunch SplitSound or use Retry. Keep AirPods selected as your Mac's default output. Other apps continue using that output.
 
 Use System default to adjust an app’s volume while following the Mac’s chosen output automatically. Choose a named device to pin that app to it. Add more running apps with the App and Play through pickers. Each app has one destination and its own volume. Routes can run simultaneously. Closing the window leaves the menu-bar app running; use its menu to reopen routes, pause all, or quit. Enable Open at login for automatic background launch. If macOS requires approval, allow it in General > Login Items.
 

@@ -3,7 +3,8 @@ import SwiftUI
 struct RoutesView: View {
     @Bindable var store: RouteStore
     @State private var selectedApp = ""
-    @State private var selectedOutput = AudioRoute.systemDefaultOutputUID
+    @State private var selectedOutput = ""
+    @State private var selectionNotice: String?
 
     var body: some View {
         Form {
@@ -11,6 +12,10 @@ struct RoutesView: View {
                 Text("Choose where each app plays.").font(.headline)
                 Text("Other apps keep using \(store.defaultOutputName). SplitSound keeps running when this window closes.")
                     .foregroundStyle(.secondary)
+                if store.routes.isEmpty {
+                    Text("Select an app and output below to create your first route.")
+                        .foregroundStyle(.secondary)
+                }
                 DisclosureGroup("First-time audio setup") {
                     Text("Allow SplitSound under System Audio Recording Only in Privacy & Security. If it isn’t listed, use + to add this app. Relaunch after granting access.")
                         .foregroundStyle(.secondary)
@@ -20,24 +25,28 @@ struct RoutesView: View {
                     }
                 }
             }
-            Section("App routes") {
-                if store.routes.isEmpty {
-                    ContentUnavailableView("No routes yet", systemImage: "speaker.wave.2",
-                        description: Text("Open an app, then add it below."))
+            if !store.routes.isEmpty {
+                Section("App routes") {
+                    ForEach(store.routes) { route in RouteRow(route: route, store: store) }
                 }
-                ForEach(store.routes) { route in RouteRow(route: route, store: store) }
             }
             Section("Add a route") {
                 Picker("App", selection: $selectedApp) {
                     Text("Choose a running app").tag("")
                     ForEach(availableApps) { app in Text(app.name).tag(app.id) }
                 }
+                Text("Open any missing app, then refresh the list.")
+                    .foregroundStyle(.secondary)
                 Picker("Play through", selection: $selectedOutput) {
+                    Text("Choose an output").tag("")
                     Text("System default (\(store.defaultOutputName))").tag(AudioRoute.systemDefaultOutputUID)
                     ForEach(store.devices) { device in Text(device.name).tag(device.uid) }
                 }
+                Text("Connect any missing headphones or speakers, then refresh the list.")
+                    .foregroundStyle(.secondary)
                 Button("Add route") { addRoute() }
-                    .disabled(selectedApp.isEmpty || selectedOutput.isEmpty)
+                    .disabled(!canAdd)
+                if let selectionNotice { Text(selectionNotice).foregroundStyle(.secondary) }
                 Text("Choose System default to adjust only an app’s volume. Turn on its route to apply changes; pausing restores normal audio.")
                     .foregroundStyle(.secondary)
             }
@@ -54,16 +63,39 @@ struct RoutesView: View {
                 .disabled(store.allPaused)
             Button("Refresh", systemImage: "arrow.clockwise") { store.refreshCatalog() }
         }
+        .onChange(of: store.apps) { _, _ in
+            if !selectedApp.isEmpty && !availableApps.contains(where: { $0.id == selectedApp }) {
+                selectedApp = ""
+                selectionNotice = "That app closed. Open it to select it again."
+            }
+        }
+        .onChange(of: store.devices) { _, devices in
+            if !selectedOutput.isEmpty && selectedOutput != AudioRoute.systemDefaultOutputUID
+                && !devices.contains(where: { $0.uid == selectedOutput }) {
+                selectedOutput = ""
+                selectionNotice = "That output disconnected. Connect it to select it again."
+            }
+        }
+        .onChange(of: selectedApp) { _, value in if !value.isEmpty { selectionNotice = nil } }
+        .onChange(of: selectedOutput) { _, value in if !value.isEmpty { selectionNotice = nil } }
     }
 
     private var availableApps: [AppChoice] {
         store.apps.filter { app in !store.routes.contains(where: { $0.appBundleID == app.id }) }
     }
 
+    private var canAdd: Bool {
+        availableApps.contains(where: { $0.id == selectedApp })
+            && (selectedOutput == AudioRoute.systemDefaultOutputUID
+                ? !store.devices.isEmpty : store.devices.contains(where: { $0.uid == selectedOutput }))
+    }
+
     private func addRoute() {
         guard let app = store.apps.first(where: { $0.id == selectedApp }) else { return }
         store.add(app: app, outputUID: selectedOutput)
         selectedApp = ""
+        selectedOutput = ""
+        selectionNotice = nil
     }
 
     private func openAudioPermissions() {
