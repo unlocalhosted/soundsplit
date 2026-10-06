@@ -1,0 +1,319 @@
+import AppKit
+import SwiftUI
+
+// The destination chip (the "Plays on" trigger), the app icon, and the row's material palette.
+
+// MARK: - Icons
+
+/// The row's only route to glyph drawing. The frosted-glass set (`GlassIconView`) replaces the
+/// body of this one view; nothing else in the row names an icon renderer.
+struct RowIcon: View {
+    let icon: Icon
+    let size: CGFloat
+    var parts: [String]? = nil
+
+    init(_ icon: Icon, size: CGFloat, parts: [String]? = nil) {
+        self.icon = icon
+        self.size = size
+        self.parts = parts
+    }
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        if let parts {
+            let width = Icon.lineWidth(forSize: size, displayScale: displayScale)
+            ZStack {
+                ForEach(parts, id: \.self) { part in
+                    IconShape(icon, part: part, lineWidth: width, displayScale: displayScale)
+                }
+            }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+        } else {
+            IconView(icon, size: size)
+        }
+    }
+}
+
+// MARK: - Palette
+
+/// Frosted-glass colours, mirroring the approved prototype's CSS primitives (light / dark).
+enum AppRowPalette {
+    static let veil = dynamic(light: (248, 248, 252), dark: (30, 32, 44))
+    static let veilCool = dynamic(light: (206, 211, 224), dark: (64, 68, 82))
+    static let rim = dynamicWhite(light: 0.85, dark: 0.22)
+    static let rimLow = dynamicWhite(light: 0.25, dark: 0.06)
+    static let hover = Color.primary.opacity(0.055)
+    static let press = Color.primary.opacity(0.09)
+    static let track = Color.primary.opacity(0.13)
+    static let fill = Color.primary.opacity(0.55)
+    static let focus = Color(nsColor: .keyboardFocusIndicatorColor)
+
+    /// Status words in their tone, darkened in light mode so 11-pt text clears 4.5:1 on frost.
+    static func statusColor(_ tone: RouteStatusTone) -> Color {
+        switch tone {
+        case .attention: dynamic(light: (178, 74, 0), dark: (255, 166, 64))
+        case .error: dynamic(light: (200, 30, 40), dark: (255, 110, 110))
+        default: tone.color
+        }
+    }
+
+    /// Veil opacity by glass state (prototype Glass dials, approved).
+    static let frostRest: Double = 0.55
+    static let frostLive: Double = 0.15
+    static let frostThinning: Double = 0.40
+    static let frostBlocked: Double = 0.85
+    static let backlightMax: Double = 0.6
+
+    private static func dynamic(light: (Int, Int, Int), dark: (Int, Int, Int)) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let c = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(c.0) / 255, green: CGFloat(c.1) / 255, blue: CGFloat(c.2) / 255, alpha: 1)
+        })
+    }
+
+    private static func dynamicWhite(light: CGFloat, dark: CGFloat) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            NSColor(white: 1, alpha: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+        })
+    }
+}
+
+/// Row geometry. Spacing and radii come from Tokens; these are the row's own measures.
+enum AppRowMetrics {
+    static let appIcon: CGFloat = 30
+    static let deviceIcon: CGFloat = 18
+    static let nameColumn: CGFloat = 64          // fixed, so every bar starts at the same x
+    static let gap: CGFloat = 10
+    static let rowPaddingY: CGFloat = 7
+    static let chipHeight: CGFloat = 30
+    static let chipMaxWidth: CGFloat = 150
+    static let chipLeading: CGFloat = 6
+    static let chipTrailing: CGFloat = 9
+    static var secondLineInset: CGFloat { appIcon + gap }
+}
+
+// MARK: - App icon
+
+struct AppRowIcon: View {
+    let image: NSImage?
+    let frosted: Bool
+    let recoilX: Double
+    @Environment(\.resolvedReduceMotion) private var reduceMotion
+
+    private static let fallback = NSWorkspace.shared.icon(for: .application)
+    private var radius: CGFloat { AppRowMetrics.appIcon * 0.23 }
+
+    var body: some View {
+        Image(nsImage: image ?? Self.fallback)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: AppRowMetrics.appIcon, height: AppRowMetrics.appIcon)
+            .saturation(frosted ? 0.2 : 1)
+            .overlay {
+                if frosted {
+                    // A sheet of frost in front of the icon: veil + rim, not a bare blur.
+                    Radius.shape(radius)
+                        .fill(LinearGradient(colors: [AppRowPalette.veilCool.opacity(0.55), AppRowPalette.veilCool.opacity(0.35)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay(Radius.shape(radius).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? Motion.fade.animation : Motion.drift.animation, value: frosted)
+            .offset(x: recoilX)
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Chip
+
+/// What the chip face shows: a device, or "Same as Mac" with the Mac's device icon and no glass.
+struct AppRowChipFace: Equatable {
+    var destination: AppRowDestination
+    var followsMac: Bool
+    var label: String { followsMac ? "Same as Mac" : destination.shortName }
+    var id: String { (followsMac ? "mac:" : "") + destination.id }
+}
+
+struct AppRowChip: View {
+    let face: AppRowChipFace
+    let glass: AppRowPresentation.Glass
+    let dimmed: Bool
+    let isOpen: Bool
+    let isFocused: Bool
+    let tint: Color
+    let frame: AppRowFrame
+    /// Old face during the leave phase of a jump.
+    let leavingFace: AppRowChipFace?
+    let history: AppRowLevelHistory
+    let isVisible: Bool
+    let accessibilityName: String
+    let action: () -> Void
+
+    @Environment(\.resolvedReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            content
+        }
+        .buttonStyle(AppRowChipStyle(glass: glass, isOpen: isOpen, hovering: hovering && isEnabled))
+        .scaleEffect(x: frame.squashX, y: frame.squashY)
+        .overlay {
+            if isFocused {
+                Capsule(style: .continuous)
+                    .strokeBorder(AppRowPalette.focus, lineWidth: 2.5)
+                    .padding(-3)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onHover { hovering = $0 }
+        .help("Plays on \(face.followsMac ? "Same as Mac" : face.destination.name)")
+        .accessibilityLabel("Plays on, \(accessibilityName)")
+    }
+
+    private var shownFace: AppRowChipFace { frame.showsOldFace ? (leavingFace ?? face) : face }
+
+    private var content: some View {
+        HStack(spacing: 6) {
+            faceView(shownFace)
+                .opacity(frame.showsOldFace ? frame.leaveOpacity : 1)
+                .blur(radius: frame.showsOldFace ? frame.leaveBlur : 0)
+                .id(reduceMotion ? shownFace.id : "face")
+                .transition(.opacity)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .opacity(0.8)
+        }
+        .padding(.leading, AppRowMetrics.chipLeading)
+        .padding(.trailing, AppRowMetrics.chipTrailing)
+        .frame(height: AppRowMetrics.chipHeight)
+        .frame(maxWidth: AppRowMetrics.chipMaxWidth)
+        .fixedSize(horizontal: true, vertical: false)
+        .background { glassLayers(for: frame.showsOldFace ? (leavingFace?.followsMac ?? face.followsMac) : face.followsMac) }
+        .overlay { glintLayer }
+        // Chip width follows the device name with the settle spring; the bar's length follows.
+        .animation(Motion.settle.resolved(reduceMotion: reduceMotion), value: shownFace.id)
+        .contentShape(Capsule(style: .continuous))
+    }
+
+    private func faceView(_ face: AppRowChipFace) -> some View {
+        let blocked = glass == .blocked
+        let k = frame.receive
+        let receiveScale: CGFloat = switch face.destination.transport {
+        case .bluetooth: 1 - 0.06 * k        // cups squeeze inward
+        case .builtIn: 1 + 0.04 * k          // the base, where the speakers live
+        default: 1 + 0.05 * k                // cone pushes air
+        }
+        return HStack(spacing: 6) {
+            RowIcon(face.destination.transport.icon, size: AppRowMetrics.deviceIcon)
+                .scaleEffect(x: receiveScale, y: 1)
+                .foregroundStyle(face.followsMac ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            Text(face.label)
+                .font(.callout.weight(.medium))
+                .contentTransition(.identity)   // the glint carries the change; no glyph morph
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(face.followsMac ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+        }
+        .saturation(blocked ? 0 : 1)
+        .opacity((blocked ? 0.7 : 1) * (dimmed ? 0.45 : 1))
+    }
+
+    // Frosted glass: [backlight] under [veil], rim on top. "Same as Mac" draws none of it.
+    @ViewBuilder private func glassLayers(for followsMac: Bool) -> some View {
+        if !followsMac && glass != .none {
+            ZStack {
+                if glass == .backlit {
+                    AppRowBacklight(tint: tint, history: history, isVisible: isVisible)
+                } else {
+                    Capsule(style: .continuous)
+                        .fill(glass == .blocked ? AppRowPalette.veilCool : AppRowPalette.veil)
+                        .opacity(veilOpacity)
+                }
+            }
+            .clipShape(Capsule(style: .continuous))
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [AppRowPalette.rim, AppRowPalette.rimLow],
+                                                 startPoint: .top, endPoint: .bottom), lineWidth: 0.5)
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private var veilOpacity: Double {
+        switch glass {
+        case .none: 0
+        case .rest: AppRowPalette.frostRest
+        case .thinning: AppRowPalette.frostThinning
+        case .backlit: AppRowPalette.frostRest   // drawn by AppRowBacklight, thinning with level
+        case .blocked: AppRowPalette.frostBlocked
+        }
+    }
+
+    @ViewBuilder private var glintLayer: some View {
+        if !reduceMotion, frame.glint < 1, !frame.showsOldFace {
+            GeometryReader { geo in
+                let w = geo.size.width * AppRowChipFX.glintWidth
+                let x = -w + (frame.glint + 1) / 2 * (geo.size.width + w)
+                LinearGradient(stops: [
+                    .init(color: .white.opacity(0), location: 0),
+                    .init(color: .white.opacity(0.08), location: 0.3),
+                    .init(color: .white.opacity(AppRowChipFX.glintPeak), location: 0.5),
+                    .init(color: .white.opacity(0.08), location: 0.7),
+                    .init(color: .white.opacity(0), location: 1),
+                ], startPoint: UnitPoint(x: 0, y: 0.4), endPoint: UnitPoint(x: 1, y: 0.6))
+                .frame(width: w)
+                .offset(x: x)
+            }
+            .blendMode(.plusLighter)
+            .clipShape(Capsule(style: .continuous))
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+/// The app's tint glowing through the frost from the leading edge (where sound enters), ∝ level.
+/// Redraws only while live and visible; reads the level the bar already smoothed.
+private struct AppRowBacklight: View {
+    let tint: Color
+    let history: AppRowLevelHistory
+    let isVisible: Bool
+    @Environment(\.resolvedReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : AppRowMeterMetrics.backlightInterval, paused: !isVisible)) { _ in
+            let v = history.level
+            ZStack {
+                RadialGradient(colors: [tint, tint.opacity(0.35), .clear], center: UnitPoint(x: 0.18, y: 0.5),
+                               startRadius: 0, endRadius: 90)
+                    .opacity(min(1, v * 1.25) * AppRowPalette.backlightMax)
+                // The frost thins as the level rises (rest 0.55 → live 0.15).
+                AppRowPalette.veil.opacity(AppRowPalette.frostRest + (AppRowPalette.frostLive - AppRowPalette.frostRest) * min(1, v * 1.6))
+            }
+        }
+    }
+}
+
+/// Press, hover and "open" backgrounds for the chip. Press scale is `Motion.pressScale` on `snap`.
+private struct AppRowChipStyle: ButtonStyle {
+    let glass: AppRowPresentation.Glass
+    let isOpen: Bool
+    let hovering: Bool
+    @Environment(\.resolvedReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                Capsule(style: .continuous)
+                    .fill(configuration.isPressed || isOpen ? AppRowPalette.press : hovering ? AppRowPalette.hover : .clear)
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
+            .animation(Motion.snap.resolved(reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
