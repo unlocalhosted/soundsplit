@@ -24,6 +24,18 @@ enum Motion: CaseIterable, Sendable {
         }
     }
 
+    /// Response and damping fraction of the spring tokens, for code that integrates springs itself
+    /// (the Glass icon motion solves them in closed form). Eases report their duration and no damping.
+    var springParameters: (response: Double, damping: Double) {
+        switch self {
+        case .snap: (0.18, 0.90)
+        case .settle: (0.32, 0.82)
+        case .bounce: (0.45, 0.65)
+        case .fade: (0.12, 1)
+        case .drift: (0.6, 1)
+        }
+    }
+
     /// Reduce Motion: springs become a fade, drift does not run.
     func resolved(reduceMotion: Bool) -> Animation? {
         guard reduceMotion else { return animation }
