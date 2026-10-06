@@ -34,6 +34,10 @@ uint64_t SSRouteFrames(SSRoute *route);
 float SSRoutePeak(SSRoute *route);
 uint64_t SSRouteRenderedFrames(SSRoute *route);
 float SSRouteOutputPeak(SSRoute *route);
+// UI meter: post-volume output since the previous call, then resets. Independent of
+// SSRoutePeak/SSRouteOutputPeak (the 2 s metrics). `peak` is the max |sample|; `rms` is the
+// loudest per-callback RMS (~5-10 ms blocks). Single reader only (LevelFeed). Either out may be null.
+void SSRouteTakeMeter(SSRoute *route, float *peak, float *rms);
 
 // Creates a private, unmuted process tap over zero processes and destroys it at
 // once. No aggregate device and no IOProc are created, so no capture stream runs.

@@ -36,6 +36,8 @@ final class RouteStore {
     @ObservationIgnored private var outputPeaks: [UUID: Float] = [:]
     @ObservationIgnored private var inputPeaks: [UUID: Float] = [:]
     @ObservationIgnored private var defaultOutputID: UInt32 = 0
+    /// Fast UI levels for running routes; samples only while the UI subscribes (see `LevelFeed`).
+    @ObservationIgnored let levelFeed = LevelFeed()
     /// The per-app list the UI shows (one row per app, "Plays on" + volume).
     /// Built on this store's routes; started at launch so status.json carries its rows.
     @ObservationIgnored private(set) lazy var appAudio = AppAudioList(store: self)
@@ -173,6 +175,14 @@ final class RouteStore {
         return outputPeaks[route.id] ?? 0
     }
 
+    /// The meter's level for an app's running route: the smoothed ~30 Hz `levelFeed` peak while
+    /// the feed samples it, otherwise `outputPeak(appBundleID:)`. Nil when no route is running.
+    func meterLevel(appBundleID: String) -> Float? {
+        guard let route = routes.first(where: { $0.appBundleID == appBundleID }),
+              activeIDs.contains(route.id) else { return nil }
+        return levelFeed.level(for: route.id)?.peak ?? outputPeaks[route.id] ?? 0
+    }
+
     func pauseAll() {
         for index in routes.indices { routes[index].enabled = false }
         for id in Array(engines.keys) { stopEngine(id) }
@@ -241,6 +251,7 @@ final class RouteStore {
         renderedFrameCounts.removeValue(forKey: id)
         outputPeaks.removeValue(forKey: id)
         inputPeaks.removeValue(forKey: id)
+        levelFeed.detach(id)
         if let engine = engines.removeValue(forKey: id) { Task { await engine.stop() } }
     }
 
@@ -277,6 +288,7 @@ final class RouteStore {
                         self.clearProblems(route.id)
                         self.startups.removeValue(forKey: route.id)
                         self.activeIDs.insert(route.id)
+                        self.levelFeed.attach(engine.meter, for: route.id)
                     } catch {
                         guard let self, !Task.isCancelled, self.engines[route.id] === engine else { return }
                         self.startingIDs.remove(route.id)
