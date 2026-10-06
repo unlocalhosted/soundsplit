@@ -3,3 +3,4 @@
 *.dSYM/
 .build/
 build/
+.claude/worktrees/
