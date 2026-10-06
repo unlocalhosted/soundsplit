@@ -12,5 +12,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LaunchContext.shared.isLoginLaunch = true
             DispatchQueue.main.async { NSApplication.shared.hide(nil) }
         }
+        SoundPlayer.shared.runDemoIfRequested()
     }
 }

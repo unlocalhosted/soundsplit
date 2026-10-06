@@ -13,7 +13,7 @@ struct SoundSplitApp: App {
         let adapter = RouteStoreOnboardingAdapter(store: store)
         _store = State(initialValue: store)
         _onboarding = State(initialValue: OnboardingCoordinator(
-            probe: UndeterminedPermissionProbe(), catalog: adapter, routes: adapter,
+            probe: SystemPermissionProbe(), catalog: adapter, routes: adapter,
             system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty))
     }
 

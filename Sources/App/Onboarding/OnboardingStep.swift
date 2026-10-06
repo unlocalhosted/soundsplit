@@ -22,11 +22,7 @@ struct OnboardingContext: Codable, Equatable, Sendable {
 }
 
 /// What macOS reports for System Audio Recording access.
-enum AudioCapturePermission: String, Sendable {
-    case granted
-    case denied
-    case undetermined
-}
+typealias OnboardingPermission = AudioCapturePermission.Status
 
 /// How onboarding ended; decides whether the routes window opens afterwards.
 enum OnboardingCompletion: Sendable {

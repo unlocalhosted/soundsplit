@@ -6,7 +6,7 @@ import Foundation
 /// Pre-flight and recovery probe for System Audio Recording access.
 /// Must not show a system prompt (empty-process tap, created then destroyed).
 @MainActor protocol AudioPermissionProbe {
-    func currentPermission() async -> AudioCapturePermission
+    func currentPermission() async -> OnboardingPermission
 }
 
 /// Live catalog the scenes read: what's playing, and where it can go.

@@ -2,14 +2,12 @@ import AppKit
 
 // TEMPORARY adapters so the onboarding skeleton runs today. Each one is replaced
 // when its owning layer lands (docs/UX_REVIEW.md §6):
-// - UndeterminedPermissionProbe → permission probe layer (empty-process tap).
 // - RouteStoreOnboardingAdapter.playingApps → playing-now detection layer.
 // - RouteStoreOnboardingAdapter.startRoute → typed route state layer.
-// - SystemOnboardingActions.relaunch → self-relaunch layer.
 
-/// Always reports `.undetermined`, so the permission scene is always shown.
-struct UndeterminedPermissionProbe: AudioPermissionProbe {
-    func currentPermission() async -> AudioCapturePermission { .undetermined }
+/// Read-only TCC preflight; never prompts.
+struct SystemPermissionProbe: AudioPermissionProbe {
+    func currentPermission() async -> OnboardingPermission { AudioCapturePermission.probe() }
 }
 
 /// Bridges onboarding to the existing RouteStore through its public API only.
@@ -49,9 +47,8 @@ struct UndeterminedPermissionProbe: AudioPermissionProbe {
         // RouteStore exposes no start callback; watch its published state instead.
         while !Task.isCancelled {
             if store.activeIDs.contains(id) { return .started }
-            if let message = store.messages[id], !message.hasPrefix("Waiting for"),
-               !message.hasPrefix("Audio setup is waiting") {
-                return .failed(message)
+            if let failure = store.failures[id] {
+                return failure.reason == .permissionDenied ? .permissionDenied : .failed(failure.detail)
             }
             try? await Task.sleep(for: .milliseconds(250))
         }
@@ -66,11 +63,6 @@ struct SystemOnboardingActions: OnboardingSystemActions {
     }
 
     func relaunch() {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
-            guard error == nil else { return }
-            Task { @MainActor in NSApplication.shared.terminate(nil) }
-        }
+        Task { @MainActor in try? await AppRelauncher.relaunch() }
     }
 }

@@ -10,7 +10,7 @@ import Observation
 final class OnboardingCoordinator {
     private(set) var step: OnboardingStep
     private(set) var context: OnboardingContext
-    private(set) var permission: AudioCapturePermission = .undetermined
+    private(set) var permission: OnboardingPermission = .undetermined
     private(set) var playingApps: [AppChoice] = []
     private(set) var outputs: [AudioDevice] = []
     private(set) var currentOutputName = ""
