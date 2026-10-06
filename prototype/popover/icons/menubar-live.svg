@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Sound is playing</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="wave-1" d="M8.9623 8.2877 A5.25 5.25 0 0 1 8.9623 15.7123"/>
+  <path id="wave-2" d="M11.614 5.636 A9 9 0 0 1 11.614 18.364"/>
+  <path id="wave-3" d="M14.2656 2.9844 A12.75 12.75 0 0 1 14.2656 21.0156"/>
+</svg>
