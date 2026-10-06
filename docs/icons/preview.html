@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundSplit Icons</title>
+<style>
+  :root {
+    --bg: #f5f5f7; --panel: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --line: rgba(0,0,0,.08);
+    --light-bg: #ffffff; --light-ink: #1d1d1f; --dark-bg: #1e1e20; --dark-ink: #f2f2f7;
+    --live: #34c759; --accent: #007aff;
+    --radius-row: 10px; --radius-card: 14px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111113; --panel: #1c1c1e; --ink: #f2f2f7; --muted: #98989d; --line: rgba(255,255,255,.1); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 17px; font-weight: 600; margin: 48px 0 12px; }
+  p.lede { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 12px 16px;
+              background: var(--panel); border-radius: var(--radius-card); position: sticky; top: 8px; z-index: 2;
+              box-shadow: 0 0 0 1px var(--line); }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .controls .dpr { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+  button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 12px; }
+  .card { background: var(--panel); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+  .card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 10px 14px 8px; }
+  .card .name { font-weight: 600; font-family: ui-monospace, "SF Mono", monospace; font-size: 12px; }
+  .card .title { color: var(--muted); font-size: 12px; }
+  .card .parts { padding: 0 14px 10px; color: var(--muted); font: 11px ui-monospace, "SF Mono", monospace; }
+  .card .parts span { display: inline-block; margin-right: 8px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(228px, 1fr)); }
+  @media (max-width: 700px) { .controls { position: static; } .controls .dpr { margin-left: 0; } }
+  .tone { display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; padding: 14px 8px 12px; }
+  .tone.light { background: var(--light-bg); color: var(--light-ink); }
+  .tone.dark { background: var(--dark-bg); color: var(--dark-ink); }
+  .tone figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+  .tone figcaption { font-size: 10px; opacity: .45; font-variant-numeric: tabular-nums; }
+  .tone svg { display: block; overflow: visible; }
+  .keyline .k96 { background:
+      linear-gradient(to right, transparent calc(50% - .5px), rgba(255,59,48,.35) calc(50% - .5px), rgba(255,59,48,.35) calc(50% + .5px), transparent calc(50% + .5px)),
+      linear-gradient(to bottom, transparent calc(50% - .5px), rgba(255,59,48,.35) calc(50% - .5px), rgba(255,59,48,.35) calc(50% + .5px), transparent calc(50% + .5px));
+    box-shadow: inset 0 0 0 8px rgba(255,59,48,.08); }
+
+  /* Per-part colouring */
+  .parts-on [data-part-index="0"] { color: #ff3b30; } .parts-on [data-part-index="1"] { color: #ff9500; }
+  .parts-on [data-part-index="2"] { color: #34c759; } .parts-on [data-part-index="3"] { color: #00a3d9; }
+  .parts-on [data-part-index="4"] { color: #af52de; } .parts-on [data-part-index="5"] { color: #ff2d55; }
+  .parts-on .parts span[data-part-index] { font-weight: 600; }
+
+  /* Motion */
+  .stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+  .demo { background: var(--panel); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--line); padding: 16px; display: grid; gap: 12px; }
+  .demo .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .demo .canvas { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--radius-row); overflow: hidden; }
+  .demo .canvas > div { display: grid; place-items: center; padding: 20px 0; }
+  .demo .note { color: var(--muted); font-size: 12px; margin: 0; }
+  .draw [data-stroke] { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .draw.go [data-stroke] { stroke-dashoffset: 0; transition: stroke-dashoffset var(--settle-dur) var(--settle-ease); transition-delay: var(--d, 0ms); }
+  .draw [data-fill] { transform-box: fill-box; transform-origin: center; transform: scale(0); }
+  .draw.go [data-fill] { transform: scale(1); transition: transform var(--settle-dur) var(--settle-ease); transition-delay: var(--d, 0ms); }
+  .draw [data-dotted] { opacity: 0; }
+  .draw.go [data-dotted] { opacity: 1; transition: opacity 120ms ease-out; transition-delay: var(--d, 0ms); }
+  .waves [id^="wave-"] { opacity: .18; transition: opacity 60ms linear; }
+  .waves [id^="wave-"].lit { opacity: 1; transition: opacity 300ms linear; }
+  @media (prefers-reduced-motion: reduce) {
+    .draw [data-stroke] { stroke-dashoffset: 0; } .draw [data-fill] { transform: none; }
+    .draw > svg { opacity: 0; } .draw.go > svg { opacity: 1; transition: opacity 120ms ease-out; }
+    .draw.go [data-stroke], .draw.go [data-fill] { transition: none; }
+  }
+
+  /* In context */
+  .context { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .menu { border-radius: var(--radius-card); padding: 6px; font-size: 13px; }
+  .menu.light { background: #ffffffee; color: var(--light-ink); box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
+  .menu.dark { background: #2a2a2cee; color: var(--dark-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+  .menu .item { display: grid; grid-template-columns: 16px 1fr 16px; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; }
+  .menu .item:hover { background: var(--accent); color: #fff; }
+  .menu .sep { height: 1px; margin: 4px 8px; background: currentColor; opacity: .1; }
+  .menu .heading { font-size: 11px; opacity: .55; padding: 4px 8px 2px; }
+  .bar { white-space: nowrap; overflow: hidden; display: flex; justify-content: flex-end; gap: 14px; align-items: center; height: 24px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+  .bar.light { background: #e8e8ed; color: #000; } .bar.dark { background: #2c2c2e; color: #fff; }
+  .rowmock { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-row); font-size: 13px; }
+  .rowmock.light { background: #fff; color: var(--light-ink); box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .rowmock.dark { background: #2a2a2c; color: var(--dark-ink); }
+  .rowmock .app { width: 20px; height: 20px; border-radius: 5px; background: linear-gradient(135deg, #1ed760, #128a3e); }
+  .rowmock .chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); }
+  .rowmock .flow { color: var(--live); }
+  .stack { display: grid; gap: 8px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SoundSplit icons</h1>
+  <p class="lede">Review sheet for the custom glyph set. Every icon is drawn from the same four parts as the product's diagram: a source dot, waves on its centre, a path, and a receiver. Stroke weight follows <code>IconView</code>: it scales with size<sup>0.6</sup> and snaps to whole device pixels up to 32 px. Concepts: <code>docs/icons/CONCEPTS.md</code> · rules: <code>docs/icons/README.md</code>.</p>
+
+  <div class="controls" role="group" aria-label="Display options">
+    <label><input type="checkbox" id="partsToggle"> Colour each part</label>
+    <label><input type="checkbox" id="keylineToggle"> Keylines at 96 px</label>
+    <label><input type="checkbox" id="linearToggle"> Linear stroke (master 1.5 at every size)</label>
+    <span class="dpr" id="dpr"></span>
+  </div>
+
+  <div id="groups"></div>
+
+  <h2>Motion</h2>
+  <div class="stage">
+    <div class="demo">
+      <div class="row">
+        <label for="drawIcon">Draw on</label>
+        <select id="drawIcon"></select>
+        <button id="drawGo" type="button">Replay</button>
+      </div>
+      <div class="canvas draw-canvas">
+        <div class="tone light"><div class="draw" data-draw></div></div>
+        <div class="tone dark"><div class="draw" data-draw></div></div>
+      </div>
+      <p class="note">Parts draw in source order with the 40 ms token stagger (capped at 6). Strokes trim on along the <code>settle</code> spring (response 0.32, damping 0.82), approximated in CSS with <code>linear()</code>. Filled points scale in, dotted paths fade in. Reduce Motion: a 120 ms fade.</p>
+    </div>
+    <div class="demo">
+      <div class="row">
+        <label for="level">Level</label>
+        <input id="level" type="range" min="0" max="100" value="0" aria-describedby="levelNote">
+        <button id="waveGo" type="button">Replay arrival</button>
+      </div>
+      <div class="canvas">
+        <div class="tone light"><div class="waves" data-waves></div></div>
+        <div class="tone dark"><div class="waves" data-waves></div></div>
+      </div>
+      <p class="note" id="levelNote">Waves light with level: <code>wave-1</code> above 5%, <code>wave-2</code> above 35%, <code>wave-3</code> above 65%, with the meter's 60 ms attack and 300 ms release. "Replay arrival" lights them in order at the 40 ms stagger, the way sound arrives when a row goes live.</p>
+    </div>
+  </div>
+
+  <h2>In context</h2>
+  <div class="context">
+    <div class="stack">
+      <div class="menu light" data-menu></div>
+      <div class="menu dark" data-menu></div>
+    </div>
+    <div class="stack">
+      <div class="bar light" data-bar></div>
+      <div class="bar dark" data-bar></div>
+      <div class="rowmock light" data-row></div>
+      <div class="rowmock dark" data-row></div>
+    </div>
+  </div>
+
+  <footer>Generated icon block: <code>scripts/gen-icons.swift</code> rewrites the hidden sources below from <code>Resources/Icons/*.svg</code>. Edit the SVGs, never this block.</footer>
+</main>
+
+<div id="icon-source" hidden>
+<!-- ICONS:BEGIN (generated by scripts/gen-icons.swift) -->
+<svg data-icon="app-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>SoundSplit</title>
+  <path id="wave" d="M2.25 12 C3.1 12 3.4 6.75 5.25 6.75 C7.1 6.75 7.4 15 9 15 C10 15 10.2 12 11.25 12"/>
+  <path id="path-upper" d="M11.25 12 C14.25 12 14.25 6 17.25 6 H21"/>
+  <path id="path-lower" d="M11.25 12 C14.25 12 14.25 18 17.25 18 H21"/>
+</svg>
+<svg data-icon="device-builtin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Built-in speakers</title>
+  <rect id="screen" x="4.5" y="6" width="15" height="10.5" rx="3"/>
+  <path id="base" d="M2.25 19.5 H21.75"/>
+</svg>
+<svg data-icon="device-combined" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Combined device</title>
+  <path id="back" d="M15 9 V6 A3 3 0 0 0 12 3 H6 A3 3 0 0 0 3 6 V12 A3 3 0 0 0 6 15 H9"/>
+  <rect id="front" x="9" y="9" width="12" height="12" rx="3"/>
+  <path id="overlap" d="M12 9 H15 V12 A3 3 0 0 1 12 15 H9 V12 A3 3 0 0 1 12 9 Z" fill="currentColor" stroke="none"/>
+</svg>
+<svg data-icon="device-desk" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Desk audio device</title>
+  <rect id="body" x="3" y="6" width="18" height="12" rx="3"/>
+  <circle id="knob" cx="15" cy="12" r="3"/>
+  <circle id="indicator" cx="7.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+</svg>
+<svg data-icon="device-display" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Display</title>
+  <rect id="screen" x="3" y="4.5" width="18" height="10.5" rx="3"/>
+  <path id="stand" d="M12 15 V19.5 M8.25 19.5 H15.75"/>
+</svg>
+<svg data-icon="device-headphones" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Headphones</title>
+  <path id="band" d="M5.25 12 A6.75 6.75 0 0 1 18.75 12"/>
+  <rect id="cup-left" x="3" y="12" width="4.5" height="7.5" rx="2.25"/>
+  <rect id="cup-right" x="16.5" y="12" width="4.5" height="7.5" rx="2.25"/>
+</svg>
+<svg data-icon="device-speaker" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Speaker</title>
+  <rect id="cabinet" x="4.5" y="3" width="15" height="18" rx="3"/>
+  <circle id="tweeter" cx="12" cy="6.75" r="1.5" fill="currentColor" stroke="none"/>
+  <circle id="woofer" cx="12" cy="14.25" r="3.75"/>
+</svg>
+<svg data-icon="device-wireless" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Wireless speaker</title>
+  <path id="wave-1" d="M8.2877 8.2877 A5.25 5.25 0 0 1 15.7123 8.2877"/>
+  <path id="wave-2" d="M5.636 5.636 A9 9 0 0 1 18.364 5.636"/>
+  <rect id="body" x="7.5" y="12" width="9" height="9" rx="3"/>
+  <circle id="driver" cx="12" cy="16.5" r="1.5" fill="currentColor" stroke="none"/>
+</svg>
+<svg data-icon="flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Plays on</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="path" d="M5.25 12 H19.5"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="lock" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Blocked by macOS</title>
+  <path id="path-in" d="M2.25 15 H4.5"/>
+  <path id="shackle" d="M9 12 V9 A3 3 0 0 1 15 9 V12"/>
+  <rect id="body" x="7.5" y="12" width="9" height="6" rx="2.25"/>
+  <circle id="keyhole" cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/>
+  <path id="path-out" d="M19.5 15 H21.75"/>
+</svg>
+<svg data-icon="lock-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Allowed</title>
+  <path id="path-in" d="M2.25 15 H4.5"/>
+  <path id="shackle" d="M9 7.5 A3 3 0 0 1 15 7.5 V12"/>
+  <rect id="body" x="7.5" y="12" width="9" height="6" rx="2.25"/>
+  <circle id="keyhole" cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/>
+  <path id="path-out" d="M19.5 15 H21.75"/>
+</svg>
+<svg data-icon="menubar-attention" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Waiting for device</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="path" d="M10.5 12 H17" stroke-dasharray="0 3"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="menubar-idle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>All paused</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="bar-1" d="M10.5 8.25 V15.75"/>
+  <path id="bar-2" d="M13.5 8.25 V15.75"/>
+  <path id="path" d="M16.5 12 H19.5"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="menubar-live" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Sound is playing</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="wave-1" d="M8.9623 8.2877 A5.25 5.25 0 0 1 8.9623 15.7123"/>
+  <path id="wave-2" d="M11.614 5.636 A9 9 0 0 1 11.614 18.364"/>
+  <path id="wave-3" d="M14.2656 2.9844 A12.75 12.75 0 0 1 14.2656 21.0156"/>
+</svg>
+<svg data-icon="menubar-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>SoundSplit</title>
+  <path id="wave" d="M2.25 12 C3.1 12 3.4 6.75 5.25 6.75 C7.1 6.75 7.4 15 9 15 C10 15 10.2 12 11.25 12"/>
+  <path id="path-upper" d="M11.25 12 C14.25 12 14.25 6 17.25 6 H21"/>
+  <path id="path-lower" d="M11.25 12 C14.25 12 14.25 18 17.25 18 H21"/>
+</svg>
+<svg data-icon="menubar-ready" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Ready</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="path" d="M5.25 12 H19.5"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="same-as-mac" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Same as Mac</title>
+  <circle id="source" cx="4.5" cy="6" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="branch" d="M4.5 6 C9.75 6 9.75 15 15 15"/>
+  <path id="trunk" d="M2.25 15 H19.5"/>
+  <path id="receiver" d="M19.5 11.25 V18.75"/>
+</svg>
+<svg data-icon="status-attention" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Waiting for device</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="path" d="M10.5 12 H17" stroke-dasharray="0 3"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="status-error" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Needs you</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="cross-1" d="M9.75 9.75 L14.25 14.25"/>
+  <path id="cross-2" d="M14.25 9.75 L9.75 14.25"/>
+  <path id="path" d="M17.25 12 H19.5"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="status-live" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Sound is playing</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="wave-1" d="M8.9623 8.2877 A5.25 5.25 0 0 1 8.9623 15.7123"/>
+  <path id="wave-2" d="M11.614 5.636 A9 9 0 0 1 11.614 18.364"/>
+  <path id="wave-3" d="M14.2656 2.9844 A12.75 12.75 0 0 1 14.2656 21.0156"/>
+</svg>
+<svg data-icon="status-paused" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Paused</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="bar-1" d="M10.5 8.25 V15.75"/>
+  <path id="bar-2" d="M13.5 8.25 V15.75"/>
+  <path id="path" d="M16.5 12 H19.5"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<svg data-icon="status-ready" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Ready</title>
+  <circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/>
+  <path id="path" d="M5.25 12 H19.5"/>
+  <path id="receiver" d="M19.5 6.75 V17.25"/>
+</svg>
+<!-- ICONS:END -->
+</div>
+
+<script>
+(() => {
+  const SIZES = [16, 24, 48, 96];
+  const GROUPS = [
+    ['Destinations', n => n.startsWith('device-') || n === 'same-as-mac'],
+    ['Row state', n => n.startsWith('status-') || n === 'flow'],
+    ['Menu bar (template, monochrome)', n => n.startsWith('menubar-')],
+    ['Onboarding and brand', n => n.startsWith('lock') || n === 'app-mark'],
+  ];
+  const sources = new Map([...document.querySelectorAll('#icon-source svg[data-icon]')].map(s => [s.dataset.icon, s]));
+  const dpr = window.devicePixelRatio || 1;
+  let linear = false;
+
+  // Mirrors Icon.lineWidth(forSize:weight:displayScale:) in Icons.generated.swift.
+  function lineWidth(size) {
+    const ideal = 1.5 * Math.pow(size / 24, 0.6);
+    if (linear) return 1.5 * size / 24;
+    if (size > 32) return ideal;
+    return Math.max(1, Math.round(ideal * dpr)) / dpr;
+  }
+
+  function icon(name, size) {
+    const svg = sources.get(name).cloneNode(true);
+    svg.removeAttribute('data-icon');
+    svg.querySelector('title')?.remove();
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.setAttribute('aria-hidden', 'true');
+    const lw = lineWidth(size);
+    svg.setAttribute('stroke-width', (lw * 24 / size).toFixed(4));
+    // Odd device-pixel strokes are nudged half a pixel, like IconShape does.
+    const odd = Math.round(lw * dpr) % 2 === 1 && !linear;
+    const o = odd ? (0.5 / dpr) * 24 / size : 0;
+    svg.setAttribute('viewBox', `${-o} ${-o} 24 24`);
+    [...svg.children].forEach((el, i) => el.setAttribute('data-part-index', i % 6));
+    return svg;
+  }
+
+  function renderGroups() {
+    const root = document.getElementById('groups');
+    root.textContent = '';
+    for (const [title, test] of GROUPS) {
+      const names = [...sources.keys()].filter(test);
+      if (!names.length) continue;
+      const h = document.createElement('h2'); h.textContent = title; root.append(h);
+      const grid = document.createElement('div'); grid.className = 'grid'; root.append(grid);
+      for (const name of names) {
+        const src = sources.get(name);
+        const card = document.createElement('article'); card.className = 'card';
+        const header = document.createElement('header');
+        header.innerHTML = `<span class="name"></span><span class="title"></span>`;
+        header.children[0].textContent = name;
+        header.children[1].textContent = src.querySelector('title')?.textContent ?? '';
+        const pair = document.createElement('div'); pair.className = 'pair';
+        for (const tone of ['light', 'dark']) {
+          const t = document.createElement('div'); t.className = `tone ${tone}`;
+          for (const s of SIZES) {
+            const f = document.createElement('figure');
+            if (s === 96) f.className = 'k96';
+            f.append(icon(name, s));
+            const c = document.createElement('figcaption'); c.textContent = s; f.append(c);
+            t.append(f);
+          }
+          pair.append(t);
+        }
+        const parts = document.createElement('div'); parts.className = 'parts';
+        [...src.children].filter(e => e.id).forEach((e, i) => {
+          const sp = document.createElement('span'); sp.dataset.partIndex = i % 6;
+          sp.textContent = e.id + (e.getAttribute('fill') === 'currentColor' ? ' ●' : '');
+          parts.append(sp);
+        });
+        card.append(header, pair, parts);
+        grid.append(card);
+      }
+    }
+  }
+
+  // settle = spring(response 0.32, dampingFraction 0.82) → CSS linear() samples until settled.
+  function springEase(response, damping) {
+    const w0 = 2 * Math.PI / response, wd = w0 * Math.sqrt(1 - damping * damping);
+    const x = t => 1 - Math.exp(-damping * w0 * t) * (Math.cos(wd * t) + (damping * w0 / wd) * Math.sin(wd * t));
+    let dur = 0; while (dur < 3 && (Math.abs(1 - x(dur)) > 0.001 || Math.abs(1 - x(dur + 0.05)) > 0.001)) dur += 0.005;
+    const pts = []; for (let i = 0; i <= 40; i++) pts.push(x(dur * i / 40).toFixed(4));
+    pts[40] = '1';
+    return { dur: Math.round(dur * 1000), ease: `linear(${pts.join(', ')})` };
+  }
+  const settle = springEase(0.32, 0.82);
+  const rs = document.documentElement.style;
+  rs.setProperty('--settle-dur', settle.dur + 'ms');
+  rs.setProperty('--settle-ease', CSS.supports('transition-timing-function', settle.ease) ? settle.ease : 'cubic-bezier(.2,.9,.25,1)');
+
+  const STAGGER = 40, CAP = 6;
+  const drawSelect = document.getElementById('drawIcon');
+  for (const n of sources.keys()) drawSelect.add(new Option(n, n, false, n === 'lock-open'));
+  function draw() {
+    for (const host of document.querySelectorAll('[data-draw]')) {
+      host.classList.remove('go'); host.textContent = '';
+      const svg = icon(drawSelect.value, 96);
+      [...svg.children].forEach((el, i) => {
+        el.style.setProperty('--d', Math.min(i, CAP - 1) * STAGGER + 'ms');
+        if (el.getAttribute('stroke-dasharray')) el.setAttribute('data-dotted', '');
+        else if (el.getAttribute('fill') === 'currentColor') el.setAttribute('data-fill', '');
+        else { el.setAttribute('pathLength', '1'); el.setAttribute('data-stroke', ''); }
+      });
+      host.append(svg);
+      requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add('go')));
+    }
+  }
+  drawSelect.addEventListener('change', draw);
+  document.getElementById('drawGo').addEventListener('click', draw);
+
+  const level = document.getElementById('level');
+  function waves() {
+    for (const host of document.querySelectorAll('[data-waves]')) { host.textContent = ''; host.append(icon('menubar-live', 96)); }
+    setLevel();
+  }
+  function setLevel() {
+    const v = +level.value;
+    document.querySelectorAll('[data-waves] [id^="wave-"]').forEach(w => {
+      const k = +w.id.slice(5); w.classList.toggle('lit', v > [0, 5, 35, 65][k]);
+    });
+  }
+  level.addEventListener('input', setLevel);
+  document.getElementById('waveGo').addEventListener('click', () => {
+    level.value = 0; setLevel();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    [1, 2, 3].forEach(k => setTimeout(() => {
+      document.querySelectorAll(`[data-waves] #wave-${k}`).forEach(w => w.classList.add('lit'));
+      if (k === 3) level.value = 80;
+    }, reduce ? 0 : 120 + (k - 1) * STAGGER));
+  });
+
+  function context() {
+    const list = [['same-as-mac', 'Same as Mac', true], null, ['device-headphones', 'AirPods Pro'], ['device-wireless', 'Kitchen'],
+                  ['device-builtin', 'MacBook Pro Speakers'], ['device-display', 'Studio Display'], ['device-desk', 'Desk Speakers'],
+                  ['device-combined', 'Multi-Output'], ['device-speaker', 'Unknown Speaker']];
+    for (const m of document.querySelectorAll('[data-menu]')) {
+      m.textContent = '';
+      const h = document.createElement('div'); h.className = 'heading'; h.textContent = 'Spotify plays on'; m.append(h);
+      for (const it of list) {
+        if (!it) { const s = document.createElement('div'); s.className = 'sep'; m.append(s); continue; }
+        const row = document.createElement('div'); row.className = 'item';
+        const label = document.createElement('span'); label.textContent = it[1];
+        const check = document.createElement('span'); check.textContent = it[2] ? '✓' : '';
+        row.append(icon(it[0], 16), label, check); m.append(row);
+      }
+    }
+    for (const b of document.querySelectorAll('[data-bar]')) {
+      b.textContent = '';
+      for (const n of ['menubar-none', 'menubar-idle', 'menubar-ready', 'menubar-live', 'menubar-attention']) b.append(icon(n, 16));
+      const clock = document.createElement('span'); clock.textContent = 'Tue 9:41'; b.append(clock);
+    }
+    for (const r of document.querySelectorAll('[data-row]')) {
+      r.textContent = '';
+      const app = document.createElement('span'); app.className = 'app';
+      const name = document.createElement('span'); name.textContent = 'Spotify';
+      const flow = icon('flow', 16); flow.classList.add('flow');
+      const chip = document.createElement('span'); chip.className = 'chip';
+      const cname = document.createElement('span'); cname.textContent = 'AirPods Pro';
+      chip.append(icon('device-headphones', 16), cname);
+      r.append(app, name, flow, chip);
+    }
+  }
+
+  function renderAll() { renderGroups(); draw(); waves(); context(); }
+  document.getElementById('partsToggle').addEventListener('change', e => document.body.classList.toggle('parts-on', e.target.checked));
+  document.getElementById('keylineToggle').addEventListener('change', e => document.body.classList.toggle('keyline', e.target.checked));
+  document.getElementById('linearToggle').addEventListener('change', e => { linear = e.target.checked; renderAll(); });
+  document.getElementById('dpr').textContent = `devicePixelRatio ${dpr} · settle ≈ ${settle.dur} ms`;
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -60,7 +60,7 @@ Call site for all seven: the "Plays on" checkmark list (one row per device: glyp
 
 ### `device-wireless` (AirPlay transport)
 - **Outcome:** "Send it to the speaker in the other room."
-- **Invariant:** a soft speaker body with two arcs above it on one centre — something that receives sound over the air.
+- **Invariant:** a soft speaker body (with the speaker family's driver dot) and two arcs above it on one centre — something that receives sound over the air.
 - **Nearest neighbour rejected:** the AirPlay picker button (rings + triangle) — explicitly not drawn; the Wi-Fi menu extra — arcs face up but sit on a body, and there is no dot at the centre.
 - **Forbidden:** Apple's AirPlay mark, Wi-Fi fan with a dot.
 - **Tests:** 16 pt ✓ (body + two arcs); counterfactual: without arcs it's the generic speaker → arcs carry "over the air".
@@ -94,7 +94,7 @@ Call site: the row's secondary line and recovery card, coloured by `RouteStatusT
 | Glyph | Outcome | Invariant | Before → transition → after | Nearest neighbour rejected |
 |---|---|---|---|---|
 | `status-live` | "Sound is going there now." | source + 3 waves | ready path retracts as waves light 1 → 3 (40 ms stagger, wave count follows level) | macOS Sound menu / volume HUD: no speaker cone, waves sit on a dot |
-| `status-ready` | "Set up; nothing playing yet." | source + solid path + receiver | path draws on from the source (trim, settle) | a "minus"/slider: the dot and bar make it a connection |
+| `status-ready` | "Set up; nothing playing yet." Same picture as `flow` at rest, on purpose. | source + solid path + receiver | path draws on from the source (trim, settle) | a "minus"/slider: the dot and bar make it a connection |
 | `status-paused` | "You turned this off." | path broken by two bars | bars drop into the gap (snap) | media pause button: the bars sit *on* a path between source and receiver |
 | `status-attention` | "Waiting for the device to come back; nothing to do." | dotted path + receiver | solid path breaks into dots (possible, not active) | loading spinner: static dots on a line, not a ring |
 | `status-error` | "Needs you." | path broken by × | the × snaps into the gap, path ends recoil 1 pt | close button: the × is *on* a path, never alone |
@@ -108,7 +108,7 @@ Call site: the status item. One glyph summarises all apps. Must not be mistaken 
 | Glyph | Outcome | Invariant |
 |---|---|---|
 | `menubar-none` | Nothing sent elsewhere; SoundSplit at rest. | The app mark, simplified (wave splits into two paths). Brand at rest. |
-| `menubar-idle` | Everything paused. | Same as `status-paused`. |
+| `menubar-idle` | Everything paused (title "All paused"). | Same as `status-paused`. |
 | `menubar-ready` | Sending, but silent. | Same as `status-ready`. |
 | `menubar-live` | Sound is being sent. `wave-1…3` light progressively with the loudest sent app's level (alpha in the template image). | Same as `status-live`. |
 | `menubar-attention` | A device is missing; it will heal. | Same as `status-attention`. |
@@ -137,7 +137,8 @@ Geometry is shared with the status glyphs on purpose: the menu bar and the row t
 ### `app-mark`
 - **Outcome:** SoundSplit's identity: Dock (if ever shown), onboarding, About, `menubar-none`.
 - **Verb/object:** one sound → two places.
-- **Before → transition → after:** a wave enters from the leading edge → reaches the fork → divides into two paths that land on two receivers.
+- **Before → transition → after:** a wave enters from the leading edge → reaches the fork → divides into two paths that carry on past the trailing edge.
 - **Invariant:** one wave becomes two paths, both leaving horizontally (the §3 path curve).
-- **Nearest neighbour rejected:** Git branch glyph (`arrow.triangle.branch`) — no arrowheads, the trunk is a waveform, branches end on receivers; tuning fork — receivers make the tines destinations.
+- **Nearest neighbour rejected:** Git branch glyph (`arrow.triangle.branch`) — no arrowheads or nodes, the trunk is a waveform; tuning fork — the branches leave horizontally and run on instead of closing into tines.
+- **Phase B change:** receiver bars on the branch ends were tried and dropped: at 16 pt they turned the mark into a bracket. Destinations are implied off-canvas.
 - **Tests:** 16 pt: the wave must keep at least one full crest; counterfactual: replace the wave with a line and it's a generic fork → wave kept.

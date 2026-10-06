@@ -44,6 +44,18 @@ enum RouteStatusTone: CaseIterable, Sendable {
         }
     }
 
+    /// Custom glyph (docs/icons/CONCEPTS.md): every state is drawn as what happens to the path.
+    var icon: Icon {
+        switch self {
+        case .live: .statusLive
+        case .ready: .statusReady
+        case .paused: .statusPaused
+        case .attention: .statusAttention
+        case .error: .statusError
+        }
+    }
+
+    /// SF Symbol fallback, kept until every call site uses `icon`.
     var symbolName: String {
         switch self {
         case .live: "speaker.wave.3"
@@ -88,6 +100,20 @@ enum DeviceTransport: CaseIterable, Sendable {
         }
     }
 
+    /// Custom destination glyph, drawn to read as a chip in the "Plays on" list.
+    var icon: Icon {
+        switch self {
+        case .bluetooth: .deviceHeadphones
+        case .usb: .deviceDesk
+        case .builtIn: .deviceBuiltin
+        case .display: .deviceDisplay
+        case .airPlay: .deviceWireless
+        case .virtual: .deviceCombined
+        case .unknown: .deviceSpeaker
+        }
+    }
+
+    /// SF Symbol fallback, kept until every call site uses `icon`.
     var symbolName: String {
         switch self {
         case .bluetooth: "headphones"
