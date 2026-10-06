@@ -520,6 +520,18 @@ enum MenuBarMark: String, CaseIterable {
         }
     }
 
+    /// The menu-bar image for this state, drawn once. The label is re-evaluated on every rows/routes
+    /// change (each volume write while scrubbing); handing the status item the same `NSImage` lets it
+    /// skip the redraw. The image is vector, so it still renders at any screen's scale.
+    @MainActor var cachedImage: NSImage {
+        if let kept = Self.images[self] { return kept }
+        let made = image()
+        Self.images[self] = made
+        return made
+    }
+
+    @MainActor private static var images: [MenuBarMark: NSImage] = [:]
+
     func image(pointSize: CGFloat = 18) -> NSImage {
         let parts: [String: CGFloat] = switch self {
         case .live: [:]

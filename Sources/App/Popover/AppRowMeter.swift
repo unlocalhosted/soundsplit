@@ -130,7 +130,7 @@ final class AppRowLevelHistory {
 }
 
 /// Draws the slot for one `AppRowPresentation.Line`.
-struct AppRowMeter: View {
+struct AppRowMeter: View, @MainActor Equatable {
     let line: AppRowPresentation.Line
     let tint: Color
     let accent: Color
@@ -147,8 +147,18 @@ struct AppRowMeter: View {
     @Binding var width: CGFloat
 
     @Environment(\.resolvedReduceMotion) private var reduceMotion
+    /// False while the window is occluded or minimised: the clock lets go and nothing draws.
+    @Environment(\.glassAnimationsVisible) private var windowVisible
     @State private var sweep: CGFloat = 0
     @State private var clockID = UUID()
+
+    /// Ticks arrive through `AppRowClock` observation, not through this comparison, so a meter whose
+    /// inputs are unchanged is skipped when its row rebuilds for another reason.
+    static func == (a: AppRowMeter, b: AppRowMeter) -> Bool {
+        a.line == b.line && a.tint == b.tint && a.accent == b.accent && a.oldAccent == b.oldAccent && a.history === b.history
+            && a.frame.meterKey == b.frame.meterKey && a.isVisible == b.isVisible && a.errorTrigger == b.errorTrigger
+            && a.notch == b.notch && a.width == b.width
+    }
 
     private struct ClockNeed: Equatable {
         var ticking: Bool
@@ -196,7 +206,7 @@ struct AppRowMeter: View {
     /// Ticks only while something real is moving: live audio, the attention call, the one start sweep,
     /// or an event frame (driven by the parent's keyframes, which re-render us anyway).
     private var ticking: Bool {
-        guard isVisible else { return false }
+        guard isVisible, windowVisible else { return false }
         switch line {
         case .meter: return true
         case .calling: return !reduceMotion

@@ -118,6 +118,13 @@ struct AppRowFrame: Equatable {
     var receive: Double = 0
 
     var showsOldFace: Bool { arrived < 0.5 }
+
+    /// The part of a frame the level bar draws. A chip-only stage (glint, squash, receive) leaves it
+    /// unchanged, so the bar is not redrawn for it.
+    struct MeterKey: Equatable {
+        var historyShift: Double, historyOpacity: Double, pulse: Double, showsOldFace: Bool
+    }
+    var meterKey: MeterKey { MeterKey(historyShift: historyShift, historyOpacity: historyOpacity, pulse: pulse, showsOldFace: showsOldFace) }
 }
 
 /// A parametric script; every event (jump, quiet jump, follow, start pulse) is one of these.

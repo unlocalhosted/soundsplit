@@ -17,9 +17,17 @@ struct AppAccentPalette: Hashable, Codable, Sendable {
     let dark: UInt32
     let origin: Origin
 
-    var accent: AppAccent {
-        origin == .fallback ? .fallback : AppAccent(color: Color(nsColor: Self.dynamic(light: light, dark: dark)))
+    /// One `AppAccent` per palette, kept: a `Color` over a dynamic `NSColor` is equal only to itself,
+    /// so a fresh one per read would make every row compare unequal and rebuild on each render.
+    @MainActor var accent: AppAccent {
+        if origin == .fallback { return .fallback }
+        if let kept = Self.accents[self] { return kept }
+        let made = AppAccent(color: Color(nsColor: Self.dynamic(light: light, dark: dark)))
+        Self.accents[self] = made
+        return made
     }
+
+    @MainActor private static var accents: [AppAccentPalette: AppAccent] = [:]
 
     static func dynamic(light: UInt32, dark: UInt32) -> NSColor {
         NSColor(name: nil) { appearance in
@@ -63,8 +71,20 @@ enum AppAccentResolver {
 
     private static var memory: [String: AppAccentPalette] = [:]
     private static var disk: [String: AppAccentPalette]?
+    /// Per (bundle ID, URL) answer: rows read their accent on every render of the list, and both the
+    /// curated path (OKLCH contrast loops) and the bundle path (`locate`) are far more than a lookup.
+    private static var byApp: [String: AppAccentPalette] = [:]
 
     static func palette(bundleID: String, url: URL?) -> AppAccentPalette {
+        let appKey = bundleID + "\u{0}" + (url?.path ?? "")
+        if let hit = byApp[appKey] { return hit }
+        let palette = derivePalette(bundleID: bundleID, url: url)
+        // A fallback from a placeholder icon may become a real colour once the app is installed.
+        if palette.origin != .fallback { byApp[appKey] = palette }
+        return palette
+    }
+
+    private static func derivePalette(bundleID: String, url: URL?) -> AppAccentPalette {
         // Curated brands need no bundle on disk and no cache.
         if let curated = curated(bundleID: bundleID, url: url) { return curated }
 

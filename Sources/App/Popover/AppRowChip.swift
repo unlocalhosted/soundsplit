@@ -6,13 +6,17 @@ import SwiftUI
 // MARK: - Icons
 
 /// The row's only route to glyph drawing: the frosted-glass set. Swapping renderers is this one body.
-struct RowIcon: View {
+struct RowIcon: View, @MainActor Equatable {
     let icon: Icon
     let size: CGFloat
     var tint: Color = .accentColor
     /// Colour is earned by sound: tint only while sound is really flowing.
     var isTinted = false
     var motion: GlassMotion? = nil
+
+    static func == (a: RowIcon, b: RowIcon) -> Bool {
+        a.icon == b.icon && a.size == b.size && a.tint == b.tint && a.isTinted == b.isTinted && a.motion === b.motion
+    }
 
     init(_ icon: Icon, size: CGFloat, tint: Color = .accentColor, isTinted: Bool = false, motion: GlassMotion? = nil) {
         self.icon = icon
@@ -101,11 +105,16 @@ enum AppRowMetrics {
 
 // MARK: - App icon
 
-struct AppRowIcon: View {
+struct AppRowIcon: View, @MainActor Equatable {
     let image: NSImage?
     let frosted: Bool
     let recoilX: Double
     @Environment(\.resolvedReduceMotion) private var reduceMotion
+
+    /// Same picture, same offset: skipped when the row's sentence rebuilds for a chip-only keyframe.
+    static func == (a: AppRowIcon, b: AppRowIcon) -> Bool {
+        a.image === b.image && a.frosted == b.frosted && a.recoilX == b.recoilX
+    }
 
     private static let fallback = NSWorkspace.shared.icon(for: .application)
     private var radius: CGFloat { AppRowMetrics.appIcon * 0.23 }
@@ -143,7 +152,7 @@ struct AppRowChipFace: Equatable {
     var id: String { (followsMac ? "mac:" : "") + destination.id }
 }
 
-struct AppRowChip: View {
+struct AppRowChip: View, @MainActor Equatable {
     let face: AppRowChipFace
     /// The chip track (AppRowColumns.chip): constant across faces and states.
     let width: CGFloat
@@ -163,6 +172,12 @@ struct AppRowChip: View {
     @Environment(\.resolvedReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
+
+    static func == (a: AppRowChip, b: AppRowChip) -> Bool {
+        a.face == b.face && a.width == b.width && a.glass == b.glass && a.dimmed == b.dimmed && a.isOpen == b.isOpen
+            && a.isFocused == b.isFocused && a.tint == b.tint && a.frame == b.frame && a.leavingFace == b.leavingFace
+            && a.history === b.history && a.isVisible == b.isVisible && a.accessibilityName == b.accessibilityName
+    }
 
     var body: some View {
         Button(action: action) {
@@ -266,21 +281,22 @@ struct AppRowChip: View {
         }
     }
 
+    /// The chip is exactly `width` wide (its track), so the band is placed from that number: no
+    /// GeometryReader, which would add a layout pass to every glint frame.
     @ViewBuilder private var glintLayer: some View {
         if !reduceMotion, frame.glint < 1, !frame.showsOldFace {
-            GeometryReader { geo in
-                let w = geo.size.width * AppRowChipFX.glintWidth
-                let x = -w + (frame.glint + 1) / 2 * (geo.size.width + w)
-                LinearGradient(stops: [
-                    .init(color: .white.opacity(0), location: 0),
-                    .init(color: .white.opacity(0.08), location: 0.3),
-                    .init(color: .white.opacity(AppRowChipFX.glintPeak), location: 0.5),
-                    .init(color: .white.opacity(0.08), location: 0.7),
-                    .init(color: .white.opacity(0), location: 1),
-                ], startPoint: UnitPoint(x: 0, y: 0.4), endPoint: UnitPoint(x: 1, y: 0.6))
-                .frame(width: w)
-                .offset(x: x)
-            }
+            let w = width * AppRowChipFX.glintWidth
+            let x = -w + (frame.glint + 1) / 2 * (width + w)
+            LinearGradient(stops: [
+                .init(color: .white.opacity(0), location: 0),
+                .init(color: .white.opacity(0.08), location: 0.3),
+                .init(color: .white.opacity(AppRowChipFX.glintPeak), location: 0.5),
+                .init(color: .white.opacity(0.08), location: 0.7),
+                .init(color: .white.opacity(0), location: 1),
+            ], startPoint: UnitPoint(x: 0, y: 0.4), endPoint: UnitPoint(x: 1, y: 0.6))
+            .frame(width: w, height: AppRowMetrics.chipHeight)
+            .offset(x: x)
+            .frame(width: width, height: AppRowMetrics.chipHeight, alignment: .leading)
             .blendMode(.plusLighter)
             .clipShape(Capsule(style: .continuous))
             .allowsHitTesting(false)
@@ -295,6 +311,7 @@ private struct AppRowBacklight: View {
     let history: AppRowLevelHistory
     let isVisible: Bool
     @Environment(\.resolvedReduceMotion) private var reduceMotion
+    @Environment(\.glassAnimationsVisible) private var windowVisible
     @State private var clockID = UUID()
 
     var body: some View {
@@ -309,7 +326,7 @@ private struct AppRowBacklight: View {
                 AppRowPalette.veil.opacity(AppRowPalette.frostRest + (AppRowPalette.frostLive - AppRowPalette.frostRest) * min(1, v * 1.6))
             }
         }
-        .onChange(of: isVisible, initial: true) { _, visible in
+        .onChange(of: isVisible && windowVisible, initial: true) { _, visible in
             if visible {
                 AppRowClock.shared.subscribe(clockID, interval: reduceMotion ? 0.25 : AppRowClock.slowInterval)
             } else {

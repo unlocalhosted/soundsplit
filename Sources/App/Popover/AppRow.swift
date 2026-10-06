@@ -34,7 +34,7 @@ import SwiftUI
 ///   baseline vs dotted vs gate vs lock vs ×), motion-off (every state is still distinct).
 ///
 /// Data in, intents out. The row never talks to `AppAudioList` or `RouteStore`.
-struct AppRow: View {
+struct AppRow: View, @MainActor Equatable {
     let row: AppAudioRow
     /// The chosen device, or the Mac's current output when the row follows the Mac.
     let destination: AppRowDestination
@@ -76,6 +76,14 @@ struct AppRow: View {
     @State private var errorCount = 0
     @State private var stageTask: Task<Void, Never>?
 
+    /// Rows are compared by their data, never by their closures (a closure is never equal to another),
+    /// so a change to one row — a volume write, a level — rebuilds that row alone, not every row of the
+    /// list. The closures a kept row holds capture the same row id and model, so they stay valid.
+    static func == (a: AppRow, b: AppRow) -> Bool {
+        a.row == b.row && a.destination == b.destination && a.accent == b.accent && a.isPickerOpen == b.isPickerOpen
+            && a.jump == b.jump && a.followIndex == b.followIndex && a.chipFocusRequest == b.chipFocusRequest
+    }
+
     private var presentation: AppRowPresentation { AppRowPresentation(row: row, destination: destination) }
     private var face: AppRowChipFace { AppRowChipFace(destination: destination, followsMac: row.playsOn == .sameAsMac) }
     private var engaged: Bool { hovering || simulatesHover || focus != nil || dragging || isPickerOpen }
@@ -84,8 +92,12 @@ struct AppRow: View {
 
     var body: some View {
         let p = presentation
+        // Built once per data change, not once per keyframe: the animator re-evaluates its content
+        // on every frame of a jump or follow, and only the frame-driven parts should cost anything then.
+        let spoken = AppRowPresentation.sentence(row: row, destination: destination, stateWords: p.stateWords)
+        let chipName = face.followsMac ? "Same as Mac, \(destination.name)" : destination.name
         KeyframeAnimator(initialValue: AppRowFrame(), trigger: eventCount) { frame in
-            sentence(p, frame: frame)
+            sentence(p, frame: frame, spoken: spoken, chipName: chipName)
         } keyframes: { _ in
             script.keyframes()
         }
@@ -120,7 +132,7 @@ struct AppRow: View {
 
     // MARK: Line 1 — the sentence
 
-    private func sentence(_ p: AppRowPresentation, frame: AppRowFrame) -> some View {
+    private func sentence(_ p: AppRowPresentation, frame: AppRowFrame, spoken: String, chipName: String) -> some View {
         HStack(spacing: AppRowMetrics.gap) {
             HStack(spacing: AppRowMetrics.gap) {
                 AppRowIcon(image: row.icon, frosted: p.iconFrosted, recoilX: reduceMotion ? 0 : frame.recoilX)
@@ -134,7 +146,7 @@ struct AppRow: View {
             }
             // One sentence for VoiceOver: "Music, playing, plays on Desk Speakers, volume 80 percent".
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(AppRowPresentation.sentence(row: row, destination: destination, stateWords: p.stateWords))
+            .accessibilityLabel(spoken)
             .accessibilityAction(named: "Choose where it plays") { onChooseDevice() }
             AppRowMeter(line: p.line, tint: accent.color, accent: destination.transport.accent,
                         oldAccent: oldAccent, history: history, level: level, frame: frame,
@@ -143,7 +155,7 @@ struct AppRow: View {
             AppRowChip(face: face, width: columns.chip, glass: p.glass, dimmed: p.deviceDimmed, isOpen: isPickerOpen,
                        isFocused: focus == .chip, tint: accent.color, frame: reduceMotion ? AppRowFrame() : frame,
                        leavingFace: leavingFace, history: history, isVisible: isVisible && p.isLive,
-                       accessibilityName: face.followsMac ? "Same as Mac, \(destination.name)" : destination.name,
+                       accessibilityName: chipName,
                        action: onChooseDevice)
                 .focusable(isEnabled)
                 .focused($focus, equals: .chip)

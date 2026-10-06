@@ -75,7 +75,7 @@ struct SoundSplitApp: App {
                 .background(PanelWindowConfigurator(replacesBackground: true))
         } label: {
             let mark = store.menuBarMark
-            Image(nsImage: mark.image())
+            Image(nsImage: mark.cachedImage)
                 .renderingMode(.template)
                 .accessibilityLabel(mark.label)
         }

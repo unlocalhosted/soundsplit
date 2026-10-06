@@ -75,12 +75,24 @@ enum SourceIcon {
     static let cachedPixelSizes: [Int] = [16, 32, 64, 128]
 
     private static var memory: [String: (NSImage, Origin)] = [:]
+    /// Per (bundle ID, URL) answer, so a row's icon is one dictionary read per body evaluation.
+    /// `locate` behind it reads the bundle's Info.plist and asks LaunchServices, too much for a
+    /// lookup that every row makes on every render of the list.
+    private static var byApp: [String: (NSImage, Origin)] = [:]
 
     static func image(bundleID: String, url: URL?, name: String) -> NSImage {
         resolve(bundleID: bundleID, url: url, name: name).image
     }
 
     static func resolve(bundleID: String, url: URL?, name: String) -> (image: NSImage, origin: Origin) {
+        let appKey = bundleID + "\u{0}" + (url?.path ?? "")
+        if let hit = byApp[appKey] { return hit }
+        let result = locateAndResolve(bundleID: bundleID, url: url, name: name)
+        if result.origin != .placeholder { byApp[appKey] = result }
+        return result
+    }
+
+    private static func locateAndResolve(bundleID: String, url: URL?, name: String) -> (image: NSImage, origin: Origin) {
         let bundle = SourceAppBundle.locate(bundleID: bundleID, url: url)
         let key = bundle.cacheKey
         if let hit = memory[key] { return hit }
@@ -101,7 +113,10 @@ enum SourceIcon {
 
     /// Forgets in-memory results (e.g. after the user changes icon style). The disk cache
     /// is version-keyed and refreshes itself on app update.
-    static func purgeMemory() { memory.removeAll() }
+    static func purgeMemory() {
+        memory.removeAll()
+        byApp.removeAll()
+    }
 
     /// A CGImage for a given point size and scale, picked from the best representation.
     static func cgImage(_ image: NSImage, points: CGFloat, scale: CGFloat) -> CGImage? {

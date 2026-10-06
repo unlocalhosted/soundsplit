@@ -28,7 +28,7 @@ import SwiftUI
 ///
 /// Drag rates: 1 % per 2 pt; ⌥ fine 0.25 % per pt (shown rounded); ⇧ coarse, 5 % steps.
 /// Model writes are throttled to ≤ 30 Hz while the value moves, and the final value is written on release.
-struct AppRowVolume: View {
+struct AppRowVolume: View, @MainActor Equatable {
     let appName: String
     let value: Float
     var isAdjustable = true
@@ -75,6 +75,13 @@ struct AppRowVolume: View {
         static let step: Float = 0.05
         static let highlightHeight: CGFloat = 24
         static let highlightInset: CGFloat = 4
+    }
+
+    /// The number and wheel don't move with the row's choreography: during a jump's keyframes the
+    /// row rebuilds its sentence every frame, and this column is skipped unless its own inputs changed.
+    static func == (a: AppRowVolume, b: AppRowVolume) -> Bool {
+        a.appName == b.appName && a.value == b.value && a.isAdjustable == b.isAdjustable && a.tint == b.tint
+            && a.isDragging == b.isDragging && a.focus.wrappedValue == b.focus.wrappedValue
     }
 
     private var adjustable: Bool { isAdjustable && isEnabled }

@@ -94,7 +94,7 @@ extension View {
 /// level only drive GPU-composited properties: part transform, layer opacity, blur radius, the
 /// backlight's gradient mask, and the Metal effects (glint, backlight front, frost grain, ripple).
 /// At rest nothing ticks. Low Power Mode and Reduce Transparency drop the Metal effects.
-struct GlassIconView: View {
+struct GlassIconView: View, @MainActor Equatable {
     let icon: Icon
     var size: CGFloat
     var tint: Color
@@ -105,6 +105,13 @@ struct GlassIconView: View {
     /// Hero icons (onboarding, About) may run the Metal lens ripple on every live peak. Off by
     /// default: sustained live motion then stays on the Core Animation path, which costs ~0.3 % CPU per icon.
     var heroEffects: Bool
+
+    /// Motion reaches the body through `GlassMotion`/`GlassClock` observation, not through this
+    /// comparison: an icon whose inputs are unchanged is not re-composed when its row rebuilds.
+    static func == (a: GlassIconView, b: GlassIconView) -> Bool {
+        a.icon == b.icon && a.size == b.size && a.tint == b.tint && a.secondaryTint == b.secondaryTint
+            && a.isTinted == b.isTinted && a.motion === b.motion && a.label == b.label && a.heroEffects == b.heroEffects
+    }
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
