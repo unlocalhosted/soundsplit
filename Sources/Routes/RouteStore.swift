@@ -36,6 +36,9 @@ final class RouteStore {
     @ObservationIgnored private var outputPeaks: [UUID: Float] = [:]
     @ObservationIgnored private var inputPeaks: [UUID: Float] = [:]
     @ObservationIgnored private var defaultOutputID: UInt32 = 0
+    /// The per-app list the UI shows (one row per app, "Plays on" + volume).
+    /// Built on this store's routes; started at launch so status.json carries its rows.
+    @ObservationIgnored private(set) lazy var appAudio = AppAudioList(store: self)
     @ObservationIgnored private var storage: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("SplitSound", isDirectory: true)
@@ -66,6 +69,7 @@ final class RouteStore {
             object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in self?.resume() }
             }
+        appAudio.start()
     }
 
     var activeCount: Int { activeIDs.count }
@@ -133,6 +137,40 @@ final class RouteStore {
         clearProblems(id)
         save()
         reconcile()
+    }
+
+    /// Creates or changes the one route for an app and turns it on. Used by
+    /// `AppAudioList`. Output changes restart the engine; volume changes only set its gain.
+    func setRoute(appBundleID: String, appName: String, outputUID: String, outputName: String, volume: Float) {
+        guard let existing = routes.first(where: { $0.appBundleID == appBundleID }) else {
+            routes.append(AudioRoute(appBundleID: appBundleID, appName: appName, outputUID: outputUID,
+                                     outputName: outputName, enabled: true, volume: volume))
+            save()
+            reconcile()
+            return
+        }
+        var route = existing
+        route.outputUID = outputUID
+        route.outputName = outputName
+        route.volume = volume
+        route.enabled = true
+        guard route != existing else { return }
+        update(route)
+    }
+
+    /// Removes an app's route, if any: its tap stops and the app plays normally again.
+    func removeRoute(appBundleID: String) {
+        guard let route = routes.first(where: { $0.appBundleID == appBundleID }) else { return }
+        remove(route.id)
+    }
+
+    /// Latest post-volume output peak (0…1) of an app's running route, from the engine
+    /// metrics sampled each reconcile tick (2 s). Nil when no route is running: without
+    /// a tap there is nothing to measure.
+    func outputPeak(appBundleID: String) -> Float? {
+        guard let route = routes.first(where: { $0.appBundleID == appBundleID }),
+              activeIDs.contains(route.id) else { return nil }
+        return outputPeaks[route.id] ?? 0
     }
 
     func pauseAll() {
@@ -294,7 +332,7 @@ final class RouteStore {
              "message": message(for: route) ?? ""]
         }
         let snapshot: [String: Any] = ["defaultOutput": defaultOutputName, "routes": snapshots,
-            "updated": now.ISO8601Format()]
+            "rows": appAudio.diagnostics(now: now), "updated": now.ISO8601Format()]
         if let data = try? JSONSerialization.data(withJSONObject: snapshot, options: .prettyPrinted) {
             try? data.write(to: storage.appendingPathComponent("status.json"), options: .atomic)
         }
