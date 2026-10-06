@@ -210,6 +210,7 @@ SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t
         route->appBundlePath = [[NSString stringWithUTF8String:appBundlePath] stringByResolvingSymlinksInPath];
         route->bundleIDs = [NSMutableSet setWithObject:route->bundleID];
         CATapDescription *description = [[CATapDescription alloc] initStereoMixdownOfProcesses:@[]];
+        description.bundleIDs = @[route->bundleID];
         route->description = description;
         SSRouteRefreshSources(route);
         description.processRestoreEnabled = YES;
