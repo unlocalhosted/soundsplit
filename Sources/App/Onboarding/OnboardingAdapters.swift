@@ -29,6 +29,8 @@ struct SystemPermissionProbe: AudioPermissionProbe {
 
     func currentOutputName() -> String { store.defaultOutputName }
 
+    func level(for bundleID: String) -> Float? { store.outputPeak(appBundleID: bundleID) }
+
     func startRoute(appBundleID: String, outputUID: String) async -> RouteStartResult {
         store.refreshCatalog()
         let outputName = outputUID == AudioRoute.systemDefaultOutputUID

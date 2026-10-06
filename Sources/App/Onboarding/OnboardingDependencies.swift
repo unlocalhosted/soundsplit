@@ -17,6 +17,24 @@ import Foundation
     func outputs() -> [AudioDevice]
     /// Name of the Mac's current default output, e.g. "MacBook Pro Speakers".
     func currentOutputName() -> String
+    /// Up to three apps that recently made sound (or are known sound apps that are open),
+    /// shown frosted in the "Nothing playing" scene and offered by "Pick an app instead".
+    func recentApps() -> [AppChoice]
+    /// The routed app's live output level 0…1, or nil when nothing measures it (no tap yet).
+    func level(for bundleID: String) -> Float?
+}
+
+extension OnboardingAudioCatalog {
+    /// Default: open apps the sound-source catalog knows play media, most recently launched first.
+    func recentApps() -> [AppChoice] {
+        let media: Set<SoundSourceCategory> = [.music, .video, .podcast, .browser]
+        return AppChoice.running()
+            .filter { SoundSourceCatalog.source(forBundleID: $0.id).map { media.contains($0.category) } ?? false }
+            .prefix(3)
+            .map { $0 }
+    }
+
+    func level(for bundleID: String) -> Float? { nil }
 }
 
 enum RouteStartResult: Equatable, Sendable {

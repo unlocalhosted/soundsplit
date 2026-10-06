@@ -10,6 +10,8 @@ enum SoundSplitMain {
             IconGalleryApp.main()
         } else if AppRowGalleryLaunch.isRequested {
             AppRowGalleryApp.main()   // `--component-gallery`: fixtures only, no RouteStore (Sources/App/Popover)
+        } else if OnboardingPreviewLaunch.isRequested {
+            OnboardingPreviewApp.main()   // `--onboarding-preview`: simulated adapters, no RouteStore/TCC (Sources/App/Onboarding)
         } else {
             SoundSplitApp.main()
         }

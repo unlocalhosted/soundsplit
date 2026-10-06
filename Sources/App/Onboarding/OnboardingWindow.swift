@@ -15,23 +15,24 @@ final class LaunchContext {
     var isLoginLaunch = false
 }
 
-/// Root of the onboarding window: scene switch, Skip, window lifecycle.
+/// Root of the onboarding window: the stage, window lifecycle, Reduce Motion and visibility.
 struct OnboardingRootView: View {
     let coordinator: OnboardingCoordinator
+    /// The real app opens the routes window after Done/Skip; the preview has none.
+    var finishOpensRoutes = true
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
+        let folded = coordinator.step == .livesHere
         OnboardingSceneSwitch(coordinator: coordinator)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .topTrailing) {
-                if coordinator.step != .complete {
-                    Button("Skip") { coordinator.skip() }
-                        .keyboardShortcut(.cancelAction)
-                        .padding()
-                }
-            }
-            .frame(width: OnboardingWindow.size.width, height: OnboardingWindow.size.height)
+            // "Lives here" animates the window itself down to the popover, so the content may be either size.
+            .frame(minWidth: folded ? LivesHereLayout.popover.width : OnboardingWindow.size.width,
+                   maxWidth: OnboardingWindow.size.width,
+                   minHeight: folded ? LivesHereLayout.popover.height : OnboardingWindow.size.height,
+                   maxHeight: OnboardingWindow.size.height)
+            .resolvesMotionPreference()
+            .glassVisibilityTracking()
             .background(WindowCloseObserver {
                 // A login launch closes the window programmatically; that isn't a dismissal.
                 guard !LaunchContext.shared.isLoginLaunch else { return }
@@ -41,6 +42,7 @@ struct OnboardingRootView: View {
                 if LaunchContext.shared.isLoginLaunch || coordinator.step == .complete {
                     dismissWindow(id: OnboardingWindow.id)
                 } else {
+                    OnboardingStopwatch.shared.windowShown()
                     coordinator.begin()
                 }
             }
@@ -49,7 +51,7 @@ struct OnboardingRootView: View {
             }
             .onChange(of: coordinator.step) { _, step in
                 guard step == .complete else { return }
-                if coordinator.completion != .closed {
+                if coordinator.completion != .closed, finishOpensRoutes {
                     openWindow(id: "routes")
                     NSApplication.shared.activate()
                 }
@@ -58,10 +60,15 @@ struct OnboardingRootView: View {
     }
 }
 
-/// Window background seam: the future glass + mesh gradient replaces this view.
+/// Window background: frosted glass. The mesh (source → destination accents) is drawn by the
+/// stage on top of it, since it follows the scene.
 struct OnboardingBackdrop: View {
     var body: some View {
-        Color(nsColor: .windowBackgroundColor)
+        ZStack {
+            Rectangle().fill(.regularMaterial)
+            Rectangle().fill(StagePalette.windowTint)
+        }
+        .ignoresSafeArea()
     }
 }
 
