@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>SoundSplit</title>
+  <path id="wave" d="M2.25 12 C3.1 12 3.4 6.75 5.25 6.75 C7.1 6.75 7.4 15 9 15 C10 15 10.2 12 11.25 12"/>
+  <path id="path-upper" d="M11.25 12 C14.25 12 14.25 6 17.25 6 H21"/>
+  <path id="path-lower" d="M11.25 12 C14.25 12 14.25 18 17.25 18 H21"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Wireless speaker</title>
+  <path id="wave-1" d="M8.2877 8.2877 A5.25 5.25 0 0 1 15.7123 8.2877"/>
+  <path id="wave-2" d="M5.636 5.636 A9 9 0 0 1 18.364 5.636"/>
+  <rect id="body" x="7.5" y="12" width="9" height="9" rx="3"/>
+  <circle id="driver" cx="12" cy="16.5" r="1.5" fill="currentColor" stroke="none"/>
+</svg>
