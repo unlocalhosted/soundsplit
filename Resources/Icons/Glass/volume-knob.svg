@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Volume knob</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="24.6" cy="44.4" rx="14" ry="2"/></g>
+  <g id="ring" data-anchor="24 24"><path data-layer="body" d="M5.5 24a18.5 18.5 0 1 0 37 0a18.5 18.5 0 1 0 -37 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M7.85 19.37A16.8 16.8 0 0 1 20.51 7.57"/></g>
+  <g id="grip" data-anchor="24 24" data-tint="none"><path data-layer="highlight" stroke-width="0.7" d="M39.6 24L41.6 24M39.07 28.04L41 28.56M37.51 31.8L39.24 32.8M35.03 35.03L36.45 36.45M31.8 37.51L32.8 39.24M28.04 39.07L28.56 41M24 39.6L24 41.6M19.96 39.07L19.44 41M16.2 37.51L15.2 39.24M12.97 35.03L11.55 36.45M10.49 31.8L8.76 32.8M8.93 28.04L7 28.56M8.4 24L6.4 24M8.93 19.96L7 19.44M10.49 16.2L8.76 15.2M12.97 12.97L11.55 11.55M16.2 10.49L15.2 8.76M19.96 8.93L19.44 7M24 8.4L24 6.4M28.04 8.93L28.56 7M31.8 10.49L32.8 8.76M35.03 12.97L36.45 11.55M37.51 16.2L39.24 15.2M39.07 19.96L41 19.44"/></g>
+  <g id="cap" data-anchor="24 24" data-sees="ring"><path data-layer="body" d="M11 24a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"/><path data-layer="highlight" stroke-width="0.8" d="M13.48 20.17A11.2 11.2 0 0 1 20.54 13.35"/></g>
+  <g id="pointer" data-anchor="24 24" data-tint="none"><path data-layer="detail" data-tone="ink" d="M22.6 13.4a1.4 1.4 0 0 1 2.8 0v5.6a1.4 1.4 0 0 1 -2.8 0Z"/></g>
+</svg>

@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// The row's volume: a number you scrub, in its own column track after the chip.
+/// The row's volume: a frosted knob and a number you scrub, in their own column track after the chip.
 ///
-///     Music  ▁▃▅▂▇▃▁  [Desk ⌄]   80%
-///                                ↕  drag up = louder
+///     Music  ▁▃▅▂▇▃▁  [Desk ⌄]   ◉  80%
+///                                ↕  drag or scroll up = louder
 ///
 /// It never changes the row's height (the old hover slider grew a second line on every hover).
 ///
@@ -12,12 +12,19 @@ import SwiftUI
 /// |-----------|---------|
 /// | rest      | `80%`, rounded mono digits, secondary; rolls (`.numericText`) on discrete changes |
 /// | hover     | ↕ cursor, faint capsule, "Drag up or down to change volume" |
-/// | drag      | cursor hidden and pinned where it started (a dial); capsule a step darker; a thin vertical fill beside the number; detents 0/50/100 with `tick` and a 2 pt hold |
-/// | scroll    | wheel / trackpad over the number adjusts it, same detents |
+/// | drag      | cursor hidden and pinned where it started (a dial); capsule a step darker; the knob backlit in the app's accent, its pointer following; detents 0/50/100 with `tick`, a haptic and a 2 pt hold |
+/// | scroll    | wheel / trackpad over the knob or number adjusts it, same detents (AppRowVolumeScrollAnchor); never scrolls the list |
 /// | focused   | focus ring; ↑/↓ 1 %, ⇧ 10 %, Return to type |
 /// | typing    | inline field (double-click or Return); Return commits, Esc or leaving cancels |
-/// | muted (0) | speaker-slash glyph, secondary; a click restores the previous value |
-/// | disabled  | dimmed number, no cursor, no gestures, not focusable (paused / blocked routes) |
+/// | muted (0) | speaker-slash glyph, secondary; knob frosted cool grey; a click restores the previous value |
+/// | disabled  | dimmed number, dense-frost knob, no cursor, no gestures, not focusable (paused / blocked routes) |
+///
+/// The knob (AppRowVolumeKnob.swift) is part of the same hit target; its pointer steps in 2 % detents with
+/// the haptic clicks and its grip glints every 10 %. Haptics (VolumeHaptics, AppRowVolumeInput.swift): a
+/// crisp click per 2 % of travel, `levelChange` at 50 %, `alignment` at the 0 / 100 % stops and on unmute.
+///
+/// Values: the readout rounds to the nearest percent, and any write that reads as 100 % (or 0 %) stores
+/// exactly 1.0 (or 0), so "100%" is never 0.995 underneath and a Same-as-Mac route at 100 % can settle.
 ///
 /// Drag rates: 1 % per 2 pt; ⌥ fine 0.25 % per pt (shown rounded); ⇧ coarse, 5 % steps.
 /// Model writes are throttled to ≤ 30 Hz while the value moves, and the final value is written on release.
@@ -25,6 +32,8 @@ struct AppRowVolume: View {
     let appName: String
     let value: Float
     var isAdjustable = true
+    /// The app's accent: the knob is backlit with it while the value moves.
+    var tint: Color = .accentColor
     let onChange: (Float) -> Void
     @Binding var isDragging: Bool
     var focus: FocusState<AppRowFocus?>.Binding
@@ -37,7 +46,10 @@ struct AppRowVolume: View {
     @State private var cursorPushed = false
     /// The value shown while the user is changing it (ahead of the throttled model writes).
     @State private var live: Float?
+    /// The knob stays lit a moment after the value stops moving.
     @State private var indicatorShown = false
+    /// Bumped on each detent crossing (the knob's glint).
+    @State private var detents = 0
     @State private var editing = false
     @State private var draft = ""
     /// Last non-zero value, for click-to-unmute.
@@ -55,35 +67,47 @@ struct AppRowVolume: View {
         static let detentHold: Double = 2          // pt of travel held at a detent
         static let tickSpacing: Double = 0.09      // s between ticks (debounce)
         static let writeInterval: Double = 1.0 / 30
-        static let scrollEnd: Double = 0.35        // s without scroll events ends a scroll
+        static let hapticSpacing: Double = 0.025   // s between detent clicks; faster travel skips clicks
+        static let hapticStep: Int = 2             // a detent click every 2 % (50 across the range)
+        static let glintStep: Int = 10             // the grip glints every 10 %
+        static let knobGap: CGFloat = 6
         static let indicatorLinger: Double = 0.6
         static let keyStep: Float = 0.01
         static let keyBigStep: Float = 0.10
         /// VoiceOver increment / decrement.
         static let step: Float = 0.05
-        static let indicatorHeight: CGFloat = 18
-        static let indicatorWidth: CGFloat = 3
         static let highlightHeight: CGFloat = 24
         static let highlightInset: CGFloat = 4
     }
 
     private var adjustable: Bool { isAdjustable && isEnabled }
     private var shown: Float { live ?? value }
-    private var percent: Int { Int((shown * 100).rounded()) }
+    private var percent: Int { AppRowVolume.percent(shown) }
     private var muted: Bool { percent == 0 }
     private var dragging: Bool { isDragging || simulation == .drag }
     private var highlighted: Bool { adjustable && (hovering || dragging || simulation == .hover || editing) }
     private var showsEditor: Bool { editing || simulation == .edit }
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            if showsEditor {
-                editor
-            } else {
-                readout
+        HStack(spacing: 0) {
+            AppRowVolumeKnob(value: knobValue, activity: knobActivity, isEnabled: adjustable, tint: tint,
+                             glintTrigger: detents, reduceMotion: reduceMotion)
+            Spacer(minLength: Metrics.knobGap)
+            ZStack(alignment: .trailing) {
+                if showsEditor {
+                    editor
+                } else {
+                    readout
+                }
             }
         }
         .frame(width: ColumnTrack.volume, height: Metrics.highlightHeight, alignment: .trailing)
+        .background {
+            AppRowVolumeScrollAnchor(isEnabled: adjustable && !showsEditor,
+                                     onScroll: { points, flags in scrolled(points, flags: flags) },
+                                     onEnd: { endScroll() })
+                .padding(.horizontal, -Metrics.highlightInset)
+        }
         .background {
             Capsule(style: .continuous)
                 .fill(dragging || showsEditor ? AppRowPalette.press : AppRowPalette.hover.opacity(1.4))
@@ -97,7 +121,6 @@ struct AppRowVolume: View {
                     .padding(.horizontal, -Metrics.highlightInset - 1).padding(.vertical, -1)
             }
         }
-        .overlay(alignment: .leading) { indicator }
         .opacity(isAdjustable ? 1 : 0.45)
         .contentShape(Rectangle())
         .onContinuousHover { phase in hover(phase) }
@@ -162,27 +185,20 @@ struct AppRowVolume: View {
             .onKeyPress(.escape) { cancelEditing(); return .handled }
             .onChange(of: fieldFocused) { _, focused in if !focused && editing { cancelEditing() } }
             .onAppear {
-                if simulation == .edit { draft = "\(Int((value * 100).rounded()))" }
+                if simulation == .edit { draft = "\(AppRowVolume.percent(value))" }
             }
             .accessibilityLabel("\(appName) volume, percent")
     }
 
-    /// A thin vertical fill in the gap before the number, while the value is moving.
-    private var indicator: some View {
-        let fill = CGFloat(min(1, max(0, shown)))
-        return ZStack(alignment: .bottom) {
-            Capsule(style: .continuous).fill(AppRowPalette.track)
-            Capsule(style: .continuous).fill(AppRowPalette.fill)
-                .frame(height: max(Metrics.indicatorWidth, Metrics.indicatorHeight * fill))
-        }
-        .frame(width: Metrics.indicatorWidth, height: Metrics.indicatorHeight)
-        // Centred in the free space between the chip and the number's capsule.
-        .offset(x: -(Metrics.highlightInset + ColumnTrack.volumeGap + Metrics.indicatorWidth) / 2)
-        .opacity(indicatorShown ? 1 : 0)
-        .scaleEffect(y: indicatorShown || reduceMotion ? 1 : 0.6, anchor: .center)
-        .animation(reduceMotion ? nil : Motion.snap.animation, value: indicatorShown)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    /// The knob's pointer steps in the haptic detents (2 %), so what you see matches what you feel.
+    private var knobValue: Float {
+        let step = Float(Metrics.hapticStep) / 100
+        return (shown / step).rounded() * step
+    }
+
+    private var knobActivity: AppRowVolumeKnob.Activity {
+        if dragging || indicatorShown || engine.isScrolling { return .adjusting }
+        return highlighted ? .hover : .rest
     }
 
     // MARK: Pointer
@@ -193,10 +209,8 @@ struct AppRowVolume: View {
             if !hovering { hovering = true }
             guard adjustable else { return }
             if !cursorPushed { NSCursor.resizeUpDown.push(); cursorPushed = true }
-            engine.watchScroll { points in scrolled(points) } ended: { endInteraction() }
         case .ended:
             hovering = false
-            engine.unwatchScroll()
             if cursorPushed && !isDragging { NSCursor.pop(); cursorPushed = false }
         }
     }
@@ -217,24 +231,39 @@ struct AppRowVolume: View {
                 isDragging = false
                 if cursorPushed && !hovering { NSCursor.pop(); cursorPushed = false }
                 if !moved {
-                    if muted { setDiscrete(restore) }   // click at 0 → back to the previous value
+                    if muted {   // click at 0 → back to the previous value
+                        VolumeHaptics.mute(Double(restore))
+                        setDiscrete(restore)
+                    }
                     return
                 }
                 endInteraction()
             }
     }
 
-    private func scrolled(_ points: Double) {
-        if !engine.isDragging && live == nil { engine.begin(from: Double(shown)) }
-        apply(points: points, flags: NSEvent.modifierFlags)
+    private func scrolled(_ points: Double, flags: NSEvent.ModifierFlags) {
+        guard adjustable, !engine.isDragging else { return }
+        if !engine.isScrolling {
+            engine.isScrolling = true
+            engine.begin(from: Double(shown))
+        }
+        apply(points: points, flags: flags)
+    }
+
+    private func endScroll() {
+        guard engine.isScrolling else { return }
+        engine.isScrolling = false
+        endInteraction()
     }
 
     /// One step of scrub travel (points, positive = up = louder).
     private func apply(points: Double, flags: NSEvent.ModifierFlags) {
         guard let next = engine.travel(points: points, flags: flags) else { return }
+        if engine.crossedDetent || engine.crossedGlintStep { detents &+= 1 }
         if live == nil || !indicatorShown { indicator(true) }
-        live = Float(next)
-        engine.write(Float(next), to: onChange)
+        let stored = AppRowVolume.normalized(next)
+        live = stored
+        engine.write(stored, to: onChange)
     }
 
     private func endInteraction() {
@@ -272,8 +301,11 @@ struct AppRowVolume: View {
 
     private func step(by delta: Float) {
         let old = Double(value)
-        let next = min(1, max(0, (old + Double(delta)) * 100).rounded() / 100)
-        if Metrics.detents.contains(where: { (old < $0 && next >= $0) || (old > $0 && next <= $0) }) { engine.tick() }
+        let next = min(1, max(0, ((old + Double(delta)) * 100).rounded() / 100))
+        if Metrics.detents.contains(where: { (old < $0 && next >= $0) || (old > $0 && next <= $0) }) {
+            engine.tick()
+            detents &+= 1
+        }
         setDiscrete(Float(next))
         indicator(true)
         indicator(false)
@@ -281,7 +313,7 @@ struct AppRowVolume: View {
 
     private func setDiscrete(_ v: Float) {
         live = nil
-        onChange(min(1, max(0, v)))
+        onChange(AppRowVolume.normalized(Double(v)))
     }
 
     private func beginEditing() {
@@ -304,9 +336,23 @@ struct AppRowVolume: View {
     }
 
     private func teardown() {
-        engine.unwatchScroll()
+        engine.isScrolling = false
         if engine.isDragging { _ = engine.endDrag() }
         if cursorPushed { NSCursor.pop(); cursorPushed = false }
+    }
+}
+
+extension AppRowVolume {
+    /// The percent shown for a stored value: nearest, in Double (Float `0.995 * 100` must read 100, not 99).
+    static func percent(_ v: Float) -> Int { Int((Double(min(1, max(0, v))) * 100).rounded()) }
+
+    /// What a write stores: clamped, and exactly 1 / 0 whenever it would read as 100 % / 0 %.
+    static func normalized(_ v: Double) -> Float {
+        let c = min(1, max(0, v))
+        let p = (c * 100).rounded()
+        if p >= 100 { return 1 }
+        if p <= 0 { return 0 }
+        return Float(c)
     }
 }
 
@@ -316,7 +362,12 @@ final class AppRowVolumeEngine {
     typealias Metrics = AppRowVolume.Metrics
 
     private(set) var isDragging = false
-    private(set) var isScrolling = false
+    /// A wheel / trackpad scroll is adjusting the value (set by the view from AppRowVolumeScrollAnchor).
+    var isScrolling = false
+    /// The last `travel` landed on a detent (0 / 50 / 100).
+    private(set) var crossedDetent = false
+    /// The last `travel` crossed a 10 % mark (the grip's glint).
+    private(set) var crossedGlintStep = false
     var lingerTask: Task<Void, Never>?
 
     /// Unrounded position, so fine travel accumulates.
@@ -325,15 +376,17 @@ final class AppRowVolumeEngine {
     private var moved = false
     private var cursorHidden = false
     private var dragMonitor: Any?
-    private var scrollMonitor: Any?
-    private var scrollEndTask: Task<Void, Never>?
     private var lastTick = Date.distantPast
+    private var lastHaptic = Date.distantPast
+    /// The percent the shown value was at after the last travel (for detent / glint crossings).
+    private var lastPercent = 0
     private var lastWrite = Date.distantPast
     private var pendingWrite: Task<Void, Never>?
 
     func begin(from value: Double) {
         raw = value
         hold = 0
+        lastPercent = Int((value * 100).rounded())
     }
 
     // MARK: Drag (a dial: the cursor is hidden and pinned where it started)
@@ -371,40 +424,13 @@ final class AppRowVolumeEngine {
         return moved
     }
 
-    // MARK: Scroll (only while the pointer is over the number)
-
-    func watchScroll(_ onTravel: @escaping (Double) -> Void, ended: @escaping () -> Void) {
-        guard scrollMonitor == nil else { return }
-        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
-            guard let self else { return event }
-            let dy = Double(event.scrollingDeltaY)
-            guard dy != 0 else { return nil }
-            // Physical up = louder, whatever the natural-scrolling setting.
-            let up = event.isDirectionInvertedFromDevice ? -dy : dy
-            let points = event.hasPreciseScrollingDeltas ? up : up * 2   // a wheel line ≈ 1 %
-            self.isScrolling = true
-            onTravel(points)
-            self.scrollEndTask?.cancel()
-            self.scrollEndTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(Metrics.scrollEnd))
-                guard !Task.isCancelled else { return }
-                self.isScrolling = false
-                ended()
-            }
-            return nil   // the number owns the scroll; the list underneath doesn't move
-        }
-    }
-
-    func unwatchScroll() {
-        if let m = scrollMonitor { NSEvent.removeMonitor(m) }
-        scrollMonitor = nil
-    }
-
     // MARK: Travel → value
 
     /// Applies travel with rate by modifier, soft detents (0/50/100: `tick` + a 2 pt hold) and clamping.
     /// Returns the value to show, or nil when nothing changed.
     func travel(points: Double, flags: NSEvent.ModifierFlags) -> Double? {
+        crossedDetent = false
+        crossedGlintStep = false
         var p = points
         if hold > 0 {
             let used = min(abs(p), hold)
@@ -416,13 +442,33 @@ final class AppRowVolumeEngine {
         let rate = fine ? Metrics.finePerPoint : coarse ? Metrics.coarsePerPoint : Metrics.perPoint
         let old = raw
         raw = min(1, max(0, raw + p * rate))
-        if let d = Metrics.detents.first(where: { (old < $0 && raw >= $0) || (old > $0 && raw <= $0) }) {
+        let e = 1e-9   // landing exactly on a detent counts (0.56 − 0.06 is 0.5000000001)
+        if let d = Metrics.detents.first(where: { (old < $0 - e && raw >= $0 - e) || (old > $0 + e && raw <= $0 + e) }) {
             raw = d
             hold = Metrics.detentHold
+            crossedDetent = true
             tick()
+            if d == 0.5 { VolumeHaptics.centre(d) } else { VolumeHaptics.stop(d) }
         }
         let quantum = fine ? Metrics.fineStep : coarse ? Metrics.coarseStep : 0.01
-        return (raw / quantum).rounded() * quantum
+        let shown = (raw / quantum).rounded() * quantum
+        crossings(to: shown)
+        return shown
+    }
+
+    /// Distance-driven detents: a click each time the shown value enters a new 2 % step — slow turns
+    /// click slowly, fast turns quickly — at most one per 25 ms; clicks that come faster are dropped,
+    /// never queued (a real knob doesn't buzz). 0 / 50 / 100 already had their own pattern.
+    private func crossings(to shown: Double) {
+        let percent = Int((shown * 100).rounded())
+        defer { lastPercent = percent }
+        func bucket(_ p: Int, _ size: Int) -> Int { Int((Double(p) / Double(size)).rounded(.down)) }
+        crossedGlintStep = bucket(percent, Metrics.glintStep) != bucket(lastPercent, Metrics.glintStep)
+        guard bucket(percent, Metrics.hapticStep) != bucket(lastPercent, Metrics.hapticStep), !crossedDetent else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastHaptic) >= Metrics.hapticSpacing else { return }
+        lastHaptic = now
+        VolumeHaptics.step(shown)
     }
 
     func tick() {

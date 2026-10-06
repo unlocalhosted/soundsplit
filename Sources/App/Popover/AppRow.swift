@@ -152,7 +152,7 @@ struct AppRow: View {
                     onChooseDevice()
                     return .handled
                 }
-            AppRowVolume(appName: row.name, value: row.volume, isAdjustable: p.volumeAdjustable,
+            AppRowVolume(appName: row.name, value: row.volume, isAdjustable: p.volumeAdjustable, tint: accent.color,
                          onChange: onVolumeChange, isDragging: $dragging, focus: $focus)
                 .padding(.leading, ColumnTrack.volumeGap - AppRowMetrics.gap)
         }

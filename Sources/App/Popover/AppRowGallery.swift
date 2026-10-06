@@ -30,7 +30,8 @@ struct AppRowGalleryApp: App {
 /// `--gallery-live-only` (three live rows; add `--gallery-one-column` for exactly three, for CPU measurement),
 /// `--gallery-empty` (CPU baseline), `--gallery-page-1` / `--gallery-page-2` (half the rows), `--gallery-demo` (scripted events:
 /// jump, error, start, follow…, for screenshots of transitions), `--gallery-volume-states` (the volume number drawn hovered on
-/// Music, mid-drag on Podcasts and being typed into on TV), `--gallery-script=volume` (scrubs Music's volume).
+/// Music, mid-drag on Podcasts and being typed into on TV), `--gallery-script=volume` (scrubs Music's volume),
+/// `--gallery-log-volume` (prints every stored volume write), `--haptics-log` (prints every haptic request).
 enum AppRowGalleryLaunch {
     static let argument = "--component-gallery"
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(argument) }
@@ -157,7 +158,12 @@ final class AppRowGalleryModel {
     /// Read at poll time (the fake level is post-volume, like LevelFeed), not captured at render.
     func volume(of id: String) -> Float { entries.first { $0.id == id }?.row.volume ?? 1 }
 
-    func setVolume(_ id: String, _ v: Float) { update(id) { rebuild(&$0, volume: v) } }
+    func setVolume(_ id: String, _ v: Float) {
+        if AppRowGalleryLaunch.flag("--gallery-log-volume") {   // scripted scroll checks read the stored value
+            FileHandle.standardError.write(Data("volume \(id) = \(v)\n".utf8))
+        }
+        update(id) { rebuild(&$0, volume: v) }
+    }
 
     func perform(_ action: AppRowAction, on id: String) {
         switch action {

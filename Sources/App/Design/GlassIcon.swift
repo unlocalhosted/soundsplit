@@ -105,6 +105,8 @@ struct GlassIconView: View {
     /// Hero icons (onboarding, About) may run the Metal lens ripple on every live peak. Off by
     /// default: sustained live motion then stays on the Core Animation path, which costs ~0.3 % CPU per icon.
     var heroEffects: Bool
+    /// A pose supplied by the caller (a control that owns its own physics, e.g. the volume knob).
+    var pose: GlassPose?
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -112,14 +114,16 @@ struct GlassIconView: View {
     @Environment(\.displayScale) private var displayScale
 
     init(_ icon: Icon, size: CGFloat, tint: Color = .accentColor, secondaryTint: Color = Color(red: 0.06, green: 0.62, blue: 0.56),
-         isTinted: Bool = false, motion: GlassMotion? = nil, label: String? = nil, heroEffects: Bool = false) {
+         isTinted: Bool = false, motion: GlassMotion? = nil, label: String? = nil, heroEffects: Bool = false, pose: GlassPose? = nil) {
         self.icon = icon; self.size = size; self.tint = tint; self.secondaryTint = secondaryTint
-        self.isTinted = isTinted; self.motion = motion; self.label = label; self.heroEffects = heroEffects
+        self.isTinted = isTinted; self.motion = motion; self.label = label; self.heroEffects = heroEffects; self.pose = pose
     }
 
     var body: some View {
         Group {
-            if let motion {
+            if let pose {
+                composed(pose)
+            } else if let motion {
                 if motion.isActive, !motion.isEventRunning, !(heroEffects && size >= 48), visible {
                     // Level / loops on list-size icons: Core Animation layers drive themselves from the clock.
                     GlassLayerHost(motion: motion, icon: icon,
@@ -253,6 +257,7 @@ struct GlassPoseMapper {
         case "screen" where icon == .deviceDisplay: t = scaleAbout(1 + 0.03 * pose.react, 1 + 0.03 * pose.react, a)
         case "woofer": t = scaleAbout(1 + 0.06 * pose.react, 1 + 0.06 * pose.react, a)
         case "knob": t = rotateAbout(30 * pose.react, a)
+        case "grip" where icon == .volumeKnob, "pointer" where icon == .volumeKnob: t = rotateAbout(pose.turn, a)
         case "square-a": t = CGAffineTransform(translationX: 0.7 * pose.react, y: 0.7 * pose.react)
         case "square-b": t = CGAffineTransform(translationX: -0.7 * pose.react, y: -0.7 * pose.react)
         case "wave-1", "wave-2", "wave-3":
