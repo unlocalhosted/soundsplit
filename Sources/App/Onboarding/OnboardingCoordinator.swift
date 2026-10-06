@@ -19,12 +19,39 @@ final class OnboardingCoordinator {
     private(set) var isStartingRoute = false
     private(set) var errorMessage: String?
     private(set) var completion: OnboardingCompletion?
+    /// Apps that recently made sound, for the "Nothing playing" scene (fan + "Pick an app instead").
+    private(set) var recentApps: [AppChoice] = []
+    /// Whether the routed app is actually heard after the jump (the honest "Hear that?").
+    private(set) var jumpAudio: JumpAudio = .waiting
+    /// The jump unlocks a lock first (it followed the permission scenes), so it plays from 0 ms;
+    /// a jump straight from the pick (access already granted) starts at the signal leaving.
+    private(set) var jumpFollowsLock = false
+    /// The current step was restored at launch (a relaunch resume): scenes skip their entrances.
+    private(set) var isResumed = false
+    /// Apps routed during this onboarding run; "Another app" never auto-picks them again.
+    private(set) var routedApps: Set<String> = []
     /// Whether onboarding should replace the routes window at this launch.
     let presentsAtLaunch: Bool
 
     static let permissionTimeout: Duration = .seconds(10)
     static let permissionPollInterval: Duration = .seconds(2)
     static let catalogPollInterval: Duration = .seconds(1)
+    /// How long the jump waits to hear the routed app before saying "Press play to hear it."
+    static let jumpAudioGrace: Duration = .milliseconds(1500)
+    static let jumpAudioPollInterval: Duration = .milliseconds(250)
+
+    /// Whether the app that just jumped is heard on its new device.
+    enum JumpAudio: Equatable, Sendable {
+        /// Within the grace period, not heard yet.
+        case waiting
+        /// The app is producing sound.
+        case playing
+        /// Nothing heard within `jumpAudioGrace`: ask the user to press play.
+        case silent
+    }
+
+    /// Playing apps that this run hasn't routed yet, loudest first. Decision A confirms the first.
+    var candidateApps: [AppChoice] { playingApps.filter { !routedApps.contains($0.id) } }
 
     @ObservationIgnored private let probe: any AudioPermissionProbe
     @ObservationIgnored private let catalog: any OnboardingAudioCatalog
@@ -68,6 +95,8 @@ final class OnboardingCoordinator {
         step = initial
         context = saved.context
         presentsAtLaunch = initial != .complete
+        isResumed = initial != .preflight && initial != .complete
+        jumpFollowsLock = initial == .jump
         persistence.save(step: initial, context: saved.context)
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
@@ -94,8 +123,14 @@ final class OnboardingCoordinator {
         errorMessage = nil
         completion = nil
         hasBegun = false
+        isResumed = false
+        jumpFollowsLock = false
+        routedApps = []
         setStep(.preflight)
     }
+
+    /// The routed app's live level, for the "Lives here" row's meter. Nil when unmeasured.
+    func level(for bundleID: String) -> Float? { catalog.level(for: bundleID) }
 
     // MARK: Scene events
 
@@ -105,6 +140,14 @@ final class OnboardingCoordinator {
         context.appBundleID = bundleID
         context.destinationUID = nil
         transition(to: .chooseDestination)
+    }
+
+    /// chooseDestination: the source chip's ▾ swaps the app (decision A confirmed the loudest).
+    func swapApp(_ bundleID: String) {
+        guard step == .chooseDestination, !isStartingRoute, bundleID != context.appBundleID else { return }
+        context.appBundleID = bundleID
+        context.destinationUID = nil
+        persistence.save(step: step, context: context)
     }
 
     /// chooseDestination → jump (already granted) or askPermission.
@@ -197,6 +240,11 @@ final class OnboardingCoordinator {
     private func transition(to next: OnboardingStep) {
         guard next != step else { return }
         errorMessage = nil
+        isResumed = false
+        if next == .jump {
+            jumpFollowsLock = [.askPermission, .awaitingPermission, .permissionDenied].contains(step)
+            if let app = context.appBundleID { routedApps.insert(app) }
+        }
         setStep(next)
         runEffects(for: next)
     }
@@ -217,18 +265,24 @@ final class OnboardingCoordinator {
             effect = Task { [weak self] in await self?.runPreflight() }
         case .somethingPlaying, .chooseDestination:
             refreshCatalog()
+            // Decision A (owner, 2026-10-06): when something plays, confirm the loudest app at once
+            // and go straight to "Where should it play?"; the source chip's ▾ swaps it.
+            if step == .somethingPlaying, autoConfirmLoudest() { return }
             effect = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: Self.catalogPollInterval)
-                    guard !Task.isCancelled else { return }
-                    self?.refreshCatalog()
+                    guard !Task.isCancelled, let self else { return }
+                    self.refreshCatalog()
+                    if self.step == .somethingPlaying, self.autoConfirmLoudest() { return }
                 }
             }
+        case .jump:
+            effect = Task { [weak self] in await self?.listenAfterJump() }
         case .awaitingPermission:
             startRoute(withTimeout: true)
         case .permissionDenied:
             effect = Task { [weak self] in await self?.pollPermission() }
-        case .askPermission, .jump, .livesHere:
+        case .askPermission, .livesHere:
             break
         case .complete:
             cancelAll()
@@ -249,6 +303,31 @@ final class OnboardingCoordinator {
         playingApps = catalog.playingApps()
         outputs = catalog.outputs()
         currentOutputName = catalog.currentOutputName()
+        if step == .somethingPlaying || step == .preflight { recentApps = catalog.recentApps() }
+    }
+
+    /// Decision A: confirms the loudest playing app this run hasn't routed. Returns whether it did.
+    private func autoConfirmLoudest() -> Bool {
+        guard step == .somethingPlaying, let app = candidateApps.first else { return false }
+        confirmApp(app.id)
+        return true
+    }
+
+    /// After the jump: is the app heard? Honest copy depends on it ("Hear that?" vs "Press play").
+    private func listenAfterJump() async {
+        let started = ContinuousClock.now
+        jumpAudio = .waiting
+        while !Task.isCancelled, step == .jump {
+            playingApps = catalog.playingApps()
+            let heard = context.appBundleID.map { id in playingApps.contains { $0.id == id } } ?? false
+            if heard {
+                jumpAudio = .playing
+            } else if jumpAudio == .waiting, ContinuousClock.now - started >= Self.jumpAudioGrace {
+                jumpAudio = .silent
+            }
+            let waiting = jumpAudio == .waiting
+            try? await Task.sleep(for: waiting ? Self.jumpAudioPollInterval : Self.catalogPollInterval)
+        }
     }
 
     /// Recovery probe: the denied card turns green by itself once access is granted,
