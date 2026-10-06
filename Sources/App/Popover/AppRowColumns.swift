@@ -20,14 +20,22 @@ import SwiftUI
 struct AppRowColumns: Equatable, Sendable {
     /// Width of the device chip track (also the "Same as Mac" face, which draws no glass).
     var chip: CGFloat
+    /// Width of the app-name track: the longest name in the list, clamped to
+    /// `AppRowMetrics.nameColumn…nameColumnMax`, so common names never truncate and every bar
+    /// still starts at one x.
+    var name: CGFloat = AppRowMetrics.nameColumn
 
-    /// Columns for a list whose rows may show any of `deviceLabels` (short names), or "Same as Mac".
-    @MainActor static func measuring(deviceLabels: [String]) -> AppRowColumns {
+    /// Columns for a list whose rows may show any of `deviceLabels` (short names), or "Same as Mac",
+    /// and whose rows are named `appNames` (empty: the fixed minimum name track).
+    @MainActor static func measuring(deviceLabels: [String], appNames: [String] = []) -> AppRowColumns {
         let labels = Array(Set(deviceLabels + [AppRowChipFace.sameAsMacLabel])).sorted()
-        let key = labels.joined(separator: "\u{1F}")
+        let names = Array(Set(appNames)).sorted()
+        let key = labels.joined(separator: "\u{1F}") + "\u{1E}" + names.joined(separator: "\u{1F}")
         if let cached = cache[key] { return cached }
         let widest = labels.map(textWidth).max() ?? 0
-        let columns = AppRowColumns(chip: min(ColumnTrack.chipMax, max(ColumnTrack.chipMin, chipChrome + widest)))
+        let widestName = names.map(nameWidth).max() ?? 0
+        let columns = AppRowColumns(chip: min(ColumnTrack.chipMax, max(ColumnTrack.chipMin, chipChrome + widest)),
+                                    name: min(AppRowMetrics.nameColumnMax, max(AppRowMetrics.nameColumn, widestName)))
         cache[key] = columns
         return columns
     }
@@ -50,6 +58,15 @@ struct AppRowColumns: Equatable, Sendable {
         NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .medium)
     }()
 
+    /// The name's font: `.body.weight(.medium)`.
+    @MainActor private static let nameFont: NSFont = {
+        NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .body).pointSize, weight: .medium)
+    }()
+
+    @MainActor private static func nameWidth(_ text: String) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: nameFont]).width) + 1
+    }
+
     @MainActor private static func textWidth(_ text: String) -> CGFloat {
         // +1: SwiftUI's text layout rounds differently from AppKit's; never truncate a label that fits.
         ceil((text as NSString).size(withAttributes: [.font: labelFont]).width) + 1
@@ -71,7 +88,7 @@ extension EnvironmentValues {
 extension View {
     /// Shares one set of column tracks among every `AppRow` (and its "Plays on" list) inside: pass
     /// the short names of all devices the rows may show. Measured once per device set.
-    @MainActor func appRowColumns(deviceLabels: [String]) -> some View {
-        environment(\.appRowColumns, AppRowColumns.measuring(deviceLabels: deviceLabels))
+    @MainActor func appRowColumns(deviceLabels: [String], appNames: [String] = []) -> some View {
+        environment(\.appRowColumns, AppRowColumns.measuring(deviceLabels: deviceLabels, appNames: appNames))
     }
 }

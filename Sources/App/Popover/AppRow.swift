@@ -129,7 +129,7 @@ struct AppRow: View {
                     .foregroundStyle(p.quiet ? .secondary : .primary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(width: AppRowMetrics.nameColumn, alignment: .leading)
+                    .frame(width: columns.name, alignment: .leading)
                     .help(row.name)
             }
             // One sentence for VoiceOver: "Music, playing, plays on Desk Speakers, volume 80 percent".
