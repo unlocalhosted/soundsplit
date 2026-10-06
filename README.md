@@ -34,7 +34,7 @@ The build script uses an existing Apple Development signing identity when availa
 
 Multiple routes compose independent engines. Future multi-output groups, presets, and device preferences can extend route intent/coordinator without putting audio callbacks in UI code. Audio helper processes are discovered by executable ownership within the selected app bundle; live process lists refresh without adding helper entries to the UI. One destination per app is enforced to prevent overlapping taps. Routing affects the whole app, including its output streams; individual browser tabs aren't separate apps.
 
-Preferences and local diagnostic counters live in `~/Library/Application Support/SplitSound/`. No audio is recorded to disk or sent over the network. `status.json` reports route setup, captured and rendered frame counts, and input/output signal peaks; it cannot prove physical audibility or measure end-to-end latency. Speaker loudness also depends on its hardware volume.
+Preferences and local diagnostic counters live in `~/Library/Application Support/SplitSound/`. No audio is recorded to disk or sent over the network. `status.json` reports route setup, captured and rendered frame counts, and input/output signal peaks; it cannot prove physical audibility or measure end-to-end latency. It is rewritten when a route or row changes state, so the app stays idle at rest; to refresh its counters every 2 s as well, launch with `--diagnostics` or run `defaults write dev.local.SplitSound diagnostics.statusFile -bool YES`. Speaker loudness also depends on its hardware volume.
 
 ## Verification status
 

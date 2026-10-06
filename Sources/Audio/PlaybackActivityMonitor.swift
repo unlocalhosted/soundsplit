@@ -59,6 +59,10 @@ final class PlaybackActivityMonitor {
     @ObservationIgnored private var identities: [AudioObjectID: ProcessIdentity] = [:]
     @ObservationIgnored private var processStarts: [AudioObjectID: Date] = [:]
     @ObservationIgnored private var appStarts: [String: Date] = [:]
+    @ObservationIgnored private var publishPending = false
+    @ObservationIgnored private var lastSaved: Date = .distantPast
+    /// The persisted recency list is rewritten at most this often while the same apps keep playing.
+    static let saveInterval: TimeInterval = 30
 
     private static var processListAddress = AudioObjectPropertyAddress(
         mSelector: kAudioHardwarePropertyProcessObjectList,
@@ -107,6 +111,7 @@ final class PlaybackActivityMonitor {
         identities.removeAll()
         processStarts.removeAll()
         appStarts.removeAll()
+        publishPending = false
         playingProcesses = []
         playingApps = []
     }
@@ -122,12 +127,27 @@ final class PlaybackActivityMonitor {
         }
         for id in current where outputListeners[id] == nil { addOutputListener(id) }
         for id in current { updateRunning(id) }
-        publish()
+        schedulePublish()
     }
 
     private func runningOutputChanged(_ id: AudioObjectID) {
         updateRunning(id)
-        publish()
+        schedulePublish()
+    }
+
+    /// One app starting IO makes the HAL notify `IsRunning` and `Devices` for it, and often the
+    /// process list and sibling helpers too: a dozen listener calls in one burst. They are folded into
+    /// one derivation on the next run-loop turn, so `playingApps` changes once per real event.
+    private func schedulePublish() {
+        guard !publishPending else { return }
+        publishPending = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.publishPending else { return }
+                self.publishPending = false
+                self.publish()
+            }
+        }
     }
 
     private func addOutputListener(_ id: AudioObjectID) {
@@ -215,9 +235,12 @@ final class PlaybackActivityMonitor {
     private func pruneRecent(now: Date) {
         lastPlayed = lastPlayed.filter { now.timeIntervalSince($0.value) < Self.recentWindow }
         let ordered = lastPlayed.sorted { ($0.value, $0.key) > ($1.value, $1.key) }.map(\.key)
-        if ordered != recentlyPlayed {
-            recentlyPlayed = ordered
-        }
+        let reordered = ordered != recentlyPlayed
+        if reordered { recentlyPlayed = ordered }
+        // Timestamps of apps still playing move on every event; the 24 h window doesn't need them
+        // fresher than `saveInterval`, and a UserDefaults write is an IPC to cfprefsd.
+        guard reordered || now.timeIntervalSince(lastSaved) >= Self.saveInterval else { return }
+        lastSaved = now
         defaults.set(lastPlayed, forKey: defaultsKey)
     }
 

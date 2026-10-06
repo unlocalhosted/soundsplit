@@ -266,7 +266,10 @@ final class AppAudioList {
         if holdsOrder { order = ids }
 
         let next = ids.compactMap { built[$0] }
-        if next != rows { rows = next }
+        if next != rows {
+            rows = next
+            store.rowsDidChange()
+        }
         scheduleExpiry(now: now, playing: Set(playingIndex.keys), kept: Set(routeByApp.keys).union(pinned))
     }
 

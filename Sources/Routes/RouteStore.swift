@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 import Observation
 import ServiceManagement
 
@@ -46,6 +47,19 @@ final class RouteStore {
             .appendingPathComponent("SplitSound", isDirectory: true)
     }
 
+    /// Diagnostics (status.json) are written on every tick only when asked for
+    /// (`--diagnostics`, or `defaults write dev.local.SplitSound diagnostics.statusFile -bool YES`);
+    /// otherwise only when a route's or row's state changes, never for counters alone.
+    @ObservationIgnored private let diagnosticsAlways = ProcessInfo.processInfo.arguments.contains("--diagnostics")
+        || UserDefaults.standard.bool(forKey: "diagnostics.statusFile")
+    @ObservationIgnored private var lastDiagnosticsKey = ""
+    @ObservationIgnored private var pendingDiagnostics: Task<Void, Never>?
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    static let saveDelay: Duration = .milliseconds(300)
+    static let diagnosticsDelay: Duration = .milliseconds(500)
+    @ObservationIgnored private var catalogRefreshPending = false
+    @ObservationIgnored private var hardwareListener: AudioObjectPropertyListenerBlock?
+
     init() {
         refreshCatalog()
         launchAtLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
@@ -54,24 +68,72 @@ final class RouteStore {
             routes = saved
         }
         reconcile()
+        installSystemListeners()
+        appAudio.start()
+        writeDiagnosticsIfNeeded()
+    }
+
+    // MARK: Scheduling
+
+    /// The catalog (devices, apps, the Mac's output) is event-driven: Core Audio notifies device and
+    /// default-output changes, NSWorkspace notifies app launches and quits, and the panel refreshes
+    /// once as it opens. Polling it every 2 s cost a LaunchServices round trip per running app and
+    /// ~25 HAL reads each tick, which was the whole of the app's CPU at rest.
+    private func installSystemListeners() {
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.suspend() }
+        }
+        center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.resume() }
+        }
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.scheduleCatalogRefresh() }
+            }
+        }
+        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.scheduleCatalogRefresh() }
+        }
+        for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice] {
+            var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+                                                     mElement: kAudioObjectPropertyElementMain)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+        }
+        hardwareListener = listener
+    }
+
+    /// Coalesces a burst of system notifications (a device arriving fires several) into one refresh
+    /// on the next run-loop turn, then reconciles so routes follow at once instead of within 2 s.
+    private func scheduleCatalogRefresh() {
+        guard !catalogRefreshPending else { return }
+        catalogRefreshPending = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.catalogRefreshPending = false
+            self.refreshCatalog()
+            self.reconcile()
+        }
+    }
+
+    /// The 2 s tick samples engine metrics (heard → live), ages `heardIDs` and times the permission
+    /// wait. It exists only while an engine is running or starting; with no route on, nothing is
+    /// scheduled and the process sleeps between system events.
+    private func ensureMonitor() {
+        guard monitor == nil, !suspended, !(engines.isEmpty && startups.isEmpty) else { return }
         monitor = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled, let self else { return }
-                self.refreshCatalog()
                 self.reconcile()
-                self.writeDiagnostics()
+                self.sampleMetrics()
+                if self.engines.isEmpty && self.startups.isEmpty {
+                    self.monitor = nil
+                    self.writeDiagnosticsIfNeeded()
+                    return
+                }
             }
         }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification,
-            object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.suspend() }
-            }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification,
-            object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.resume() }
-            }
-        appAudio.start()
     }
 
     var activeCount: Int { activeIDs.count }
@@ -101,11 +163,16 @@ final class RouteStore {
         }
     }
 
+    /// Re-reads devices, running apps and the Mac's output. Publishes only what changed: an
+    /// observable assignment of an equal value still invalidates every view and derivation reading it.
     func refreshCatalog() {
-        devices = AudioHardwareCatalog.outputs()
-        apps = AppChoice.running()
+        let outputs = AudioHardwareCatalog.outputs()
+        if outputs != devices { devices = outputs }
+        let running = AppChoice.running()
+        if running != apps { apps = running }
         defaultOutputID = AudioHardwareCatalog.defaultOutput()
-        defaultOutputName = devices.first(where: { $0.id == defaultOutputID })?.name ?? "System default"
+        let name = devices.first(where: { $0.id == defaultOutputID })?.name ?? "System default"
+        if name != defaultOutputName { defaultOutputName = name }
     }
 
     /// Changes the Mac's own output (the footer's "Everything else" list). Same-as-Mac rows follow.
@@ -238,11 +305,15 @@ final class RouteStore {
 
     func shutdown() {
         monitor?.cancel()
+        monitor = nil
+        if pendingSave != nil { saveNow() }
         for id in Array(engines.keys) { stopEngine(id) }
     }
 
     private func suspend() {
         suspended = true
+        monitor?.cancel()
+        monitor = nil
         for id in Array(engines.keys) { stopEngine(id) }
         activeIDs.removeAll()
     }
@@ -287,6 +358,10 @@ final class RouteStore {
 
     private func reconcile() {
         guard !suspended else { return }
+        defer {
+            ensureMonitor()
+            writeDiagnosticsIfNeeded()
+        }
         for route in routes {
             guard route.enabled else { continue }
             // A missing chosen output plays on the Mac's current output, keeping the app's
@@ -333,6 +408,14 @@ final class RouteStore {
                !permissionWaitIDs.contains(route.id) {
                 permissionWaitIDs.insert(route.id)
             }
+        }
+    }
+
+    /// Reads each running engine's counters (the 2 s tick): heard → live, and the 10 s hold after the
+    /// last audible peak. Separate from `reconcile()` so an intent (a volume write at 30 Hz while
+    /// scrubbing) only touches engine lifecycle and never hops to the actor or the HAL.
+    private func sampleMetrics() {
+        for route in routes {
             guard activeIDs.contains(route.id), let engine = engines[route.id] else { continue }
             if heardIDs.contains(route.id),
                Date().timeIntervalSince(lastHeard[route.id] ?? .distantPast) > Self.heardHold {
@@ -347,17 +430,55 @@ final class RouteStore {
                 self.inputPeaks[route.id] = metrics.peak
                 if metrics.peak > Self.heardThreshold {
                     self.lastHeard[route.id] = Date()
-                    if !self.heardIDs.contains(route.id) { self.heardIDs.insert(route.id) }
+                    if !self.heardIDs.contains(route.id) {
+                        self.heardIDs.insert(route.id)
+                        self.writeDiagnosticsIfNeeded()
+                    }
                 }
             }
         }
     }
 
+    /// Persists routes.json shortly after the last change: a volume scrub writes the model at up to
+    /// 30 Hz, and one atomic file write per gesture is enough. `shutdown()` flushes a pending save.
     private func save() {
+        guard pendingSave == nil else { return }
+        pendingSave = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.saveDelay)
+            guard let self, !Task.isCancelled else { return }
+            self.pendingSave = nil
+            self.saveNow()
+        }
+    }
+
+    private func saveNow() {
+        pendingSave?.cancel()
+        pendingSave = nil
         do {
             try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
             try JSONEncoder().encode(routes).write(to: storage.appendingPathComponent("routes.json"), options: .atomic)
         } catch { notice = "Could not save routes: \(error.localizedDescription)" }
+    }
+
+    /// `AppAudioList` reports a change in its rows (an app started or stopped playing, a pin).
+    func rowsDidChange() { writeDiagnosticsIfNeeded() }
+
+    /// Writes status.json when a route or row changed state (or always, with the diagnostics flag).
+    /// Counters alone (frames, peaks, seconds-ago) never cause a write: at rest the disk stays quiet.
+    private func writeDiagnosticsIfNeeded() {
+        let key = routes.map { "\($0.id)|\($0.enabled)|\($0.outputUID)|\($0.volume)|\(state(for: $0).code)" }.joined(separator: ";")
+            + "#" + appAudio.rows.map { "\($0.bundleID)|\($0.membership.code)|\($0.isPlaying)|\($0.playsOn.outputUID)|\($0.volume)|\($0.isPinned)|\($0.routeState?.code ?? "-")" }.joined(separator: ";")
+            + "#" + defaultOutputName
+        guard diagnosticsAlways || key != lastDiagnosticsKey else { return }
+        lastDiagnosticsKey = key
+        // Coalesced: a scrub changes the volume 30 times a second; the file follows once it settles.
+        guard pendingDiagnostics == nil else { return }
+        pendingDiagnostics = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.diagnosticsDelay)
+            guard let self, !Task.isCancelled else { return }
+            self.pendingDiagnostics = nil
+            self.writeDiagnostics()
+        }
     }
 
     private func writeDiagnostics() {
