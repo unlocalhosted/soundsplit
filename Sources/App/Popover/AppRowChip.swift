@@ -79,7 +79,8 @@ enum AppRowPalette {
 enum AppRowMetrics {
     static let appIcon: CGFloat = 30
     static let deviceIcon: CGFloat = 18
-    static let nameColumn: CGFloat = 64          // fixed, so every bar starts at the same x
+    static let nameColumn: CGFloat = 64          // minimum name track; the list widens it (AppRowColumns.name)
+    static let nameColumnMax: CGFloat = 96       // past this the level bar would drop under ~30 pt in the 400 pt panel
     static let gap: CGFloat = 10
     static let rowPaddingY: CGFloat = 7
     static let chipHeight: CGFloat = 30

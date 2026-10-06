@@ -21,6 +21,16 @@ enum AudioHardwareCatalog {
         number(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice)
     }
 
+    /// Makes `id` the Mac's output (what "Everything else" plays on). Returns false if Core Audio refused.
+    @discardableResult
+    static func setDefaultOutput(_ id: AudioObjectID) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var value = id
+        return AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil,
+                                          UInt32(MemoryLayout<AudioObjectID>.size), &value) == noErr
+    }
+
     static func number(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> UInt32 {
         var address = AudioObjectPropertyAddress(mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)

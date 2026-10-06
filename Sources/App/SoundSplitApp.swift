@@ -6,7 +6,9 @@ import SwiftUI
 @main
 enum SoundSplitMain {
     @MainActor static func main() {
-        if IconGallery.isRequested {
+        if let directory = MenuBarMarkExport.directory {
+            MenuBarMarkExport.run(to: directory)   // docs only: PNGs of the menu-bar mark states, then exit
+        } else if IconGallery.isRequested {
             IconGalleryApp.main()
         } else if AppRowGalleryLaunch.isRequested {
             AppRowGalleryApp.main()   // `--component-gallery`: fixtures only, no RouteStore (Sources/App/Popover)
@@ -22,25 +24,31 @@ struct SoundSplitApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store: RouteStore
     @State private var onboarding: OnboardingCoordinator
-    @Environment(\.openWindow) private var openWindow
 
     init() {
         let store = RouteStore()
         let adapter = RouteStoreOnboardingAdapter(store: store, activity: store.appAudio.activity)
         _store = State(initialValue: store)
-        _onboarding = State(initialValue: OnboardingCoordinator(
+        // Right-click on the menu-bar item works from launch; the panel re-configures with a
+        // replay that also opens the onboarding window once it has appeared.
+        let coordinator = OnboardingCoordinator(
             probe: SystemPermissionProbe(), catalog: adapter, routes: adapter,
-            system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty))
+            system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty)
+        _onboarding = State(initialValue: coordinator)
+        PanelMenu.shared.configure(store: store, replayOnboarding: { coordinator.replay() })
     }
 
     var body: some Scene {
         Window("SoundSplit", id: "routes") {
-            RoutesView(store: store)
+            SoundSplitPanel(store: store, onboarding: onboarding)
+                .resolvesMotionPreference()
+                .background(PanelWindowConfigurator(replacesBackground: false))
+                .containerBackground(for: .window) { PanelFrost() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     store.shutdown()
                 }
         }
-        .defaultSize(width: 560, height: 680)
+        .windowResizability(.contentSize)
         .defaultLaunchBehavior(onboarding.presentsAtLaunch ? .suppressed : .automatic)
         Window("Welcome to SoundSplit", id: OnboardingWindow.id) {
             OnboardingRootView(coordinator: onboarding)
@@ -55,20 +63,22 @@ struct SoundSplitApp: App {
         .defaultWindowPlacement { _, _ in WindowPlacement(.center) }
         .defaultLaunchBehavior(onboarding.presentsAtLaunch ? .presented : .suppressed)
         .restorationBehavior(.disabled)
-        MenuBarExtra("SoundSplit", systemImage: store.activeCount > 0 ? "speaker.wave.2.fill" : "speaker.wave.2") {
-            Text(store.activeCount == 0 ? "No active routes" : "\(store.activeCount) active route\(store.activeCount == 1 ? "" : "s")")
-            Text("Other audio: \(store.defaultOutputName)")
-            Divider()
-            Button("Audio routes…") {
-                openWindow(id: "routes")
-                NSApplication.shared.activate(ignoringOtherApps: true)
-            }
-            Button("Pause all routes") { store.pauseAll() }.disabled(store.allPaused)
-            Divider()
-            Button("Quit SoundSplit") {
-                store.shutdown()
-                NSApplication.shared.terminate(nil)
-            }.keyboardShortcut("q")
+        MenuBarExtra {
+            SoundSplitPanel(store: store, onboarding: onboarding)
+                .resolvesMotionPreference()
+                .background {
+                    PanelFrost()
+                        .overlay(Radius.shape(Radius.float).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
+                        .clipShape(Radius.shape(Radius.float))
+                        .ignoresSafeArea()
+                }
+                .background(PanelWindowConfigurator(replacesBackground: true))
+        } label: {
+            let mark = store.menuBarMark
+            Image(nsImage: mark.image())
+                .renderingMode(.template)
+                .accessibilityLabel(mark.label)
         }
+        .menuBarExtraStyle(.window)
     }
 }
