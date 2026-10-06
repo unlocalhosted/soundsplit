@@ -108,6 +108,13 @@ final class RouteStore {
         defaultOutputName = devices.first(where: { $0.id == defaultOutputID })?.name ?? "System default"
     }
 
+    /// Changes the Mac's own output (the footer's "Everything else" list). Same-as-Mac rows follow.
+    func setMacOutput(uid: String) {
+        guard let device = devices.first(where: { $0.uid == uid }), AudioHardwareCatalog.setDefaultOutput(device.id) else { return }
+        refreshCatalog()
+        reconcile()
+    }
+
     func add(app: AppChoice, outputUID: String) {
         guard !routes.contains(where: { $0.appBundleID == app.id }) else {
             notice = "\(app.name) already has a route. Change its output below."

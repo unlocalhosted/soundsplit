@@ -6,7 +6,9 @@ import SwiftUI
 @main
 enum SoundSplitMain {
     @MainActor static func main() {
-        if IconGallery.isRequested {
+        if let directory = MenuBarMarkExport.directory {
+            MenuBarMarkExport.run(to: directory)   // docs only: PNGs of the menu-bar mark states, then exit
+        } else if IconGallery.isRequested {
             IconGalleryApp.main()
         } else if AppRowGalleryLaunch.isRequested {
             AppRowGalleryApp.main()   // `--component-gallery`: fixtures only, no RouteStore (Sources/App/Popover)
@@ -27,16 +29,21 @@ struct SoundSplitApp: App {
         let store = RouteStore()
         let adapter = RouteStoreOnboardingAdapter(store: store, activity: store.appAudio.activity)
         _store = State(initialValue: store)
-        _onboarding = State(initialValue: OnboardingCoordinator(
+        // Right-click on the menu-bar item works from launch; the panel re-configures with a
+        // replay that also opens the onboarding window once it has appeared.
+        let coordinator = OnboardingCoordinator(
             probe: SystemPermissionProbe(), catalog: adapter, routes: adapter,
-            system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty))
+            system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty)
+        _onboarding = State(initialValue: coordinator)
+        PanelMenu.shared.configure(store: store, replayOnboarding: { coordinator.replay() })
     }
 
     var body: some Scene {
         Window("SoundSplit", id: "routes") {
             SoundSplitPanel(store: store, onboarding: onboarding)
                 .resolvesMotionPreference()
-                .containerBackground(.regularMaterial, for: .window)
+                .background(PanelWindowConfigurator(replacesBackground: false))
+                .containerBackground(for: .window) { PanelFrost() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     store.shutdown()
                 }
@@ -59,11 +66,18 @@ struct SoundSplitApp: App {
         MenuBarExtra {
             SoundSplitPanel(store: store, onboarding: onboarding)
                 .resolvesMotionPreference()
+                .background {
+                    PanelFrost()
+                        .overlay(Radius.shape(Radius.float).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
+                        .clipShape(Radius.shape(Radius.float))
+                        .ignoresSafeArea()
+                }
+                .background(PanelWindowConfigurator(replacesBackground: true))
         } label: {
-            let icon = store.menuBarIcon
-            Image(nsImage: icon.templateImage(pointSize: 18))
+            let mark = store.menuBarMark
+            Image(nsImage: mark.image())
                 .renderingMode(.template)
-                .accessibilityLabel(icon.title)
+                .accessibilityLabel(mark.label)
         }
         .menuBarExtraStyle(.window)
     }

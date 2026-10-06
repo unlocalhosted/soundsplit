@@ -128,7 +128,7 @@ struct AppRow: View {
                     .font(.body.weight(.medium))
                     .foregroundStyle(p.quiet ? .secondary : .primary)
                     .lineLimit(1)
-                    .truncationMode(.tail)
+                    .truncationMode(.middle)
                     .frame(width: columns.name, alignment: .leading)
                     .help(row.name)
             }
