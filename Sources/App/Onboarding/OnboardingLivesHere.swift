@@ -24,7 +24,7 @@ enum LivesHereTiming {
 }
 
 enum LivesHereLayout {
-    static let popover = CGSize(width: 340, height: 176)
+    static let popover = CGSize(width: 340, height: 148)
     /// How far right of the popover's trailing edge the item's centre sits (hung under it).
     static let itemInset: CGFloat = 40
     static let gapBelowMenuBar: CGFloat = 6
@@ -172,7 +172,7 @@ final class MenuBarItemHighlight {
 
     /// Our process's status item, in screen coordinates (MenuBarExtra, or the preview's item).
     static func statusItemFrame() -> CGRect? {
-        NSApp.windows.first { String(describing: type(of: $0)).contains("NSStatusBarWindow") && $0.isVisible }?.frame
+        NSApp.windows.first { String(describing: type(of: $0)).contains("StatusBarWindow") && $0.frame.width > 0 }?.frame
     }
 
     func show(over frame: CGRect) {

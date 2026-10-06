@@ -29,7 +29,7 @@ struct StageLockView: View {
 
     var body: some View {
         let size = StageLayout.lockSize
-        GlassIconView(.lock, size: size, tint: accent, motion: motion, label: label, heroEffects: true)
+        GlassIconView(.lock, size: size, tint: accent, motion: motion, label: label)   // no hero ripple: the asking loop stays on the cheap layer path
             .mask(LockPathMask().fill(style: FillStyle(eoFill: true)))
             .frame(width: size, height: size)
             .position(x: center.x, y: center.y - size * StageLayout.lockPathY + size / 2)

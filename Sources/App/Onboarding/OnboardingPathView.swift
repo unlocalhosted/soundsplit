@@ -78,11 +78,8 @@ struct StagePathView: View {
     private func dots(flowing: Bool, width: CGFloat) -> some View {
         Group {
             if flowing {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                    let t = context.date.timeIntervalSinceReferenceDate
-                    let phase = -CGFloat((t / Metrics.flowCycle).truncatingRemainder(dividingBy: 1)) * Metrics.dotSpacing
-                    dotShape(width: width, phase: phase, color: Metrics.previewInk)
-                }
+                FlowingDash(path: path, color: Metrics.previewInk, lineWidth: width,
+                            dash: [0, Metrics.dotSpacing], cycle: Metrics.flowCycle)
             } else {
                 dotShape(width: width, phase: 0, color: style == .flowing ? Metrics.previewInk : StagePalette.dot)
             }
@@ -111,13 +108,8 @@ struct StagePathView: View {
                     .mask(segments(gap: g) { $0.stroke(.white, style: round(Metrics.edgeWidth)) })
             }
             if live && !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                    let t = context.date.timeIntervalSinceReferenceDate
-                    let period = Metrics.liveDash.reduce(0, +)
-                    let phase = -CGFloat((t / Metrics.liveCycle).truncatingRemainder(dividingBy: 1)) * period
-                    path.path.stroke(Color.white.opacity(0.75),
-                                     style: StrokeStyle(lineWidth: Metrics.liveWidth, lineCap: .round, dash: Metrics.liveDash, dashPhase: phase))
-                }
+                FlowingDash(path: path, color: .white.opacity(0.75), lineWidth: Metrics.liveWidth,
+                            dash: Metrics.liveDash, cycle: Metrics.liveCycle)
             }
             segments(gap: g) { $0.stroke(StagePalette.tubeSpec, style: round(Metrics.specWidth)) }
                 .offset(y: Metrics.specOffset)

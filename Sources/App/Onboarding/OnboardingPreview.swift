@@ -50,6 +50,7 @@ struct OnboardingPreviewApp: App {
         .windowResizability(.contentSize)
         .windowBackgroundDragBehavior(.enabled)
         .defaultWindowPlacement { _, _ in WindowPlacement(.center) }
+        .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
         Window("Onboarding Preview", id: "onboarding-preview-controls") {
             OnboardingPreviewControls(host: host)
@@ -58,6 +59,7 @@ struct OnboardingPreviewApp: App {
         .defaultWindowPlacement { _, context in
             WindowPlacement(x: 40, y: 80)
         }
+        .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
     }
 }
@@ -291,12 +293,14 @@ final class OnboardingPreviewHost {
     @ObservationIgnored private var statusItem: NSStatusItem?
 
     enum Scene: String, CaseIterable, Identifiable {
-        case arrive, nothing, onlymac, ask, wait, denied, allowed, jump, direct, silent, lives
+        case arrive, nothing, starts, connect, onlymac, ask, wait, denied, allowed, jump, direct, silent, lives
         var id: String { rawValue }
         var title: String {
             switch self {
             case .arrive: "Arrive + pick"
             case .nothing: "Nothing playing"
+            case .starts: "Nothing → music starts (2 s)"
+            case .connect: "Pick → AirPods connect (1.5 s)"
             case .onlymac: "Only the Mac"
             case .ask: "Frame (one permission)"
             case .wait: "Wait (macOS asking)"
@@ -315,6 +319,7 @@ final class OnboardingPreviewHost {
         world.reset()
         coordinator = Self.makeCoordinator(world: world, system: system, persistence: persistence)
         system.host = self
+        Task { @MainActor in self.installStatusItem() }
         if let scene = OnboardingPreviewLaunch.value("--onboarding-scene").flatMap(Scene.init(rawValue:)) {
             Task { @MainActor in self.go(to: scene) }
         } else if OnboardingPreviewLaunch.flag("--onboarding-autoplay") {
@@ -358,7 +363,8 @@ final class OnboardingPreviewHost {
     func go(to scene: Scene) {
         script?.cancel()
         switch scene {
-        case .nothing: world.playingScenario = .nothing
+        case .nothing, .starts: world.playingScenario = .nothing
+        case .connect: world.devicesScenario = .macOnly
         case .onlymac: world.devicesScenario = .macOnly
         case .wait: world.permissionScenario = .manual
         case .denied, .allowed: world.permissionScenario = .deny; world.answerDelay = 0.2
@@ -367,10 +373,22 @@ final class OnboardingPreviewHost {
         case .arrive, .ask: break
         }
         if scene == .silent { world.silentAfterJump = true }
-        if scene != .nothing, world.playingScenario == .nothing { world.playingScenario = .musicAndSpotify }
+        if scene != .nothing, scene != .starts, world.playingScenario == .nothing { world.playingScenario = .musicAndSpotify }
         restart()
         let c = coordinator
         script = Task { @MainActor in
+            if scene == .starts {
+                try? await Task.sleep(for: .seconds(2))
+                OnboardingStopwatch.shared.log("Music starts playing")
+                self.world.startPlaying("com.apple.Music")
+                return
+            }
+            if scene == .connect {
+                try? await Task.sleep(for: .seconds(1.5))
+                OnboardingStopwatch.shared.log("AirPods connect")
+                self.world.connect(OnboardingPreviewWorld.airPods)
+                return
+            }
             guard [.ask, .wait, .denied, .allowed, .jump, .direct, .silent, .lives].contains(scene) else { return }
             guard await self.until({ c.step == .chooseDestination }) else { return }
             try? await Task.sleep(for: .milliseconds(700))

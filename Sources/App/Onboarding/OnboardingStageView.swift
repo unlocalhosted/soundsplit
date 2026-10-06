@@ -103,6 +103,7 @@ struct OnboardingStage: View {
     @State private var landedToken = 0
     @State private var knownDevices: Set<String>?
     @State private var appeared: [String: Int] = [:]
+    @State private var devicesOnStage = false
 
     private var step: OnboardingStep { coordinator.step }
 
@@ -116,6 +117,8 @@ struct OnboardingStage: View {
         .task(id: entranceKey(model)) { await playEntrance(model) }
         .task(id: step) { await stepEffects(model) }
         .onChange(of: model.devices.map(\.id)) { _, ids in devicesChanged(ids) }
+        .onChange(of: nothingStage >= 3 || arriveStage >= 4) { _, shown in if shown { devicesOnStage = true } }
+        .animation(Motion.fade.animation, value: model.nothingPlaying)
         .onAppear { if knownDevices == nil, !model.devices.isEmpty { knownDevices = Set(model.devices.map(\.id)) } }
     }
 
@@ -130,9 +133,10 @@ struct OnboardingStage: View {
         let restDim = waiting ? FrameTiming.waitDim : 1
         let staged = [.askPermission, .awaitingPermission, .permissionDenied, .jump].contains(step)
             || (step == .chooseDestination && coordinator.isStartingRoute)
-        let showDevices = m.nothingPlaying
+        // Once on stage, destinations stay: "Nothing playing" → pick changes only the source.
+        let showDevices = devicesOnStage || (m.nothingPlaying
             ? nothingStage >= 3
-            : step != .preflight && arriveStage >= 4
+            : step != .preflight && arriveStage >= 4)
         let accent = m.app?.accent ?? .accentColor
 
         ZStack(alignment: .topLeading) {
@@ -167,6 +171,7 @@ struct OnboardingStage: View {
             if m.nothingPlaying {
                 StageAppFan(apps: coordinator.recentApps.map(StageApp.init), shown: nothingStage >= 1)
                     .position(StageLayout.source)
+                    .transition(.opacity.animation(Motion.fade.animation))
             } else if let app = m.app {
                 StageSourceView(app: app, isPlaying: m.appIsPlaying,
                                 risen: arriveStage >= 1, ringShown: arriveStage >= 3,
@@ -180,6 +185,7 @@ struct OnboardingStage: View {
             ForEach(Array(m.devices.enumerated()), id: \.element.id) { i, d in
                 deviceCard(d, index: i, model: m, shown: showDevices, pose: pose, restDim: restDim)
                     .position(x: d.cardFrame.midX, y: d.cardFrame.midY)
+                    .motion(.settle, value: d.y)   // rows re-flow when a device connects
             }
             if m.devices.count == 1, !m.nothingPlaying {
                 slotCard

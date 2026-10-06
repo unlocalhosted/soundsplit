@@ -115,8 +115,7 @@ struct StageDeviceCard: View {
                     Text(caption.isEmpty ? " " : caption)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .contentTransition(.opacity)
-                        .motion(.fade, value: caption)
+                        .transaction { $0.animation = nil }   // swap words at once: a cross-dissolve of two captions reads as noise
                 }
                 Spacer(minLength: 0)
             }

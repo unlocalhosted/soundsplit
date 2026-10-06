@@ -96,15 +96,14 @@ struct StageSourceView: View {
         if reduceMotion {
             circle.opacity(Ring.opacity.still)
         } else {
-            // The pre-permission "playing" ring: slow, symmetric, the same every breath, so it
-            // can't be mistaken for a level. Pauses with the window (TimelineView).
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                let k = 0.5 - 0.5 * cos(2 * .pi * (t / Ring.breath).truncatingRemainder(dividingBy: 1))
-                circle
-                    .scaleEffect(1 + (Ring.scale - 1) * k)
-                    .opacity(Ring.opacity.low + (Ring.opacity.high - Ring.opacity.low) * k)
-            }
+            // The pre-permission "playing" ring: slow, symmetric, the same every breath, so it can't
+            // be mistaken for a level. Run by Core Animation (no per-frame SwiftUI work).
+            BreathingRing(color: app.accent.opacity(0.55),
+                          diameter: StageLayout.sourceIcon - 2 * Ring.inset, lineWidth: Ring.width,
+                          breath: Ring.breath, scale: Ring.scale,
+                          opacity: (Float(Ring.opacity.low), Float(Ring.opacity.high)))
+                .frame(width: StageLayout.sourceIcon - 2 * Ring.inset, height: StageLayout.sourceIcon - 2 * Ring.inset)
+                .accessibilityHidden(true)
             .transition(.opacity)
         }
     }
