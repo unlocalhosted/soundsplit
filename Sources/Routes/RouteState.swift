@@ -65,11 +65,10 @@ enum ErrorReason: Equatable {
     /// System Audio Recording access, so a failure there is treated as a denial.
     /// When the engine throws a typed `AudioRouteError`, switch on it here instead.
     init(from error: Error) {
-        let message = error.localizedDescription
-        if message.hasPrefix("Create process tap failed") {
+        if case .permissionDenied = error as? AudioRouteError {
             self = .permissionDenied
         } else {
-            self = .captureFailed(message: message)
+            self = .captureFailed(message: error.localizedDescription)
         }
     }
 }
