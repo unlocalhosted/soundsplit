@@ -192,6 +192,29 @@ final class RouteStore {
         save()
     }
 
+    /// Turns every saved route back on (the footer's "Resume all").
+    func resumeAll() {
+        for index in routes.indices { routes[index].enabled = true }
+        save()
+        reconcile()
+    }
+
+    /// Turns one app's route back on (a paused row's "Resume").
+    func resume(appBundleID: String) {
+        guard var route = routes.first(where: { $0.appBundleID == appBundleID }) else { return }
+        route.enabled = true
+        update(route)
+    }
+
+    /// Retries one app's route after a capture failure.
+    func retry(appBundleID: String) {
+        guard let route = routes.first(where: { $0.appBundleID == appBundleID }) else { return }
+        retry(route.id)
+    }
+
+    /// UID of the device the Mac plays through now (what "Same as Mac" names). Changes with `defaultOutputName`.
+    var macOutputUID: String? { macOutputDevice?.uid }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
