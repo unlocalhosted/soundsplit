@@ -1,0 +1,1651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundSplit first run</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dialkit@1.4.3/dist/styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@19.2.0",
+    "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@19.2.0?external=react",
+    "react-dom/client": "https://esm.sh/react-dom@19.2.0/client?external=react",
+    "motion/react": "https://esm.sh/motion@12.43.0/react?external=react,react-dom",
+    "dialkit": "https://esm.sh/dialkit@1.4.3?external=react,react-dom,motion",
+    "htm": "https://esm.sh/htm@3.1.1"
+  }
+}
+</script>
+<style>
+/* ── Primitives (mirror Sources/App/Design/Tokens.swift) ─────────────────── */
+:root {
+  --sp-xxs: 4px; --sp-xs: 8px; --sp-s: 12px; --sp-m: 16px; --sp-l: 24px; --sp-xl: 32px; --sp-xxl: 48px;
+  --r-control: 6px; --r-row: 10px; --r-card: 14px; --r-float: 20px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-round: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+
+  --page: #ECEDF1; --panel: #FFFFFF; --panel-ink: #1D1D1F; --panel-muted: #6E6E73; --panel-line: rgba(0,0,0,.08);
+  --ink: #1D1D1F; --ink-2: rgba(29,29,31,.62); --ink-3: rgba(29,29,31,.38);
+  --accent: #0A64F0; --accent-ink: #fff;
+  --win-tint: 248,249,252; --win-alpha: .62; --win-blur: 30px; --win-line: rgba(255,255,255,.7); --win-edge: rgba(0,0,0,.10);
+  --card-frost: rgba(255,255,255,.55); --card-line: rgba(255,255,255,.8); --card-edge: rgba(16,20,40,.10);
+  --path-line: rgba(16,20,40,.26); --path-glass: rgba(236,239,246,.85); --path-dot: rgba(60,66,84,.42); --path-spec: rgba(255,255,255,.95);
+  --cool: #9AA3B5;
+  --wall-a: #F4B9A3; --wall-b: #B9B2E8; --wall-c: #8FB3E6; --wall-d: #2E3A66;
+  --menubar: rgba(255,255,255,.42); --menubar-ink: #111;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #111113; --panel: #1A1A1D; --panel-ink: #F2F2F7; --panel-muted: #98989D; --panel-line: rgba(255,255,255,.08);
+    --ink: #F5F5F7; --ink-2: rgba(245,245,247,.66); --ink-3: rgba(245,245,247,.38);
+    --accent: #3D8BFF;
+    --win-tint: 30,32,40; --win-alpha: .58; --win-line: rgba(255,255,255,.14); --win-edge: rgba(0,0,0,.5);
+    --card-frost: rgba(255,255,255,.10); --card-line: rgba(255,255,255,.16); --card-edge: rgba(0,0,0,.4);
+    --path-line: rgba(0,0,0,.4); --path-glass: rgba(255,255,255,.40); --path-dot: rgba(220,226,240,.30); --path-spec: rgba(255,255,255,.6);
+    --cool: #6E7A90;
+    --wall-a: #6B3E58; --wall-b: #3C3770; --wall-c: #1F3A66; --wall-d: #0B0F1E;
+    --menubar: rgba(20,22,30,.45); --menubar-ink: #F2F2F7;
+    --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shade: #000; --g-shadow: rgba(0,0,0,.62); --g-milk: #737987;
+    --g-fr-0: rgba(255,255,255,.32); --g-fr-1: rgba(255,255,255,.14); --g-fr-t0: rgba(255,255,255,.55); --g-fr-t1: rgba(220,225,235,.3); --g-fr-t2: rgba(120,128,145,.45);
+    --g-ind-hi: #A3A9FF; --g-ind-lo: #5B5FF5; --g-sil-hi: #C9D2E0; --g-sil-lo: #6E7A90;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #111113; --panel: #1A1A1D; --panel-ink: #F2F2F7; --panel-muted: #98989D; --panel-line: rgba(255,255,255,.08);
+  --ink: #F5F5F7; --ink-2: rgba(245,245,247,.66); --ink-3: rgba(245,245,247,.38);
+  --accent: #3D8BFF;
+  --win-tint: 30,32,40; --win-alpha: .58; --win-line: rgba(255,255,255,.14); --win-edge: rgba(0,0,0,.5);
+  --card-frost: rgba(255,255,255,.10); --card-line: rgba(255,255,255,.16); --card-edge: rgba(0,0,0,.4);
+  --path-line: rgba(0,0,0,.4); --path-glass: rgba(255,255,255,.40); --path-dot: rgba(220,226,240,.30); --path-spec: rgba(255,255,255,.6);
+  --cool: #6E7A90;
+  --wall-a: #6B3E58; --wall-b: #3C3770; --wall-c: #1F3A66; --wall-d: #0B0F1E;
+  --menubar: rgba(20,22,30,.45); --menubar-ink: #F2F2F7;
+  --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shade: #000; --g-shadow: rgba(0,0,0,.62); --g-milk: #737987;
+  --g-fr-0: rgba(255,255,255,.32); --g-fr-1: rgba(255,255,255,.14); --g-fr-t0: rgba(255,255,255,.55); --g-fr-t1: rgba(220,225,235,.3); --g-fr-t2: rgba(120,128,145,.45);
+  --g-ind-hi: #A3A9FF; --g-ind-lo: #5B5FF5; --g-sil-hi: #C9D2E0; --g-sil-lo: #6E7A90;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--page); color: var(--panel-ink); font: 13px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+#root { min-height: 100%; }
+.boot { padding: 40px; color: var(--panel-muted); }
+
+/* ── Page layout ─────────────────────────────────────────────────────────── */
+.page { display: grid; grid-template-columns: 280px 1fr; gap: 16px; padding: 16px 16px 120px; min-height: 100vh; }
+@media (max-width: 900px) { .page { grid-template-columns: 1fr; } }
+
+/* ── Scenario panel (prototype chrome, deliberately plain) ──────────────── */
+.side { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 14px; padding: 14px; align-self: start; position: sticky; top: 16px; max-height: calc(100vh - 140px); overflow: auto; }
+.side h1 { font-size: 13px; margin: 0 0 2px; }
+.side .sub { color: var(--panel-muted); font-size: 11.5px; margin: 0 0 12px; }
+.side fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+.side legend { font-size: 11px; font-weight: 600; color: var(--panel-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button, .side .btn { border: 1px solid var(--panel-line); background: transparent; border-radius: 7px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel-ink); color: var(--panel); border-color: transparent; }
+.side .btn:hover, .seg button:hover { border-color: var(--panel-muted); }
+.side label.chk { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 3px 0; cursor: pointer; }
+.readout { font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--panel-ink) 5%, transparent); border-radius: 8px; padding: 8px; }
+.readout b { font-weight: 600; }
+.aha { font: 600 22px/1 var(--font-round); font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.aha small { font: 11px var(--font); color: var(--panel-muted); font-weight: 400; }
+
+/* ── Simulated Mac desktop ───────────────────────────────────────────────── */
+.desk { position: relative; border-radius: 14px; overflow: hidden; min-height: 660px; isolation: isolate;
+  background:
+    radial-gradient(60% 70% at 15% 20%, var(--wall-a), transparent 70%),
+    radial-gradient(55% 60% at 85% 25%, var(--wall-b), transparent 70%),
+    radial-gradient(70% 70% at 60% 95%, var(--wall-c), transparent 70%),
+    var(--wall-d); }
+.menubar { position: absolute; inset: 0 0 auto 0; height: 26px; display: flex; align-items: center; gap: 16px; padding: 0 12px; background: var(--menubar); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6); color: var(--menubar-ink); font-size: 13px; z-index: 50; }
+.menubar .app { font-weight: 600; }
+.menubar .spacer { flex: 1; }
+.menubar .item { display: grid; place-items: center; width: 28px; height: 22px; border-radius: 5px; position: relative; }
+.menubar .item.on { background: rgba(127,127,127,.22); }
+.menubar .item svg { width: 17px; height: 17px; overflow: visible; }
+
+/* ── Onboarding window: frosted glass (Elevation.float) ─────────────────── */
+.win { position: absolute; border-radius: var(--r-float); overflow: hidden; z-index: 20;
+  background: rgba(var(--win-tint), var(--win-alpha));
+  backdrop-filter: blur(var(--win-blur)) saturate(1.7); -webkit-backdrop-filter: blur(var(--win-blur)) saturate(1.7);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 24px 60px -18px rgba(10,14,40,.35);
+  color: var(--ink); }
+.win .mesh { position: absolute; inset: 0; pointer-events: none; }
+.win .close { position: absolute; top: 14px; left: 14px; width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; border: .5px solid rgba(0,0,0,.15); padding: 0; cursor: pointer; z-index: 6; }
+.win .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.win .corner { position: absolute; top: 9px; right: 10px; z-index: 6; }
+.iconbtn { width: 28px; height: 22px; border: 0; background: transparent; border-radius: 6px; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
+.iconbtn:hover { background: rgba(127,127,127,.14); color: var(--ink); }
+.iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.titles { position: absolute; left: 0; right: 0; top: 40px; text-align: center; padding: 0 48px; z-index: 4; pointer-events: none; }
+.title { font: 600 24px/1.2 var(--font); letter-spacing: -.01em; margin: 0; }
+.subtitle { font-size: 13.5px; color: var(--ink-2); margin: 8px auto 0; max-width: 400px; text-wrap: balance; }
+.subtitle em { font-style: normal; color: var(--ink); font-weight: 500; }
+
+.actions { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 8px; z-index: 5; }
+.actions .grow { flex: 1; }
+.link { border: 0; background: none; color: var(--ink-2); padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.link:hover { color: var(--ink); }
+.link:focus-visible { outline: 2px solid var(--accent); }
+.pill { border: 0; height: 30px; padding: 0 16px; border-radius: 999px; font-weight: 500; cursor: pointer; font-size: 13px;
+  background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 .5px var(--card-line), 0 0 0 .5px var(--card-edge); color: var(--ink); }
+.pill.primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.pill:disabled { opacity: .45; cursor: default; }
+.pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme="dark"] .pill:not(.primary) { background: rgba(255,255,255,.10); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill:not(.primary) { background: rgba(255,255,255,.10); } }
+
+/* ── Diagram ─────────────────────────────────────────────────────────────── */
+.diagram { position: absolute; inset: 0; z-index: 2; }
+.diagram svg.paths { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.path-fade { transition: opacity .6s ease-in-out; }
+.rm .path-tint, .rm .crossfade { transition: opacity .2s ease-out; }
+@keyframes flow { to { stroke-dashoffset: -20; } }
+@keyframes flow-live { to { stroke-dashoffset: -48; } }
+.dots-flow { animation: flow .9s linear infinite; }
+.live-flow { animation: flow-live 1.6s linear infinite; }
+.rm .dots-flow, .rm .live-flow { animation: none; }
+
+.source { position: absolute; width: 64px; height: 64px; z-index: 3; }
+.appicon { width: 100%; height: 100%; border-radius: 22.37%; display: grid; place-items: center; color: #fff; font: 600 28px/1 var(--font-round);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35), inset 0 1px 0 rgba(255,255,255,.4), 0 6px 14px -6px rgba(0,0,0,.35); }
+.appicon svg { width: 58%; height: 58%; }
+.ring { position: absolute; inset: -12px; border-radius: 50%; border: 1.5px solid var(--ring); pointer-events: none; }
+.srcname { position: absolute; top: 72px; left: -30px; right: -30px; text-align: center; font-size: 12.5px; font-weight: 500; }
+.srcstate { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
+.chev { border: 0; background: none; padding: 0 2px; color: var(--ink-2); cursor: pointer; border-radius: 4px; }
+.chev:focus-visible { outline: 2px solid var(--accent); }
+
+.dev { position: absolute; width: 176px; height: 60px; border-radius: var(--r-card); z-index: 3; padding: 0; border: 0; text-align: left; color: inherit; background: none; cursor: pointer; }
+.dev .glass { position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+  background: var(--card-frost); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 0 0 .5px var(--card-line), 0 0 0 .5px var(--card-edge); }
+.dev .backlight { position: absolute; inset: 0; background: radial-gradient(130% 150% at 0% 50%, var(--dev-accent) 0%, transparent 72%); opacity: 0; }
+.dev .glint { position: absolute; top: -20%; bottom: -20%; width: 20px; left: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent); transform: skewX(-18deg); opacity: 0; }
+.dev .row { position: relative; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px 0 10px; }
+.dev .name { font-weight: 600; font-size: 13px; line-height: 1.15; }
+.dev .cap { font-size: 11px; color: var(--ink-2); }
+.dev .sel { position: absolute; inset: -2px; border-radius: 16px; box-shadow: 0 0 0 2px var(--accent); opacity: 0; pointer-events: none; }
+.dev:focus-visible { outline: none; }
+.dev:focus-visible .sel { opacity: 1; }
+.dev[aria-disabled="true"] { cursor: default; }
+.dev .vol { position: relative; padding: 0 12px 10px 14px; display: flex; align-items: center; gap: 8px; }
+.dev .vol input { flex: 1; accent-color: var(--dev-accent); height: 4px; }
+.dev .vol span { font: 500 11px/1 var(--font-round); font-variant-numeric: tabular-nums; width: 28px; text-align: right; color: var(--ink-2); }
+
+.slot { position: absolute; width: 176px; height: 60px; border-radius: var(--r-card); border: 1.5px dashed var(--path-dot); display: grid; place-items: center; text-align: center; padding: 6px 12px; font-size: 11.5px; color: var(--ink-2); z-index: 3; }
+
+.lockwrap { position: absolute; width: 48px; height: 48px; z-index: 4; pointer-events: none; }
+
+.denied { position: absolute; left: 50%; transform: translateX(-50%); top: 88px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r-row);
+  background: var(--card-frost); box-shadow: inset 0 0 0 .5px var(--card-line), 0 0 0 .5px var(--card-edge); font-size: 12.5px; }
+.denied .mark { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(160deg,#7d86ff,#4f46e5); display: grid; place-items: center; }
+.switch { width: 32px; height: 19px; border-radius: 999px; background: rgba(120,120,128,.32); position: relative; transition: background .18s; }
+.switch i { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.switch.on { background: #34C759; }
+
+.hint { font-size: 12px; color: var(--ink-2); }
+.appmenu { position: absolute; bottom: 34px; right: 0; min-width: 170px; padding: 5px; border-radius: 12px; display: grid; gap: 2px;
+  background: rgba(var(--win-tint), .92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 10px 24px -8px rgba(0,0,0,.35); }
+.appmenu button { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 5px 8px; border-radius: 7px; cursor: pointer; text-align: left; }
+.appmenu button:hover, .appmenu button:focus-visible { background: var(--accent); color: #fff; outline: none; }
+.appmenu .appicon { border-radius: 5px; box-shadow: none; font-size: 10px; }
+.waiting { display: flex; flex-direction: column; gap: 2px; padding-left: 6px; }
+.waiting b { font-size: 15px; font-weight: 600; }
+.waiting span { font-size: 12px; color: var(--ink-2); }
+
+/* ── Popover (main UI preview, livesHere) ───────────────────────────────── */
+.pop { position: absolute; inset: 0; padding: 12px; z-index: 5; }
+.pop h3 { font-size: 12px; margin: 2px 4px 10px; color: var(--ink-2); font-weight: 600; }
+.poprow { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-row); background: var(--card-frost); box-shadow: inset 0 0 0 .5px var(--card-line); }
+.poprow .appicon { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; box-shadow: none; }
+.poprow .nm { font-weight: 600; font-size: 13px; }
+.poprow .chip { margin-left: auto; display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border-radius: 999px; background: rgba(99,102,241,.14); font-size: 12px; font-weight: 500; }
+.popvol { display: flex; align-items: center; gap: 8px; padding: 10px 8px 0 48px; }
+.popvol input { flex: 1; accent-color: #6366F1; }
+.popfoot { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: .5px solid var(--panel-line); font-size: 12px; color: var(--ink-2); }
+.popfoot b { color: var(--ink); font-weight: 600; }
+.popfoot kbd { font: 500 11.5px var(--font); padding: 1px 5px; border-radius: 4px; background: rgba(127,127,127,.18); color: var(--ink); }
+
+.callout { position: absolute; z-index: 60; width: 230px; padding: 12px 14px; border-radius: 14px; color: var(--ink);
+  background: rgba(var(--win-tint), .78); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 12px 30px -10px rgba(10,14,40,.35); }
+.callout::before { content: ""; position: absolute; top: -6px; right: 30px; width: 12px; height: 12px; transform: rotate(45deg); background: inherit; box-shadow: inset .5px .5px 0 var(--win-line); }
+.callout b { display: block; font-size: 13.5px; }
+.callout kbd { font: 500 12px var(--font); padding: 1px 5px; border-radius: 4px; background: rgba(127,127,127,.18); }
+.callout .row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+
+/* ── Simulated system UI (not ours) ─────────────────────────────────────── */
+.sys-tag { position: absolute; top: -20px; left: 0; font: 600 10px/1 var(--font); letter-spacing: .05em; text-transform: uppercase; color: rgba(255,255,255,.85); background: rgba(0,0,0,.45); padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+.alert { position: absolute; z-index: 40; width: 270px; padding: 18px 16px 14px; border-radius: 18px; text-align: center; color: var(--ink);
+  background: rgba(var(--win-tint), .86); backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 30px 60px -12px rgba(0,0,0,.45); }
+.alert .ico { width: 54px; height: 54px; margin: 0 auto 8px; border-radius: 12px; background: linear-gradient(160deg,#8a92ff,#4f46e5); display: grid; place-items: center; }
+.alert b { display: block; font-size: 13px; margin-bottom: 4px; }
+.alert p { font-size: 11.5px; color: var(--ink-2); margin: 0 0 12px; }
+.alert .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.alert .btns button { height: 28px; border-radius: 999px; border: 0; cursor: pointer; background: rgba(127,127,127,.18); font-weight: 500; }
+.alert .btns button.def { background: var(--accent); color: #fff; }
+.settings { position: absolute; z-index: 35; width: 330px; border-radius: 14px; overflow: hidden; color: var(--ink);
+  background: rgba(var(--win-tint), .92); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 24px 50px -14px rgba(0,0,0,.45); }
+.settings header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-weight: 600; font-size: 12.5px; border-bottom: .5px solid var(--panel-line); }
+.settings header .dots { display: flex; gap: 6px; margin-right: 6px; }
+.settings header .dots i { width: 11px; height: 11px; border-radius: 50%; background: rgba(127,127,127,.35); }
+.settings header .dots i:first-child { background: #FF5F57; cursor: pointer; }
+.settings .body { padding: 12px; }
+.settings .grp { font-size: 11px; color: var(--ink-2); margin: 0 4px 6px; }
+.settings .rowx { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.10); font-size: 12.5px; }
+.settings .rowx .grow { flex: 1; }
+.settings .rowx button { border: 0; padding: 0; background: none; cursor: pointer; }
+.sheet { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(127,127,127,.14); font-size: 11.5px; }
+.sheet .btns { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.sheet button { border: 0; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(127,127,127,.2); cursor: pointer; font-size: 11.5px; }
+.sheet button.def { background: var(--accent); color: #fff; }
+.relaunching { position: absolute; inset: 0; display: grid; place-items: center; z-index: 30; color: rgba(255,255,255,.8); font-size: 12px; pointer-events: none; }
+
+.solo .page { grid-template-columns: 1fr; padding: 0; }
+.solo .side { position: fixed; left: -9999px; }
+.solo .desk { border-radius: 0; min-height: 100vh; }
+.solo .dialkit-root { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="root"><p class="boot">Loading the prototype (React, Motion and DialKit from esm.sh)…</p></div>
+
+<!--ICONS:BEGIN-->
+<template id="svg-app-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><title>SoundSplit</title><defs><linearGradient id="glass-frost-mark-Bsil" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-mark-Tsil" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-sil-hi,#DCE3EE)"/><stop offset="1" style="stop-color:var(--g-sil-lo,#8592A8)"/></linearGradient><linearGradient id="glass-frost-mark-Bind" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-mark-Tind" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-ind-hi,#AEB3FF)"/><stop offset="1" style="stop-color:var(--g-ind-lo,#5A5EF0)"/></linearGradient><linearGradient id="glass-frost-mark-Btea" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-mark-Ttea" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-tea-hi,#8CEDE0)"/><stop offset="1" style="stop-color:var(--g-tea-lo,#109E8F)"/></linearGradient><linearGradient id="glass-frost-mark-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96))"/><stop offset=".34" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".78" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.6"/></linearGradient><linearGradient id="glass-frost-mark-shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0.12"/></linearGradient><linearGradient id="glass-frost-mark-fg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="46" y2="0"><stop data-role="fillA" offset="1" stop-color="#fff"/><stop data-role="fillB" offset="1" stop-color="#000"/></linearGradient><mask id="glass-frost-mark-fill" maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56"><rect x="-4" y="-4" width="56" height="56" fill="url(#glass-frost-mark-fg)"/></mask><linearGradient id="glass-frost-mark-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".5" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.9"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/></linearGradient><filter id="glass-frost-mark-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".3"/></filter></defs><filter id="glass-frost-mark-cb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur data-role="sblur" stdDeviation="1.5"/></filter><g id="caustic" data-part="caustic" data-cx="25" data-cy="43.6"><ellipse data-role="shadow" cx="26" cy="43.6" rx="19" ry="2" style="fill:var(--g-shadow,rgba(16,20,44,.30))" filter="url(#glass-frost-mark-cb)"/><ellipse data-role="ca" cx="27.5" cy="43.4" rx="11.02" ry="1.1" style="fill:var(--g-ind-ca,#7C83FF)" opacity="0.5" filter="url(#glass-frost-mark-cb)"/></g><g id="path-lower" data-part="path-lower"><linearGradient id="glass-frost-mark-dg" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="37.6"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-mark-dtg" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="37.6"><stop offset="0" style="stop-color:var(--g-tea-hi,#8CEDE0)"/><stop offset="1" style="stop-color:var(--g-tea-lo,#109E8F)"/></linearGradient><g data-mat="d"><path d="M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" stroke="url(#glass-frost-mark-dg)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" stroke="url(#glass-frost-mark-dtg)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="1" mask="url(#glass-frost-mark-fill)"/><path d="M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 1.06)" opacity="0.12"/><path d="M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="1.14" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -1.06)" opacity=".9" filter="url(#glass-frost-mark-soft)"/></g></g><g id="path-upper" data-part="path-upper"><linearGradient id="glass-frost-mark-ug" gradientUnits="userSpaceOnUse" x1="0" y1="10.4" x2="0" y2="26"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-mark-utg" gradientUnits="userSpaceOnUse" x1="0" y1="10.4" x2="0" y2="26"><stop offset="0" style="stop-color:var(--g-ind-hi,#AEB3FF)"/><stop offset="1" style="stop-color:var(--g-ind-lo,#5A5EF0)"/></linearGradient><g data-mat="u"><path d="M23.6 24C29.2 24 29 12.6 35 12.6H44" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.6 24C29.2 24 29 12.6 35 12.6H44" fill="none" stroke="url(#glass-frost-mark-ug)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.6 24C29.2 24 29 12.6 35 12.6H44" fill="none" stroke="url(#glass-frost-mark-utg)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="1" mask="url(#glass-frost-mark-fill)"/><path d="M23.6 24C29.2 24 29 12.6 35 12.6H44" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 1.06)" opacity="0.12"/><path d="M23.6 24C29.2 24 29 12.6 35 12.6H44" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="1.14" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -1.06)" opacity=".9" filter="url(#glass-frost-mark-soft)"/></g></g><g id="wave" data-part="wave"><linearGradient id="glass-frost-mark-wvg" gradientUnits="userSpaceOnUse" x1="0" y1="10.3" x2="0" y2="37.7"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-mark-wvtg" gradientUnits="userSpaceOnUse" x1="0" y1="10.3" x2="0" y2="37.7"><stop offset="0" style="stop-color:var(--g-sil-hi,#DCE3EE)"/><stop offset="1" style="stop-color:var(--g-sil-lo,#8592A8)"/></linearGradient><g data-mat="wv"><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" fill="none" stroke="url(#glass-frost-mark-wvg)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" fill="none" stroke="url(#glass-frost-mark-wvtg)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0" mask="url(#glass-frost-mark-fill)"/><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 1.1)" opacity="0.12"/><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -1.1)" opacity=".9" filter="url(#glass-frost-mark-soft)"/></g></g></svg></template>
+<template id="svg-device-builtin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><title>Built-in speakers</title><defs><linearGradient id="glass-frost-laptop-Bsil" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-laptop-Tsil" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-sil-hi,#DCE3EE)"/><stop offset="1" style="stop-color:var(--g-sil-lo,#8592A8)"/></linearGradient><linearGradient id="glass-frost-laptop-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96))"/><stop offset=".34" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".78" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.6"/></linearGradient><linearGradient id="glass-frost-laptop-shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0.12"/></linearGradient><linearGradient id="glass-frost-laptop-fg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="46" y2="0"><stop data-role="fillA" offset="1" stop-color="#fff"/><stop data-role="fillB" offset="1" stop-color="#000"/></linearGradient><mask id="glass-frost-laptop-fill" maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56"><rect x="-4" y="-4" width="56" height="56" fill="url(#glass-frost-laptop-fg)"/></mask><linearGradient id="glass-frost-laptop-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".5" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.9"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/></linearGradient><filter id="glass-frost-laptop-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".3"/></filter></defs><filter id="glass-frost-laptop-cb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur data-role="sblur" stdDeviation="1.5"/></filter><g id="caustic" data-part="caustic" data-cx="24" data-cy="40.6"><ellipse data-role="shadow" cx="25" cy="40.6" rx="21" ry="2" style="fill:var(--g-shadow,rgba(16,20,44,.30))" filter="url(#glass-frost-laptop-cb)"/><ellipse data-role="ca" cx="26.5" cy="40.4" rx="12.18" ry="1.1" style="fill:var(--g-sil-ca,#A9C2EE)" opacity="0.3" filter="url(#glass-frost-laptop-cb)"/></g><g id="screen" data-part="screen"><clipPath id="glass-frost-laptop-scrc"><path d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z"/></clipPath><g data-mat="scr"><path d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z" fill="url(#glass-frost-laptop-Bsil)"/><g clip-path="url(#glass-frost-laptop-scrc)"><path d="M13.75 12.8H34.25C35.87 12.8 36.2 13.13 36.2 14.75V27.25C36.2 28.87 35.87 29.2 34.25 29.2H13.75C12.13 29.2 11.8 28.87 11.8 27.25V14.75C11.8 13.13 12.13 12.8 13.75 12.8Z" style="fill:var(--g-disp,#2C3241)"/><path d="M14 29.2L26.4 12.8h5.4L19.4 29.2Z" style="fill:var(--g-spec,rgba(255,255,255,.96))" opacity=".16"/><rect data-role="milk" x="9" y="10" width="30" height="22" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="9" y="10" width="30" height="22" fill="url(#glass-frost-laptop-Tsil)" opacity="0.3" mask="url(#glass-frost-laptop-fill)"/><path d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z" fill="none" stroke="url(#glass-frost-laptop-shade)" stroke-width="3.2"/><path data-role="spec" d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z" fill="none" stroke="url(#glass-frost-laptop-rim)" stroke-width="1.4"/></g><path d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><path d="M10.4 13.8Q10.4 11.4 12.8 11.4" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width=".9" stroke-linecap="round" opacity=".95"/></g><g id="base" data-part="base"><clipPath id="glass-frost-laptop-basec"><path d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z"/></clipPath><g data-mat="base"><path d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z" fill="url(#glass-frost-laptop-Bsil)"/><g clip-path="url(#glass-frost-laptop-basec)"><rect data-role="milk" x="3" y="33.6" width="42" height="4.8" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="3" y="33.6" width="42" height="4.8" fill="url(#glass-frost-laptop-Tsil)" opacity="0.3" mask="url(#glass-frost-laptop-fill)"/><path d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z" fill="none" stroke="url(#glass-frost-laptop-shade)" stroke-width="3.2"/><path data-role="spec" d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z" fill="none" stroke="url(#glass-frost-laptop-rim)" stroke-width="1.4"/></g><path d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><path d="M20.5 33.8h7c-.4 1-1.1 1.4-2 1.4h-3c-.9 0-1.6-.4-2-1.4Z" style="fill:var(--g-shade,#0E1426)" opacity=".22"/></g></svg></template>
+<template id="svg-device-headphones"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><title>Headphones</title><defs><linearGradient id="glass-frost-headphones-Bind" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-headphones-Tind" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-ind-hi,#AEB3FF)"/><stop offset="1" style="stop-color:var(--g-ind-lo,#5A5EF0)"/></linearGradient><linearGradient id="glass-frost-headphones-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96))"/><stop offset=".34" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".78" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.6"/></linearGradient><linearGradient id="glass-frost-headphones-shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0.12"/></linearGradient><linearGradient id="glass-frost-headphones-fg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="46" y2="0"><stop data-role="fillA" offset="1" stop-color="#fff"/><stop data-role="fillB" offset="1" stop-color="#000"/></linearGradient><mask id="glass-frost-headphones-fill" maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56"><rect x="-4" y="-4" width="56" height="56" fill="url(#glass-frost-headphones-fg)"/></mask><linearGradient id="glass-frost-headphones-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".5" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.9"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/></linearGradient><filter id="glass-frost-headphones-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".3"/></filter></defs><filter id="glass-frost-headphones-cb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur data-role="sblur" stdDeviation="1.5"/></filter><g id="caustic" data-part="caustic" data-cx="24" data-cy="43.6"><ellipse data-role="shadow" cx="25" cy="43.6" rx="19" ry="2" style="fill:var(--g-shadow,rgba(16,20,44,.30))" filter="url(#glass-frost-headphones-cb)"/><ellipse data-role="ca" cx="26.5" cy="43.4" rx="11.02" ry="1.1" style="fill:var(--g-ind-ca,#7C83FF)" opacity="0.5" filter="url(#glass-frost-headphones-cb)"/></g><g id="band" data-part="band"><linearGradient id="glass-frost-headphones-btg" gradientUnits="userSpaceOnUse" x1="0" y1="9.5" x2="0" y2="16"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-headphones-bttg" gradientUnits="userSpaceOnUse" x1="0" y1="9.5" x2="0" y2="16"><stop offset="0" style="stop-color:var(--g-ind-hi,#AEB3FF)"/><stop offset="1" style="stop-color:var(--g-ind-lo,#5A5EF0)"/></linearGradient><g data-mat="bt"><path d="M11 25A13 13 0 0 1 37 25" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 25A13 13 0 0 1 37 25" fill="none" stroke="url(#glass-frost-headphones-btg)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 25A13 13 0 0 1 37 25" fill="none" stroke="url(#glass-frost-headphones-bttg)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0.3" mask="url(#glass-frost-headphones-fill)"/><path d="M11 25A13 13 0 0 1 37 25" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 1.06)" opacity="0.12"/><path d="M11 25A13 13 0 0 1 37 25" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="1.14" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -1.06)" opacity=".9" filter="url(#glass-frost-headphones-soft)"/></g><linearGradient id="glass-frost-headphones-gl" gradientUnits="userSpaceOnUse" x1="-14" y1="0" x2="-4" y2="0"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".5" style="stop-color:var(--g-spec,rgba(255,255,255,.96))"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/></linearGradient><path data-role="glint" d="M11 25A13 13 0 0 1 37 25" fill="none" stroke="url(#glass-frost-headphones-gl)" stroke-width="2.2" stroke-linecap="round" opacity="0" transform="translate(-.3 -.9)"/></g><g id="cup-l" data-part="cup-l"><clipPath id="glass-frost-headphones-padlc"><path d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z"/></clipPath><g data-mat="padl"><path d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z" fill="url(#glass-frost-headphones-Bind)"/><g clip-path="url(#glass-frost-headphones-padlc)"><rect data-role="milk" x="13.4" y="25.5" width="6.2" height="14" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="13.4" y="25.5" width="6.2" height="14" fill="url(#glass-frost-headphones-Tind)" opacity="0.3" mask="url(#glass-frost-headphones-fill)"/><path d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z" fill="none" stroke="url(#glass-frost-headphones-shade)" stroke-width="3.2"/><path data-role="spec" d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z" fill="none" stroke="url(#glass-frost-headphones-rim)" stroke-width="1.4"/></g><path d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><clipPath id="glass-frost-headphones-cuplc"><path d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z"/></clipPath><filter id="glass-frost-headphones-cuplf" filterUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><feGaussianBlur data-role="blur" data-max="3" data-min="1.2" stdDeviation="1.2"/></filter><g data-mat="cupl"><path d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z" fill="url(#glass-frost-headphones-Bind)"/><g clip-path="url(#glass-frost-headphones-cuplc)"><g filter="url(#glass-frost-headphones-cuplf)" transform="translate(.5 .8)"><path d="M11 25A13 13 0 0 1 37 25" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-opacity=".28" stroke-width="4.4" stroke-linecap="round"/></g><rect data-role="milk" x="5" y="22" width="12" height="20" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="5" y="22" width="12" height="20" fill="url(#glass-frost-headphones-Tind)" opacity="0.3" mask="url(#glass-frost-headphones-fill)"/><path d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z" fill="none" stroke="url(#glass-frost-headphones-shade)" stroke-width="3.2"/><path data-role="spec" d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z" fill="none" stroke="url(#glass-frost-headphones-rim)" stroke-width="1.4"/></g><path d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><path d="M6.9 26.5Q6.9 23.9 9.5 23.9" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width=".9" stroke-linecap="round" opacity=".95"/></g><g id="cup-r" data-part="cup-r"><clipPath id="glass-frost-headphones-padrc"><path d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z"/></clipPath><g data-mat="padr"><path d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z" fill="url(#glass-frost-headphones-Bind)"/><g clip-path="url(#glass-frost-headphones-padrc)"><rect data-role="milk" x="28.4" y="25.5" width="6.2" height="14" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="28.4" y="25.5" width="6.2" height="14" fill="url(#glass-frost-headphones-Tind)" opacity="0.3" mask="url(#glass-frost-headphones-fill)"/><path d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z" fill="none" stroke="url(#glass-frost-headphones-shade)" stroke-width="3.2"/><path data-role="spec" d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z" fill="none" stroke="url(#glass-frost-headphones-rim)" stroke-width="1.4"/></g><path d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><clipPath id="glass-frost-headphones-cuprc"><path d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z"/></clipPath><filter id="glass-frost-headphones-cuprf" filterUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><feGaussianBlur data-role="blur" data-max="3" data-min="1.2" stdDeviation="1.2"/></filter><g data-mat="cupr"><path d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z" fill="url(#glass-frost-headphones-Bind)"/><g clip-path="url(#glass-frost-headphones-cuprc)"><g filter="url(#glass-frost-headphones-cuprf)" transform="translate(.5 .8)"><path d="M11 25A13 13 0 0 1 37 25" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-opacity=".28" stroke-width="4.4" stroke-linecap="round"/></g><rect data-role="milk" x="31" y="22" width="12" height="20" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="31" y="22" width="12" height="20" fill="url(#glass-frost-headphones-Tind)" opacity="0.3" mask="url(#glass-frost-headphones-fill)"/><path d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z" fill="none" stroke="url(#glass-frost-headphones-shade)" stroke-width="3.2"/><path data-role="spec" d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z" fill="none" stroke="url(#glass-frost-headphones-rim)" stroke-width="1.4"/></g><path d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><path d="M32.9 26.5Q32.9 23.9 35.5 23.9" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width=".9" stroke-linecap="round" opacity=".95"/></g></svg></template>
+<template id="svg-lock"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><title>Blocked by macOS</title><defs><linearGradient id="glass-frost-lock-Bsil" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-lock-Tsil" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-sil-hi,#DCE3EE)"/><stop offset="1" style="stop-color:var(--g-sil-lo,#8592A8)"/></linearGradient><linearGradient id="glass-frost-lock-Bamb" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-lock-Tamb" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-amb-hi,#FFE29A)"/><stop offset="1" style="stop-color:var(--g-amb-lo,#E08A00)"/></linearGradient><linearGradient id="glass-frost-lock-Bind" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-lock-Tind" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-ind-hi,#AEB3FF)"/><stop offset="1" style="stop-color:var(--g-ind-lo,#5A5EF0)"/></linearGradient><linearGradient id="glass-frost-lock-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96))"/><stop offset=".34" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".78" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.6"/></linearGradient><linearGradient id="glass-frost-lock-shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0.12"/></linearGradient><linearGradient id="glass-frost-lock-fg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="46" y2="0"><stop data-role="fillA" offset="1" stop-color="#fff"/><stop data-role="fillB" offset="1" stop-color="#000"/></linearGradient><mask id="glass-frost-lock-fill" maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56"><rect x="-4" y="-4" width="56" height="56" fill="url(#glass-frost-lock-fg)"/></mask><linearGradient id="glass-frost-lock-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".5" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.9"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/></linearGradient><filter id="glass-frost-lock-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".3"/></filter></defs><g id="path" data-part="path"><linearGradient id="glass-frost-lock-ptg" gradientUnits="userSpaceOnUse" x1="0" y1="28.2" x2="0" y2="31.8"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-lock-pttg" gradientUnits="userSpaceOnUse" x1="0" y1="28.2" x2="0" y2="31.8"><stop offset="0" style="stop-color:var(--g-sil-hi,#DCE3EE)"/><stop offset="1" style="stop-color:var(--g-sil-lo,#8592A8)"/></linearGradient><g data-mat="pt"><path d="M3 30H45" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 30H45" fill="none" stroke="url(#glass-frost-lock-ptg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 30H45" fill="none" stroke="url(#glass-frost-lock-pttg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0" mask="url(#glass-frost-lock-fill)"/><path d="M3 30H45" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.02" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 0.82)" opacity="0.12"/><path d="M3 30H45" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="0.88" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -0.82)" opacity=".9" filter="url(#glass-frost-lock-soft)"/></g></g><g id="lock" data-part="lock" data-cx="24" data-cy="30"><filter id="glass-frost-lock-cb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur data-role="sblur" stdDeviation="1.5"/></filter><g id="caustic" data-part="caustic" data-cx="24" data-cy="41.4"><ellipse data-role="shadow" cx="25" cy="41.4" rx="12" ry="2" style="fill:var(--g-shadow,rgba(16,20,44,.30))" filter="url(#glass-frost-lock-cb)"/><ellipse data-role="ca" cx="26.5" cy="41.2" rx="6.96" ry="1.1" style="fill:var(--g-amb-ca,#FFC14D)" opacity="0.35" filter="url(#glass-frost-lock-cb)"/></g><g id="shackle" data-part="shackle" data-pivot="18.6 24"><linearGradient id="glass-frost-lock-skg" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="22"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-lock-sktg" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="22"><stop offset="0" style="stop-color:var(--g-sil-hi,#DCE3EE)"/><stop offset="1" style="stop-color:var(--g-sil-lo,#8592A8)"/></linearGradient><g data-mat="sk"><path d="M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24" fill="none" stroke="url(#glass-frost-lock-skg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24" fill="none" stroke="url(#glass-frost-lock-sktg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0" mask="url(#glass-frost-lock-fill)"/><path d="M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.02" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 0.82)" opacity="0.12"/><path d="M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="0.88" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -0.82)" opacity=".9" filter="url(#glass-frost-lock-soft)"/></g></g><g id="body" data-part="body"><clipPath id="glass-frost-lock-bodyc"><path d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z"/></clipPath><filter id="glass-frost-lock-bodyf" filterUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><feGaussianBlur data-role="blur" data-max="3" data-min="1.2" stdDeviation="3"/></filter><g data-mat="body"><path d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z" fill="url(#glass-frost-lock-Bind)"/><g clip-path="url(#glass-frost-lock-bodyc)"><g filter="url(#glass-frost-lock-bodyf)" transform="translate(.5 .8)"><path d="M10 30H38" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-opacity=".55" stroke-width="3.4" stroke-linecap="round"/></g><rect data-role="milk" x="13.5" y="21.5" width="21" height="17" style="fill:var(--g-milk,#F4F6FA)" opacity="0.9" data-max="0.9"/><rect data-role="tint" x="13.5" y="21.5" width="21" height="17" fill="url(#glass-frost-lock-Tind)" opacity="0" mask="url(#glass-frost-lock-fill)"/><rect data-role="sweep" x="5.5" y="17.5" width="9" height="25" fill="url(#glass-frost-lock-sw)" opacity="0" transform="skewX(-18)"/><path d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z" fill="none" stroke="url(#glass-frost-lock-shade)" stroke-width="3.2"/><path data-role="spec" d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z" fill="none" stroke="url(#glass-frost-lock-rim)" stroke-width="1.4"/></g><path d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><path d="M15.2 26Q15.2 23.2 18 23.2" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width=".9" stroke-linecap="round" opacity=".95"/><g id="keyhole" data-part="keyhole"><path d="M22.78 30.35A2.3 2.3 0 1 1 25.22 30.35L25.7 34.2H22.3Z" style="fill:var(--g-amb-lo,#E08A00)"/><path d="M22.59 27.89A1.5 1.5 0 0 1 23.74 26.92" fill="none" style="stroke:var(--g-amb-hi,#FFE29A)" stroke-width=".7" stroke-linecap="round"/></g></g></g></svg></template>
+<template id="svg-status-live"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><title>Sound is playing</title><defs><linearGradient id="glass-frost-live-Bgrn" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-fr-0,rgba(255,255,255,.88))"/><stop offset="1" style="stop-color:var(--g-fr-1,rgba(236,239,246,.66))"/></linearGradient><linearGradient id="glass-frost-live-Tgrn" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--g-grn-hi,#9AF2B8)"/><stop offset="1" style="stop-color:var(--g-grn-lo,#1FAE55)"/></linearGradient><linearGradient id="glass-frost-live-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96))"/><stop offset=".34" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".78" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.6"/></linearGradient><linearGradient id="glass-frost-live-shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-shade,#0E1426);stop-opacity:0.12"/></linearGradient><linearGradient id="glass-frost-live-fg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="46" y2="0"><stop data-role="fillA" offset="1" stop-color="#fff"/><stop data-role="fillB" offset="1" stop-color="#000"/></linearGradient><mask id="glass-frost-live-fill" maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56"><rect x="-4" y="-4" width="56" height="56" fill="url(#glass-frost-live-fg)"/></mask><linearGradient id="glass-frost-live-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/><stop offset=".5" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:.9"/><stop offset="1" style="stop-color:var(--g-spec,rgba(255,255,255,.96));stop-opacity:0"/></linearGradient><filter id="glass-frost-live-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".3"/></filter></defs><filter id="glass-frost-live-cb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur data-role="sblur" stdDeviation="1.5"/></filter><g id="caustic" data-part="caustic" data-cx="24" data-cy="43.4"><ellipse data-role="shadow" cx="25" cy="43.4" rx="13" ry="2" style="fill:var(--g-shadow,rgba(16,20,44,.30))" filter="url(#glass-frost-live-cb)"/><ellipse data-role="ca" cx="26.5" cy="43.2" rx="7.54" ry="1.1" style="fill:var(--g-grn-ca,#3FDB7C)" opacity="0.5" filter="url(#glass-frost-live-cb)"/></g><g id="waves" data-part="waves" data-cx="12.5" data-cy="24"><g id="wave-1" data-part="wave-1"><linearGradient id="glass-frost-live-w0g" gradientUnits="userSpaceOnUse" x1="0" y1="17.07" x2="0" y2="30.93"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-live-w0tg" gradientUnits="userSpaceOnUse" x1="0" y1="17.07" x2="0" y2="30.93"><stop offset="0" style="stop-color:var(--g-grn-hi,#9AF2B8)"/><stop offset="1" style="stop-color:var(--g-grn-lo,#1FAE55)"/></linearGradient><g data-mat="w0"><path d="M20.42 17.11A10.5 10.5 0 0 1 20.42 30.89" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.42 17.11A10.5 10.5 0 0 1 20.42 30.89" fill="none" stroke="url(#glass-frost-live-w0g)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.42 17.11A10.5 10.5 0 0 1 20.42 30.89" fill="none" stroke="url(#glass-frost-live-w0tg)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0.86" mask="url(#glass-frost-live-fill)"/><path d="M20.42 17.11A10.5 10.5 0 0 1 20.42 30.89" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.14" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 0.91)" opacity="0.12"/><path d="M20.42 17.11A10.5 10.5 0 0 1 20.42 30.89" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="0.99" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -0.91)" opacity=".9" filter="url(#glass-frost-live-soft)"/></g></g><g id="wave-2" data-part="wave-2"><linearGradient id="glass-frost-live-w1g" gradientUnits="userSpaceOnUse" x1="0" y1="12.45" x2="0" y2="35.55"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-live-w1tg" gradientUnits="userSpaceOnUse" x1="0" y1="12.45" x2="0" y2="35.55"><stop offset="0" style="stop-color:var(--g-grn-hi,#9AF2B8)"/><stop offset="1" style="stop-color:var(--g-grn-lo,#1FAE55)"/></linearGradient><g data-mat="w1"><path d="M25.71 12.52A17.5 17.5 0 0 1 25.71 35.48" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.71 12.52A17.5 17.5 0 0 1 25.71 35.48" fill="none" stroke="url(#glass-frost-live-w1g)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.71 12.52A17.5 17.5 0 0 1 25.71 35.48" fill="none" stroke="url(#glass-frost-live-w1tg)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0.86" mask="url(#glass-frost-live-fill)"/><path d="M25.71 12.52A17.5 17.5 0 0 1 25.71 35.48" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 0.84)" opacity="0.12"/><path d="M25.71 12.52A17.5 17.5 0 0 1 25.71 35.48" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="0.91" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -0.84)" opacity=".9" filter="url(#glass-frost-live-soft)"/></g></g><g id="wave-3" data-part="wave-3"><linearGradient id="glass-frost-live-w2g" gradientUnits="userSpaceOnUse" x1="0" y1="7.83" x2="0" y2="40.17"><stop offset="0" style="stop-color:var(--g-fr-t0,rgba(255,255,255,.95))"/><stop offset=".55" style="stop-color:var(--g-fr-t1,rgba(226,230,240,.8))"/><stop offset="1" style="stop-color:var(--g-fr-t2,rgba(150,160,182,.7))"/></linearGradient><linearGradient id="glass-frost-live-w2tg" gradientUnits="userSpaceOnUse" x1="0" y1="7.83" x2="0" y2="40.17"><stop offset="0" style="stop-color:var(--g-grn-hi,#9AF2B8)"/><stop offset="1" style="stop-color:var(--g-grn-lo,#1FAE55)"/></linearGradient><g data-mat="w2"><path d="M30.99 7.93A24.5 24.5 0 0 1 30.99 40.07" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.99 7.93A24.5 24.5 0 0 1 30.99 40.07" fill="none" stroke="url(#glass-frost-live-w2g)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.99 7.93A24.5 24.5 0 0 1 30.99 40.07" fill="none" stroke="url(#glass-frost-live-w2tg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" data-role="tint" opacity="0.86" mask="url(#glass-frost-live-fill)"/><path d="M30.99 7.93A24.5 24.5 0 0 1 30.99 40.07" fill="none" style="stroke:var(--g-shade,#0E1426)" stroke-width="0.96" stroke-linecap="round" stroke-linejoin="round" transform="translate(.3 0.77)" opacity="0.12"/><path d="M30.99 7.93A24.5 24.5 0 0 1 30.99 40.07" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="0.83" stroke-linecap="round" stroke-linejoin="round" data-role="spec" transform="translate(-.3 -0.77)" opacity=".9" filter="url(#glass-frost-live-soft)"/></g></g></g><g id="source" data-part="source"><clipPath id="glass-frost-live-beadc"><path d="M7.6 24a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z"/></clipPath><g data-mat="bead"><path d="M7.6 24a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z" fill="url(#glass-frost-live-Bgrn)"/><g clip-path="url(#glass-frost-live-beadc)"><rect data-role="milk" x="7.5" y="19" width="10" height="10" style="fill:var(--g-milk,#F4F6FA)" opacity="0" data-max="0.9"/><rect data-role="tint" x="7.5" y="19" width="10" height="10" fill="url(#glass-frost-live-Tgrn)" opacity="0.86" mask="url(#glass-frost-live-fill)"/><path d="M7.6 24a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z" fill="none" stroke="url(#glass-frost-live-shade)" stroke-width="3.2"/><path data-role="spec" d="M7.6 24a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z" fill="none" stroke="url(#glass-frost-live-rim)" stroke-width="1.4"/></g><path d="M7.6 24a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z" fill="none" style="stroke:var(--g-line,rgba(16,20,40,.16))" stroke-width=".5"/></g><path d="M9.21 22.8A3.5 3.5 0 0 1 11.59 20.62" fill="none" style="stroke:var(--g-spec,rgba(255,255,255,.96))" stroke-width="1" stroke-linecap="round"/></g></svg></template>
+<!--ICONS:END-->
+
+<script type="module">
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore, createContext, useContext } from 'react';
+import { createRoot } from 'react-dom/client';
+import htm from 'htm';
+import { motion, AnimatePresence, MotionConfig, LayoutGroup, animate } from 'motion/react';
+import { DialRoot, DialTimeline, useDialKit, useDialTimeline } from 'dialkit';
+
+const html = htm.bind(React.createElement);
+const M = motion;
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 1. MOTION TOKENS — exact conversions of Sources/App/Design/Motion.swift
+ *    SwiftUI .spring(response, dampingFraction), mass 1:
+ *    stiffness = (2π / response)²,  damping = 2 · ζ · (2π / response)
+ * ═════════════════════════════════════════════════════════════════════════ */
+const swiftSpring = (response, dampingFraction) => {
+  const w = (2 * Math.PI) / response;
+  return { type: 'spring', stiffness: +(w * w).toFixed(1), damping: +(2 * dampingFraction * w).toFixed(2), mass: 1 };
+};
+const TOKENS = {
+  snap:   swiftSpring(0.18, 0.90),   // toggles, presses, checks
+  settle: swiftSpring(0.32, 0.82),   // layout, insert, remove
+  bounce: swiftSpring(0.45, 0.65),   // arrivals; at most one overshoot
+  fade:   { type: 'tween', duration: 0.12, ease: 'easeOut' },   // appear/disappear
+  drift:  { type: 'tween', duration: 0.60, ease: 'easeInOut' }, // ambient change
+  rmFade: { type: 'tween', duration: 0.20, ease: 'easeOut' },   // Reduce Motion crossfade (onboarding)
+  pressScale: 0.97,
+  staggerStep: 0.040,
+  staggerCap: 6,
+};
+const stagger = (i, rm) => (rm ? 0 : Math.min(i, TOKENS.staggerCap - 1) * TOKENS.staggerStep);
+
+/* Path drawing */
+const PATHS = { lockGap: 20 };   // half-gap (pt) where the lock breaks the path
+
+/* Signal physics (VISUAL_LANGUAGE §7): 600 pt/s, travel clamped 240–520 ms */
+const SIGNAL = { speed: 600, minTravel: 0.24, maxTravel: 0.52 };
+/* The whoosh WAV is pre-panned L→R and its glass ping sits 300 ms in (measured from the file). */
+const SOUND = { pingOffset: 0.30, debounce: 0.30, files: ['whoosh', 'latch.on', 'latch.off', 'arrive', 'nudge', 'tick'] };
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 2. GEOMETRY — one stage, one diagram. Window coordinates (pt).
+ *    Invariant: source leads (left), destinations trail (right).
+ * ═════════════════════════════════════════════════════════════════════════ */
+const WIN = { w: 560, h: 440 };
+const SRC = { x: 132, y: 236 };                 // centre of the app icon
+const DEV = { x: 352, w: 176, h: 60, ys: [180, 292] }; // card left edge, size, centre rows
+const POP = { w: 330, h: 188, top: 32, iconInset: 40 };  // menu-bar popover, hung under the status item
+
+function cubic(x0, y0, x1, y1) {
+  const mx = (x0 + x1) / 2;
+  const P = [[x0, y0], [mx, y0], [mx, y1], [x1, y1]];
+  const at = (t) => {
+    const u = 1 - t;
+    return [0, 1].map((k) => u * u * u * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t * t * t * P[3][k]);
+  };
+  const N = 96, lut = [0];
+  let prev = at(0), len = 0;
+  for (let i = 1; i <= N; i++) { const p = at(i / N); len += Math.hypot(p[0] - prev[0], p[1] - prev[1]); lut.push(len); prev = p; }
+  // arc-length parameterised point: constant speed along the path
+  const point = (s) => {
+    const target = Math.min(Math.max(s, 0), 1) * len;
+    let i = lut.findIndex((v) => v >= target); if (i <= 0) return at(i < 0 ? 1 : 0);
+    const t = (i - 1 + (target - lut[i - 1]) / (lut[i] - lut[i - 1] || 1)) / N;
+    return at(t);
+  };
+  return { d: `M${x0} ${y0}C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`, len, point, x0, x1 };
+}
+const pathTo = (y) => cubic(SRC.x + 46, SRC.y, DEV.x - 4, y);
+const HERO_PATH = pathTo(DEV.ys[1]);
+const HERO_TRAVEL = Math.min(SIGNAL.maxTravel, Math.max(SIGNAL.minTravel, HERO_PATH.len / SIGNAL.speed));
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 3. DOMAIN (simulated catalog). App icons are placeholders, not brand art.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const APPS = {
+  spotify: { id: 'spotify', name: 'Spotify', accent: '#1ED760', deep: '#13A44A', glyph: 'arcs' },
+  music:   { id: 'music',   name: 'Music',   accent: '#FF5A72', deep: '#E0294A', glyph: 'M' },
+  zoom:    { id: 'zoom',    name: 'Zoom',    accent: '#3B8CFF', deep: '#1F66E0', glyph: 'Z' },
+};
+const DEVICES = {
+  mac:     { uid: 'mac',     name: 'MacBook Pro Speakers', icon: 'device-builtin',    accent: '#8E96A8', system: true },
+  airpods: { uid: 'airpods', name: 'AirPods Pro',          icon: 'device-headphones', accent: '#6366F1' },
+};
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 4. SOUND — Glass palette WAVs. Rules from SoundCueToken.swift:
+ *    only on direct gestures or the onboarding payoff; never while a system
+ *    alert is up; 300 ms debounce per cue; master gain 0.25.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const Sound = (() => {
+  const pool = {}, last = {};
+  SOUND.files.forEach((n) => { try { const a = new Audio(`sounds/${n}.wav`); a.preload = 'auto'; pool[n] = a; } catch {} });
+  return {
+    play(name) {
+      const s = get();
+      if (!s.dials.soundOn || s.sys.alert) return;
+      const now = performance.now() / 1000;
+      if (last[name] && now - last[name] < SOUND.debounce) return;
+      last[name] = now;
+      const src = pool[name]; if (!src) return;
+      const a = src.cloneNode(); a.volume = Math.min(1, Math.max(0, s.dials.gain));   // master gain 0.25
+      a.play().catch(() => {});
+      setS((st) => ({ ...st, log: [...st.log.slice(-5), `${st.run.t0 ? ((now * 1000 - st.run.t0) / 1000).toFixed(2) : '0.00'}s  ♪ ${name}`] }));
+    },
+  };
+})();
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 5. STORE — one immutable state object; the scenario world, the simulated
+ *    macOS, and the onboarding coordinator state live side by side.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const LS_KEY = 'soundsplit-onboarding-proto-v1';
+const safeLoad = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch { return null; } };
+const safeSave = (v) => { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch {} };
+
+const DEFAULT_SCENARIO = { fixRelaunch: true, sound: 'playing', devices: 'both', permission: 'allow', autoAnswer: true, needsRelaunch: true, autoConfirm: true, reduceMotion: false, theme: 'system' };
+const prefersRM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
+function freshSys(sc) {
+  return {
+    playing: sc.sound === 'playing' ? ['spotify'] : [],
+    outputs: sc.devices === 'both' ? ['mac', 'airpods'] : ['mac'],
+    systemOutput: 'mac',
+    tcc: sc.permission === 'granted' ? 'granted' : 'undetermined',  // the TCC database
+    grantNeedsRelaunch: false,
+    alert: null, settingsOpen: false, relaunchSheet: false, appRunning: true,
+    routes: {},          // bundleID → device uid (the real AppAudioList model)
+  };
+}
+const freshOb = () => ({ needsRelaunch: false, step: 'preflight', context: { appBundleID: null, destinationUID: null }, permission: 'undetermined', isStartingRoute: false, errorMessage: null, completion: null, resumed: false, gen: 0 });
+
+let S = (() => {
+  const saved = safeLoad();
+  const scenario = { ...DEFAULT_SCENARIO, reduceMotion: prefersRM(), ...(saved?.scenario || {}) };
+  const sys = { ...freshSys(scenario), ...(saved?.sys || {}), alert: null, settingsOpen: false, relaunchSheet: false, appRunning: true };
+  return { scenario, sys, ob: freshOb(), saved: saved?.ob || null, run: { t0: 0, aha: 0, clicks: 0 }, log: [], dials: { soundOn: true, gain: 0.25 }, ui: { hover: null, gotoNonce: 0 } };
+})();
+const listeners = new Set();
+const get = () => S;
+function setS(fn) { S = fn(S); listeners.forEach((l) => l()); }
+const setPart = (k, patch) => setS((s) => ({ ...s, [k]: { ...s[k], ...patch } }));
+const useStore = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), get);
+function persistWorld() {
+  const s = get();
+  safeSave({ scenario: s.scenario, sys: { tcc: s.sys.tcc, grantNeedsRelaunch: s.sys.grantNeedsRelaunch, routes: s.sys.routes, playing: s.sys.playing, outputs: s.sys.outputs }, ob: s.saved });
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 6. COORDINATOR — a line-for-line mirror of OnboardingCoordinator.swift.
+ *    Same steps, events, effects, timeouts, persistence and resume rules.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const PERMISSION_TIMEOUT = 10000, PERMISSION_POLL = 2000, CATALOG_POLL = 1000;
+
+/* System seams (OnboardingDependencies.swift), simulated */
+const probe = { currentPermission: () => get().sys.tcc };   // never prompts
+const catalog = {
+  playingApps: () => get().sys.playing.filter((id) => !get().sys.routes[id]),
+  outputs: () => get().sys.outputs,
+  currentOutputName: () => DEVICES[get().sys.systemOutput].name,
+};
+let pendingAlert = null; const alertTimers = [];
+const routes = {
+  // May raise the TCC alert. Idempotent.
+  startRoute(appBundleID, outputUID) {
+    return new Promise((resolve) => {
+      const { sys, scenario } = get();
+      const finish = (r) => { if (r === 'started') setPart('sys', { routes: { ...get().sys.routes, [appBundleID]: outputUID } }); resolve(r); };
+      if (sys.tcc === 'granted') return void setTimeout(() => finish(get().sys.grantNeedsRelaunch ? 'permissionDenied' : 'started'), 220);
+      if (sys.tcc === 'denied') return void setTimeout(() => finish('permissionDenied'), 120);
+      // Undetermined: macOS shows its own alert (out of our control).
+      if (pendingAlert) { pendingAlert.waiters.push(finish); return; }
+      pendingAlert = { waiters: [finish] };
+      const slow = scenario.permission === 'slow';
+      alertTimers.push(setTimeout(() => {
+        setPart('sys', { alert: { at: performance.now() } });
+        if (get().scenario.autoAnswer) {
+          const ans = get().scenario.permission === 'deny' ? 'deny' : 'allow';
+          alertTimers.push(setTimeout(() => System.answerAlert(ans), slow ? 5000 : 1500));
+        }
+      }, slow ? 2500 : 350));
+    });
+  },
+};
+const System = {
+  answerAlert(ans) {
+    if (!get().sys.alert) return;
+    alertTimers.splice(0).forEach(clearTimeout);
+    setPart('sys', { alert: null, tcc: ans === 'allow' ? 'granted' : 'denied' });
+    persistWorld();
+    const p = pendingAlert; pendingAlert = null;
+    p?.waiters.forEach((w) => setTimeout(() => w(ans === 'allow' ? 'started' : 'permissionDenied'), 160));
+  },
+  openSettings() { setPart('sys', { settingsOpen: true }); },
+  toggleInSettings() {
+    const { sys, scenario } = get();
+    if (sys.tcc === 'granted') return;
+    setPart('sys', { tcc: 'granted', grantNeedsRelaunch: scenario.needsRelaunch, relaunchSheet: scenario.needsRelaunch });
+    persistWorld();
+  },
+  startMusic(id = 'spotify') { setPart('sys', { playing: [...new Set([...get().sys.playing, id])] }); persistWorld(); },
+  connectAirPods() { setPart('sys', { outputs: [...new Set([...get().sys.outputs, 'airpods'])] }); persistWorld(); },
+};
+
+const Coordinator = {
+  timers: [], routeToken: 0, routeInFlight: false,
+  later(ms, fn) { const id = setTimeout(fn, ms); this.timers.push(id); return id; },
+  every(ms, fn) { const id = setInterval(fn, ms); this.timers.push(id); return id; },
+  cancelEffect() { this.timers.forEach((id) => { clearTimeout(id); clearInterval(id); }); this.timers = []; },
+  cancelAll() { this.cancelEffect(); this.routeToken++; this.routeInFlight = false; setOb({ isStartingRoute: false }); },
+  ob: () => get().ob,
+  click() { setPart('run', { clicks: get().run.clicks + 1 }); },
+
+  /* init(...) — the resume rule */
+  init({ resumed = false } = {}) {
+    this.cancelAll();
+    const saved = get().saved;
+    let initial;
+    if (!saved?.step) initial = 'preflight';
+    else if (saved.step === 'complete' || saved.step === 'livesHere') initial = 'complete';
+    else if (['awaitingPermission', 'permissionDenied', 'jump'].includes(saved.step)) initial = saved.step;
+    else initial = 'preflight';
+    setS((s) => ({ ...s, ob: { ...freshOb(), step: initial, context: saved?.context || freshOb().context, resumed: resumed && initial !== 'preflight', gen: s.ob.gen + 1 } }));
+    this.save(initial);
+  },
+  begin() { if (this.ob().step !== 'complete') this.runEffects(this.ob().step); },
+  save(step) {
+    const ob = this.ob();
+    setS((s) => ({ ...s, saved: { step: step === 'livesHere' ? 'complete' : step, context: ob.context } }));
+    persistWorld();
+  },
+  transition(next) {
+    if (next === this.ob().step) return;
+    setOb({ step: next, errorMessage: null, resumed: false });
+    this.save(next);                  // persist BEFORE effects
+    this.runEffects(next);
+  },
+  runEffects(step) {
+    this.cancelEffect();
+    switch (step) {
+      case 'preflight':
+        this.later(40, () => {        // probe < 50 ms, no prompt
+          setOb({ permission: probe.currentPermission() });
+          this.transition('somethingPlaying');
+        });
+        break;
+      case 'somethingPlaying':
+      case 'chooseDestination': {
+        const tick = () => {
+          // PROPOSAL A: when something is playing, confirm the loudest app automatically.
+          if (step === 'somethingPlaying' && get().scenario.autoConfirm) {
+            const app = catalog.playingApps()[0];
+            if (app) this.confirmApp(app, { auto: true });
+          }
+        };
+        tick();
+        this.every(CATALOG_POLL, tick);
+        break;
+      }
+      case 'awaitingPermission': this.startRoute(true); break;
+      case 'permissionDenied': this.pollPermission(); break;
+      case 'complete': this.cancelAll(); break;
+      default: break;
+    }
+  },
+
+  /* Scene events (public API, same names as Swift) */
+  confirmApp(bundleID, { auto = false } = {}) {
+    if (this.ob().step !== 'somethingPlaying') return;
+    if (!auto) this.click();
+    setOb({ context: { appBundleID: bundleID, destinationUID: null } });
+    this.transition('chooseDestination');
+  },
+  confirmDestination(uid) {
+    const ob = this.ob();
+    if (ob.step !== 'chooseDestination' || ob.isStartingRoute || !ob.context.appBundleID) return;
+    this.click();
+    setOb({ context: { ...ob.context, destinationUID: uid } });
+    if (ob.permission === 'granted') { this.save(ob.step); this.startRoute(false); }
+    else this.transition('askPermission');
+  },
+  requestPermission() {
+    if (this.ob().step !== 'askPermission') return;
+    this.click();
+    // NSApplication.shared.activate() — so the alert lands on top
+    this.transition('awaitingPermission');
+  },
+  back() {
+    const ob = this.ob();
+    if (ob.step === 'chooseDestination' && !ob.isStartingRoute) { setOb({ context: { ...ob.context, destinationUID: null } }); this.transition('somethingPlaying'); }
+    else if (ob.step === 'askPermission') { setOb({ context: { ...ob.context, destinationUID: null } }); this.transition('chooseDestination'); }
+  },
+  openPrivacySettings() { if (this.ob().step === 'permissionDenied') { this.click(); System.openSettings(); } },
+  relaunch() {
+    if (this.ob().step !== 'permissionDenied') return;
+    this.click();
+    this.save(this.ob().step);
+    simulateRelaunch();
+  },
+  finishJump() { if (this.ob().step === 'jump') { this.click(); this.transition('livesHere'); } },
+  routeAnother() {
+    if (this.ob().step !== 'jump') return;
+    this.click();
+    setOb({ context: { appBundleID: null, destinationUID: null } });
+    this.transition('preflight');
+  },
+  finish() { if (this.ob().step === 'livesHere') { this.click(); this.complete('finished'); } },
+  skip() { this.click(); this.complete('skipped'); },
+  windowClosed() { this.click(); this.complete('closed'); },
+  complete(reason) { if (this.ob().step === 'complete') return; setOb({ completion: reason }); this.transition('complete'); },
+
+  /* Effects */
+  pollPermission() {
+    const tick = () => {
+      if (this.ob().step !== 'permissionDenied') return;
+      const p = probe.currentPermission();
+      setOb({ permission: p });
+      if (p === 'granted' && !this.routeInFlight && !this.ob().needsRelaunch) this.startRoute(false);
+    };
+    tick();
+    this.every(PERMISSION_POLL, tick);
+  },
+  startRoute(withTimeout) {
+    const { appBundleID, destinationUID } = this.ob().context;
+    if (!appBundleID || !destinationUID) { this.transition('chooseDestination'); return; }
+    const token = ++this.routeToken;
+    this.routeInFlight = true;
+    setOb({ isStartingRoute: true });
+    routes.startRoute(appBundleID, destinationUID).then((result) => {
+      if (token !== this.routeToken) return;
+      this.routeInFlight = false;
+      setOb({ isStartingRoute: false });
+      this.handle(result);
+    });
+    if (!withTimeout) return;
+    this.later(PERMISSION_TIMEOUT, () => {
+      // The start keeps running; a late success still moves on to the jump.
+      if (this.ob().step === 'awaitingPermission') this.transition('permissionDenied');
+    });
+  },
+  handle(result) {
+    if (!['chooseDestination', 'awaitingPermission', 'permissionDenied'].includes(this.ob().step)) return;
+    if (result === 'started') { setOb({ permission: 'granted' }); this.transition('jump'); }
+    else if (result === 'permissionDenied') {
+      // PROPOSAL B: the probe already says granted, so this failure means macOS wants a relaunch.
+      // Swift today overwrites permission with .denied here, so "Relaunch" flickers and the 2 s poll
+      // retries the start forever. Keep .granted, remember needsRelaunch, stop retrying.
+      if (get().scenario.fixRelaunch && this.ob().step === 'permissionDenied' && probe.currentPermission() === 'granted') { setOb({ needsRelaunch: true }); return; }
+      setOb({ permission: 'denied' }); this.transition('permissionDenied');
+    }
+  },
+};
+const setOb = (patch) => setPart('ob', patch);
+
+function simulateRelaunch() {
+  Coordinator.cancelAll();
+  setPart('sys', { appRunning: false, settingsOpen: false, relaunchSheet: false, alert: null });
+  pendingAlert = null; alertTimers.splice(0).forEach(clearTimeout);
+  setTimeout(() => {
+    setPart('sys', { appRunning: true, grantNeedsRelaunch: false });
+    persistWorld();
+    Coordinator.init({ resumed: true });
+    Coordinator.begin();
+  }, 1100);
+}
+
+function restartOnboarding({ resetSystem = true } = {}) {
+  Coordinator.cancelAll();
+  pendingAlert = null; alertTimers.splice(0).forEach(clearTimeout);
+  setS((s) => ({ ...s, sys: resetSystem ? freshSys(s.scenario) : { ...s.sys, alert: null, settingsOpen: false }, saved: null, run: { t0: 0, aha: 0, clicks: 0 }, log: [] }));
+  persistWorld();
+  Coordinator.init();
+  Coordinator.begin();
+}
+
+/* Scene shortcuts for review (sets state directly, then runs the step's real effects) */
+function gotoScene(key) {
+  Coordinator.cancelAll(); pendingAlert = null; alertTimers.splice(0).forEach(clearTimeout);
+  const sc = get().scenario;
+  const sys = { ...freshSys(sc), playing: ['spotify'] };
+  const ctx = { appBundleID: 'spotify', destinationUID: 'airpods' };
+  const plan = {
+    pick:     { step: 'chooseDestination', ctx: { appBundleID: 'spotify', destinationUID: null }, tcc: sys.tcc },
+    nothing:  { step: 'somethingPlaying', ctx: { appBundleID: null, destinationUID: null }, tcc: sys.tcc, playing: [] },
+    ask:      { step: 'askPermission', ctx, tcc: 'undetermined' },
+    waiting:  { step: 'awaitingPermission', ctx, tcc: 'undetermined' },
+    denied:   { step: 'permissionDenied', ctx, tcc: 'denied' },
+    jump:     { step: 'jump', ctx, tcc: 'granted', fromLock: true },
+    lives:    { step: 'livesHere', ctx, tcc: 'granted' },
+  }[key];
+  setS((s) => ({
+    ...s,
+    sys: { ...sys, tcc: plan.tcc, playing: plan.playing ?? sys.playing, routes: ['jump', 'livesHere'].includes(plan.step) ? { spotify: 'airpods' } : {} },
+    ob: { ...freshOb(), step: plan.step, context: plan.ctx, permission: plan.tcc === 'granted' ? 'granted' : plan.tcc, gen: s.ob.gen + 1, fromLock: plan.fromLock },
+    run: { t0: performance.now(), aha: 0, clicks: 0 }, log: [], ui: { ...s.ui, gotoNonce: s.ui.gotoNonce + 1 },
+  }));
+  Coordinator.save(plan.step);
+  Coordinator.runEffects(plan.step);
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 7. GLASS ICON — one <Icon> for every glyph. Drives the frosted-glass SVG
+ *    roles from the icon set: frost (milk + blur) = blocked/rest,
+ *    tint (backlight through frost) = sound present, fill = tint flowing in
+ *    from the source side, glint = arrival.
+ * ═════════════════════════════════════════════════════════════════════════ */
+let iconSeq = 0;
+const ease = { out: (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3), inOut: (t) => { t = Math.min(Math.max(t, 0), 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; } };
+
+function Icon({ name, size = 40, frost = null, dense = 0, tint = null, fill = null, glint = null, parts = null, pending = false, rm = false, title }) {
+  const host = useRef(null), nodes = useRef(null);
+  const markup = useMemo(() => {
+    const tpl = document.getElementById(`svg-${name}`);
+    const n = ++iconSeq;
+    return tpl ? tpl.innerHTML.replaceAll('glass-frost-', `gf${n}-`) : `<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="9" fill="rgba(255,255,255,.5)" stroke="rgba(0,0,0,.15)"/></svg>`;
+  }, [name]);
+  const inner = useMemo(() => ({ __html: markup }), [markup]);
+  const bind = () => {
+    const svg = host.current.querySelector('svg');
+    svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true'); svg.style.overflow = 'visible';
+    svg.querySelector('title')?.remove();
+    const roles = (r) => [...svg.querySelectorAll(`[data-role="${r}"]`)];
+    nodes.current = {
+      svg, milk: roles('milk'), blur: roles('blur'), tint: roles('tint'), fillA: roles('fillA'), fillB: roles('fillB'),
+      glint: roles('glint')[0], glintG: svg.querySelector('linearGradient[id$="gl"]'), sweep: roles('sweep')[0],
+      part: (p) => svg.querySelector(`[data-part="${p}"]`),
+    };
+  };
+  useLayoutEffect(() => {
+    let n = nodes.current;
+    if (!n || !host.current.contains(n.svg) || +n.svg.getAttribute('width') !== size) { bind(); n = nodes.current; }
+    if (frost != null) {
+      n.milk.forEach((el) => el.setAttribute('opacity', Math.min(1, frost * +el.dataset.max + dense * 0.1).toFixed(3)));
+      n.blur.forEach((el) => { const lo = +el.dataset.min, hi = +el.dataset.max; el.setAttribute('stdDeviation', (lo + frost * (hi - lo) + dense * 1.2).toFixed(3)); });
+    }
+    if (tint != null) n.tint.forEach((el) => el.setAttribute('opacity', tint.toFixed(3)));
+    if (fill != null) { n.fillA.forEach((el) => el.setAttribute('offset', Math.min(1, Math.max(0, fill)).toFixed(3))); n.fillB.forEach((el) => el.setAttribute('offset', Math.min(1, Math.max(0, fill + 0.12)).toFixed(3))); }
+    if (n.glint && n.glintG) {
+      if (glint == null || glint <= 0 || glint >= 1) n.glint.setAttribute('opacity', '0');
+      else { const c = -8 + 60 * ease.out(glint); n.glintG.setAttribute('x1', (c - 6).toFixed(2)); n.glintG.setAttribute('x2', (c + 6).toFixed(2)); n.glint.setAttribute('opacity', (Math.sin(Math.PI * glint) * 0.95).toFixed(3)); }
+    }
+    if (parts) for (const [p, v] of Object.entries(parts)) {
+      const el = n.part(p); if (!el) continue;
+      if (v.transform != null) el.setAttribute('transform', v.transform);
+      if (v.opacity != null) el.setAttribute('opacity', (+v.opacity).toFixed(3));
+    }
+  });
+  // The pending loop (MOTION.md "pending keyhole"): one soft highlight drifts across the frost.
+  useEffect(() => {
+    if (!nodes.current || !host.current.contains(nodes.current.svg)) bind();
+    const sweep = nodes.current?.sweep; if (!sweep) return;
+    if (!pending) { sweep.setAttribute('opacity', '0'); return; }
+    if (rm) { sweep.setAttribute('opacity', '.3'); sweep.setAttribute('transform', 'translate(14 0) skewX(-18)'); return; }
+    let raf, t0 = null;
+    const tick = (now) => {
+      if (t0 == null) t0 = now;
+      const ph = ((now - t0) / 1000 % 2.8) / 2.8;
+      sweep.setAttribute('transform', `translate(${(ease.inOut(ph) * 36).toFixed(2)} 0) skewX(-18)`);
+      sweep.setAttribute('opacity', (0.55 * Math.sin(Math.PI * ph)).toFixed(3));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [pending, rm, markup]);
+  return html`<span ref=${host} style=${{ display: 'inline-grid', width: size, height: size, flex: 'none' }} role=${title ? 'img' : undefined} aria-label=${title} dangerouslySetInnerHTML=${inner} />`;
+}
+const scaleAbout = (sx, sy, ox, oy) => `translate(${ox} ${oy}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-ox} ${-oy})`;
+
+function AppIcon({ app, size = 64 }) {
+  const a = APPS[app];
+  const glyph = a.glyph === 'arcs'
+    ? html`<svg viewBox="0 0 24 24" fill="none" stroke="#0B2E17" stroke-width="2.4" stroke-linecap="round"><path d="M5 9.2c4.6-1.6 9.6-1.2 14 1.1"/><path d="M6 12.9c3.8-1.2 7.9-.9 11.4.9"/><path d="M7 16.3c3-.9 6.1-.7 8.8.7"/></svg>`
+    : a.glyph;
+  return html`<div className="appicon" style=${{ width: size, height: size, background: `linear-gradient(160deg, ${a.accent}, ${a.deep})`, fontSize: size * 0.44 }} aria-hidden="true">${glyph}</div>`;
+}
+
+/* small helper: tween a number with Motion (respects Reduce Motion) */
+function useTween(target, transition, rm) {
+  const [v, setV] = useState(target);
+  const cur = useRef(target);
+  useEffect(() => {
+    const ctl = animate(cur.current, target, { ...(rm ? TOKENS.rmFade : transition), onUpdate: (x) => { cur.current = x; setV(x); } });
+    return () => ctl.stop();
+  }, [target, rm]);
+  return v;
+}
+
+/* Storyboard stage hook: a single integer drives a scene's entrance. */
+function useStage(timing, trigger, rm) {
+  const keys = Object.values(timing);
+  const [stage, setStage] = useState(rm ? keys.length : 0);
+  const played = useRef(null);
+  useEffect(() => {
+    // Skip (Reduce Motion or a relaunch resume) lands on the final stage; an already-played
+    // trigger never replays just because skipping turned off.
+    if (rm || played.current === trigger) { played.current = trigger; setStage(keys.length); return; }
+    played.current = trigger;
+    setStage(0);
+    const timers = keys.map((ms, i) => setTimeout(() => setStage(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [trigger, rm]);
+  return stage;
+}
+
+const DialsCtx = createContext(null);
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene "Arrive + Pick"
+ *   (somethingPlaying → chooseDestination; Proposal A merges them)
+ *
+ *    0ms   window clears in: opacity 0→1, scale .97→1, blur 0→30 (settle)
+ *  120ms   Spotify rises 24pt → 0 (bounce), opacity over 180ms
+ *  200ms   title "Where should Spotify play?" (fade)
+ *  300ms   breathing ring + "playing" (honest pre-permission, not a meter)
+ *  360ms   device cards rise 12pt → 0, stagger 40ms (settle)
+ *  480ms   pulse leaves Spotify → MacBook speakers at 600pt/s;
+ *          Mac base recoils 1.03 on arrival (bounce). No sound.
+ *  click   card press .97 (snap)                 [cue latch.on]
+ * ───────────────────────────────────────────────────────── */
+const ARRIVE_TIMING = {
+  sourceRise:  120,   // app icon rises in
+  title:       200,   // title fades in
+  ring:        300,   // breathing "playing" ring
+  devices:     360,   // device cards stagger in
+  pulse:       480,   // one pulse shows where the sound goes now
+};
+const SOURCE = { riseFrom: 24, ringBreath: 2.4, ringScale: 1.07 };
+const CARDS = { riseFrom: 12, hoverLift: 2 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene "Nothing playing" (somethingPlaying)
+ *
+ *    0ms   window clears in
+ *  120ms   three recent apps fan in (−12°, 0°, +12°), frosted at rest,
+ *          stagger 40ms (settle)
+ *  200ms   title "Play something."
+ *  360ms   destinations fade in at 40% (not interactive yet)
+ *  poll    re-detect every 1 s; on sound the playing app clears,
+ *          siblings tuck behind it and fade (settle), it flies to the
+ *          source spot (shared layout) → Arrive + Pick from 300ms
+ * ───────────────────────────────────────────────────────── */
+const NOTHING_TIMING = { fan: 120, title: 200, devices: 360 };
+const FAN = { apps: ['music', 'spotify', 'zoom'], angles: [-12, 0, 12], spread: 40, size: 56 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scenes "Frame / Wait / Recover"
+ *   (askPermission → awaitingPermission → permissionDenied)
+ *
+ *    0ms   staged path: dotted → clear glass, still untinted
+ *   60ms   frosted lock drops onto the path midpoint from −8pt (snap)
+ *  120ms   "One permission." + one sentence + Continue (fade)
+ *  Continue → stage dims to 55% except path + lock; "macOS is asking."
+ *  loop    soft highlight drifts across the frost, 2.8 s (pending)
+ * 5000ms   hint "Don't see it? It may be behind this window."
+ *  deny    frost thickens, tint drains to cool grey, path dims to 40%
+ *          over drift. No shake. No sound.
+ *  grant   (probe) switch picture flips on (snap), lock warms
+ * ───────────────────────────────────────────────────────── */
+const FRAME_TIMING = { lockDrop: 60, copy: 120 };
+const WAIT = { dim: 0.55, hintAfter: 5000 };
+const LOCK = { dropFrom: -8, size: 84, pathY: 30 / 48 };   // the lock glyph sits on its path at y=30 of 48
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene "Lives here" (livesHere)
+ *
+ *    0ms   window folds into the menu-bar popover (settle); app and
+ *          device icons fly into the row (shared layout)
+ *  420ms   menu-bar mark: one pulse along the wave, splitting into both
+ *          branches (first launch only)
+ *  520ms   footer "SoundSplit lives here. ⌥⌘S opens it." rises 4pt (settle)
+ *  Got it → popover closes into the icon (settle) → complete
+ * ───────────────────────────────────────────────────────── */
+const LIVES_TIMING = { markPulse: 420, callout: 520 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — "The Jump" (the hero; DialKit timeline)
+ *   0 = macOS granted access. Seconds in the timeline.
+ *
+ *    0ms   key turns: lock dips 1pt (60ms ease-out), settles back
+ *   60ms   shackle lifts 5u (snap)                  [cue latch.on]
+ *  170ms   shackle swings open −22° (settle)
+ *  300ms   frost thins, backlight blooms (280ms ease-out)
+ *  660ms   lock melts into the path: fade, scale .9, gap closes
+ *  780ms   signal leaves: Spotify recoils 3pt (bounce)
+ *  780ms   bead travels; tint fills behind it (182pt / 600pt/s = 300ms)
+ *  780ms   Spotify→Mac tint drains receiver → source (drift)
+ *  780ms   whoosh starts; its ping is 300ms in      [cue whoosh]
+ * 1080ms   ARRIVAL: glint L→R, jelly squash (bounce)  [ping] = the aha
+ * 1080ms   AirPods backlight + window mesh bloom (drift)
+ * 1140ms   "Hear that?"   1220ms volume   1280ms actions
+ *          (arrive/whoosh/title are derived: change the path and they follow)
+ * ───────────────────────────────────────────────────────── */
+const JUMP_TIMING = {
+  keyTurn:  0,
+  shackle:  0.06,
+  swing:    0.17,
+  defrost:  0.30,
+  dissolve: 0.66,
+  leave:    0.78,
+};
+JUMP_TIMING.arrive  = +(JUMP_TIMING.leave + HERO_TRAVEL).toFixed(3);
+JUMP_TIMING.whoosh  = +(JUMP_TIMING.arrive - SOUND.pingOffset).toFixed(3);
+JUMP_TIMING.title   = +(JUMP_TIMING.arrive + 0.06).toFixed(3);
+JUMP_TIMING.volume  = +(JUMP_TIMING.title + 0.08).toFixed(3);
+JUMP_TIMING.actions = +(JUMP_TIMING.volume + 0.06).toFixed(3);
+
+const EASE_OUT = [0.16, 1, 0.3, 1];
+const JUMP_TIMELINE = {
+  duration: 2.4,
+  unlock: {
+    keyTurn:  { at: JUMP_TIMING.keyTurn, from: { y: 0 }, steps: [
+                  { duration: 0.06, to: { y: 1 }, transition: { type: 'easing', duration: 0.06, ease: [0, 0, 0.58, 1] } },
+                  { duration: 0.32, to: { y: 0 }, transition: TOKENS.settle } ] },
+    shackle:  { at: JUMP_TIMING.shackle, from: { lift: 0 }, to: { lift: -5 }, transition: TOKENS.snap },
+    swing:    { at: JUMP_TIMING.swing, from: { deg: 0 }, to: { deg: -22 }, transition: TOKENS.settle },
+    defrost:  { at: JUMP_TIMING.defrost, duration: 0.28, from: { frost: 1, backlight: 0 }, to: { frost: 0, backlight: 1 }, transition: { type: 'easing', duration: 0.28, ease: EASE_OUT } },
+    dissolve: { at: JUMP_TIMING.dissolve, duration: 0.12, from: { opacity: 1, scale: 1, gap: 1 }, to: { opacity: 0, scale: 0.9, gap: 0 }, transition: { type: 'easing', duration: 0.12, ease: [0, 0, 0.58, 1] } },
+  },
+  signal: {
+    recoil:   { at: JUMP_TIMING.leave, from: { x: 0 }, steps: [
+                  { duration: 0.07, to: { x: -3 }, transition: { type: 'easing', duration: 0.07, ease: [0, 0, 0.58, 1] } },
+                  { duration: 0.4, to: { x: 0 }, transition: TOKENS.bounce } ] },
+    travel:   { at: JUMP_TIMING.leave, duration: HERO_TRAVEL, from: { p: 0 }, to: { p: 1 }, transition: { type: 'easing', duration: HERO_TRAVEL, ease: [0.3, 0, 0.2, 1] } },
+    drain:    { at: JUMP_TIMING.leave, duration: 0.6, from: { fill: 1 }, to: { fill: 0 }, transition: { type: 'easing', duration: 0.6, ease: [0.42, 0, 0.58, 1] } },
+  },
+  arrival: {
+    glint:    { at: JUMP_TIMING.arrive, duration: 0.42, from: { g: 0 }, to: { g: 1 }, transition: { type: 'easing', duration: 0.42, ease: [0, 0, 1, 1] } },
+    squash:   { at: JUMP_TIMING.arrive, from: { s: 0 }, steps: [
+                  { duration: 0.06, to: { s: 1 }, transition: { type: 'easing', duration: 0.06, ease: [0, 0, 0.58, 1] } },
+                  { duration: 0.5, to: { s: 0 }, transition: TOKENS.bounce } ] },
+    bloom:    { at: JUMP_TIMING.arrive, duration: 0.6, from: { tint: 0, mesh: 0 }, to: { tint: 1, mesh: 1 }, transition: { type: 'easing', duration: 0.6, ease: [0.42, 0, 0.58, 1] } },
+  },
+  marks: {
+    cueLatch:  { at: JUMP_TIMING.shackle, duration: 0 },   // sound: latch.on (shackle click)
+    cueWhoosh: { at: JUMP_TIMING.whoosh, duration: 0 },    // sound: whoosh starts
+    ping:      { at: JUMP_TIMING.arrive, duration: 0 },    // the aha: ping lands with the glint
+    title:     { at: JUMP_TIMING.title, duration: 0 },     // "Hear that?"
+    volume:    { at: JUMP_TIMING.volume, duration: 0 },    // volume slider appears
+    actions:   { at: JUMP_TIMING.actions, duration: 0 },   // Done / Another app
+  },
+};
+
+/* values the Jump renders when it is not being played (pre-jump and final) */
+const PRE_JUMP = { dip: 0, lift: 0, deg: 0, frost: 1, backlight: 0, lockOpacity: 1, lockScale: 1, gap: 1, recoil: 0, p: 0, drain: 1, glint: 0, squash: 0, tint: 0, mesh: 0, title: false, volume: false, actions: false, latch: false, ping: false, whoosh: false };
+const POST_JUMP = { dip: 0, lift: -5, deg: -22, frost: 0, backlight: 1, lockOpacity: 0, lockScale: 0.9, gap: 0, recoil: 0, p: 1, drain: 0, glint: 0, squash: 0, tint: 1, mesh: 1, title: true, volume: true, actions: true, latch: true, ping: true, whoosh: true };
+function sampleJump(tl) {
+  const u = tl.unlock, s = tl.signal, a = tl.arrival, m = tl.marks;
+  return {
+    dip: u.keyTurn.current.y, lift: u.shackle.current.lift, deg: u.swing.current.deg,
+    frost: u.defrost.current.frost, backlight: u.defrost.current.backlight,
+    lockOpacity: u.dissolve.current.opacity, lockScale: u.dissolve.current.scale, gap: u.dissolve.current.gap,
+    recoil: s.recoil.current.x, p: s.travel.current.p, drain: s.drain.current.fill,
+    glint: a.glint.current.g, squash: a.squash.current.s, tint: a.bloom.current.tint, mesh: a.bloom.current.mesh,
+    title: m.title.started, volume: m.volume.started, actions: m.actions.started, latch: m.cueLatch.started, ping: m.ping.started, whoosh: m.cueWhoosh.started,
+  };
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 8. THE WINDOW — one continuous stage. Scenes change the picture; they
+ *    never replace it.
+ * ═════════════════════════════════════════════════════════════════════════ */
+function OnboardingWindow({ deskSize }) {
+  const s = useStore();
+  const D = useContext(DialsCtx);
+  const { ob, sys, scenario } = s;
+  const rm = scenario.reduceMotion;
+  const step = ob.step;
+  const app = ob.context.appBundleID;
+  const dest = ob.context.destinationUID;
+  const playingApps = catalog.playingApps();
+
+  /* ── The Jump timeline ── */
+  // TODO(production): DialKit's clip.current values are the scrubbable authoring preview.
+  // Replace them with equivalent real SwiftUI animations (KeyframeAnimator + the Motion tokens)
+  // using the tuned timeline timings, then remove useDialTimeline and <DialTimeline />.
+  const tl = useDialTimeline('The Jump', JUMP_TIMELINE, { id: 'soundsplit-jump-v1', autoplay: false });
+  const [armed, setArmed] = useState(false);
+  window.__jump = tl;   // review hook: seek the hero from the console
+  const jumpKey = `${ob.gen}-${step === 'jump'}`;
+  useEffect(() => {
+    if (step !== 'jump') { setArmed(false); return; }
+    if (rm || ob.resumed) {
+      tl.seek(JUMP_TIMELINE.duration); setArmed(true);
+      // Reduce Motion keeps the sound (UX_REVIEW §3): the ping lands with the 200 ms crossfade.
+      if (rm && !ob.resumed && dest !== sys.systemOutput) { Sound.play('whoosh'); const t = setTimeout(() => finishAha(), SOUND.pingOffset * 1000); return () => clearTimeout(t); }
+      finishAha(true); return;
+    }
+    const fromLock = ob.fromLock ?? get().saved?.fromLock ?? Coordinator._hadLock;
+    tl.replay();
+    const offset = fromLock ? 0 : JUMP_TIMING.leave;
+    if (offset) tl.seek(offset);
+    setArmed(true);
+    // Sound is attached to the real event (entering .jump), scheduled from the timeline's tuned marker times.
+    const timers = [];
+    const at = (sec, fn) => { const ms = (sec - offset) * 1000; if (ms >= 0) timers.push(setTimeout(fn, ms)); };
+    if (fromLock) at(tl.marks.cueLatch.at, () => Sound.play('latch.on'));
+    if (dest !== sys.systemOutput) at(tl.marks.cueWhoosh.at, () => Sound.play('whoosh'));
+    at(tl.marks.ping.at, () => finishAha());
+    return () => timers.forEach(clearTimeout);
+  }, [jumpKey]);
+  const jumpActive = (step === 'jump' && armed) || step === 'livesHere';
+  const J = step === 'livesHere' || (jumpActive && (rm || ob.resumed)) ? POST_JUMP : jumpActive ? sampleJump(tl) : PRE_JUMP;
+
+  /* Was there a lock on the path when the jump started? */
+  useEffect(() => { if (['askPermission', 'awaitingPermission', 'permissionDenied'].includes(step)) Coordinator._hadLock = true; if (step === 'chooseDestination' || step === 'preflight') Coordinator._hadLock = false; }, [step]);
+
+  /* ── Entrance stages ── */
+  const shown = !['preflight', 'complete'].includes(step) && sys.appRunning;
+  const arriveStage = useStage(ARRIVE_TIMING, `${ob.gen}-${app}`, rm || ob.resumed);
+  const nothingStage = useStage(NOTHING_TIMING, ob.gen, rm || ob.resumed);
+  const frameStage = useStage(FRAME_TIMING, `${ob.gen}-${dest}`, rm || ob.resumed);
+  useEffect(() => { if (shown && !get().run.t0) setPart('run', { t0: performance.now() }); }, [shown]);
+
+  /* ── What the stage shows ── */
+  const showSource = !!app || (step === 'somethingPlaying' && playingApps.length && !scenario.autoConfirm);
+  const sourceApp = app || playingApps[0];
+  const nothing = step === 'somethingPlaying' && !playingApps.length;
+  const showDevices = ['chooseDestination', 'askPermission', 'awaitingPermission', 'permissionDenied', 'jump'].includes(step) || nothing;
+  const staged = ['askPermission', 'awaitingPermission', 'permissionDenied'].includes(step) || (step === 'jump');
+  const lockVisible = ['askPermission', 'awaitingPermission', 'permissionDenied'].includes(step) || (step === 'jump' && J.lockOpacity > 0.001);
+  const waiting = step === 'awaitingPermission';
+  const denied = step === 'permissionDenied';
+  const deniedGranted = denied && ob.permission === 'granted';
+  const outputs = sys.outputs;
+  const deviceRows = outputs.map((uid, i) => ({ ...DEVICES[uid], y: DEV.ys[i] ?? DEV.ys[0] }));
+  const slotVisible = outputs.length === 1 && showDevices && !nothing;
+  const destRow = deviceRows.find((r) => r.uid === dest) || deviceRows[1];
+  const destPath = destRow ? pathTo(destRow.y) : HERO_PATH;
+  const macRow = deviceRows.find((r) => r.uid === 'mac');
+  const macPath = pathTo(macRow.y);
+  const hover = s.ui.hover;
+  const appA = APPS[sourceApp] || APPS.spotify;
+  const destA = DEVICES[dest] || DEVICES.airpods;
+  const musicOnMac = showSource && sys.playing.includes(sourceApp) && !nothing;
+
+  /* lock glass state: frost=blocked; dense+cool when denied; warms on grant */
+  const lockFrost = useTween(denied && !deniedGranted ? 1 : deniedGranted ? 0.55 : 1, TOKENS.drift, rm);
+  const lockDense = useTween(denied && !deniedGranted ? 1 : 0, TOKENS.drift, rm);
+  const lockTint = useTween(denied && !deniedGranted ? 0.22 : 0, TOKENS.drift, rm);   // tint drains to cool grey
+  const halfDim = denied && !deniedGranted ? 0.4 : 1;
+  const midPt = destPath.point(0.5);
+
+  /* window rect: centred window → menu-bar popover */
+  const winRect = step === 'livesHere'
+    ? { left: Math.max(12, Math.min(deskSize.w - POP.w - 8, deskSize.iconX - POP.w + POP.iconInset)), top: POP.top, width: POP.w, height: POP.h, opacity: 1, scale: 1 }
+    : { left: (deskSize.w - WIN.w) / 2, top: Math.max(44, (deskSize.h - WIN.h) / 2 + 6), width: WIN.w, height: WIN.h, opacity: 1, scale: 1 };
+
+  const T = (tr) => (rm ? TOKENS.rmFade : tr);
+  const title = sceneTitle(step, { s, appA, destA, deniedGranted, J, nothing, playing: playingApps.length });
+  const dimRest = waiting ? WAIT.dim : 1;
+
+  if (!shown) return null;
+  return html`
+    <${M.div}
+      className="win"
+      role="dialog" aria-modal="false" aria-labelledby="ob-title"
+      initial=${ob.resumed ? false : { ...winRect, opacity: 0, scale: 0.97 }}
+      animate=${winRect}
+      exit=${{ opacity: 0, scale: 0.92, transition: T(TOKENS.settle) }}
+      transition=${T(D.springs.settle)}
+      style=${{ transformOrigin: step === 'livesHere' ? '85% 0%' : '50% 50%' }}>
+
+      <${MeshField} source=${appA.accent} dest=${destA.accent} sourceOn=${showSource} mesh=${J.mesh} rm=${rm} />
+
+      ${step !== 'livesHere' && html`
+        <button className="close" aria-label="Close" onClick=${() => Coordinator.windowClosed()}></button>
+        <div className="corner">
+          <button className="iconbtn" aria-pressed=${s.dials.soundOn} aria-label=${s.dials.soundOn ? 'Sounds on' : 'Sounds off'} title="Play sounds"
+            onClick=${() => setPart('dials', { soundOn: !s.dials.soundOn })}>
+            <${SpeakerGlyph} on=${s.dials.soundOn} />
+          </button>
+        </div>`}
+
+      <${AnimatePresence} mode="popLayout" initial=${false}>
+        ${step === 'livesHere'
+          ? html`<${PopoverRow} key="pop" app=${app} dest=${dest} rm=${rm} gen=${ob.gen} />`
+          : html`
+          <div key="stage" className=${`diagram ${rm ? 'rm' : ''}`}>
+            <svg className="paths" width=${WIN.w} height=${WIN.h} viewBox=${`0 0 ${WIN.w} ${WIN.h}`}>
+              <defs>
+                ${deviceRows.map((r) => html`
+                  <linearGradient key=${r.uid} id=${`tint-${r.uid}`} gradientUnits="userSpaceOnUse" x1=${SRC.x + 46} y1="0" x2=${DEV.x} y2="0">
+                    <stop offset="0" stopColor=${appA.accent} />
+                    <stop offset="1" stopColor=${r.accent} />
+                  </linearGradient>`)}
+              </defs>
+              <g style=${{ opacity: dimRest, transition: 'opacity .4s ease' }}>
+                ${macRow && showDevices && !nothing && html`
+                  <${PathGlass} key="mac" path=${macPath} mode="solid"
+                    tint=${musicOnMac ? (step === 'jump' || step === 'livesHere' ? J.drain : 1) : 0}
+                    tintId="tint-mac" live=${musicOnMac && J.drain > 0.5} rm=${rm}
+                    dotted=${musicOnMac ? 1 - J.drain : 1} />`}
+                ${deviceRows.filter((r) => r.uid !== 'mac' && r.uid !== dest).map((r) => html`
+                  <${PathGlass} key=${r.uid} path=${pathTo(r.y)} mode="dotted" preview=${hover === r.uid && step === 'chooseDestination'} opacityAll=${nothing ? 0.4 : 1} rm=${rm} />`)}
+                ${slotVisible && html`<${PathGlass} key="slot" path=${pathTo(DEV.ys[1])} mode="calling" rm=${rm} />`}
+                ${nothing && macRow && html`<${PathGlass} key="mac-n" path=${macPath} mode="dotted" opacityAll=${0.4} rm=${rm} />`}
+              </g>
+              ${dest && destRow && html`
+                <${PathGlass} key="dest" path=${destPath} mode=${staged ? 'clear' : 'dotted'}
+                  gap=${lockVisible || step !== 'jump' ? J.gap : 0} halfDim=${halfDim}
+                  tint=${J.p} tintFill=${J.p} tintId=${`tint-${dest}`} live=${step === 'jump' && J.p >= 1} rm=${rm} />`}
+              ${step === 'jump' && !rm && J.p > 0 && J.p < 1 && html`<${Bead} path=${destPath} p=${J.p} accent=${appA.accent} />`}
+              ${arriveStage >= 5 && step === 'chooseDestination' && musicOnMac && html`<${PulseOnce} key=${`pulse-${ob.gen}`} path=${macPath} accent=${appA.accent} rm=${rm} />`}
+            </svg>
+
+            ${nothing
+              ? html`<${Fan} stage=${nothingStage} rm=${rm} D=${D} gen=${ob.gen} />`
+              : showSource && html`<${SourceNode} app=${sourceApp} stage=${arriveStage} recoil=${J.recoil} dim=${dimRest} rm=${rm} D=${D}
+                    playing=${sys.playing.includes(sourceApp)} canSwap=${step === 'chooseDestination' && playingApps.length > 1} gen=${ob.gen} />`}
+
+            ${showDevices && deviceRows.map((r, i) => html`
+              <${DeviceCard} key=${r.uid} row=${r} i=${i} rm=${rm} D=${D} gen=${ob.gen}
+                stage=${nothing ? (nothingStage >= 3 ? 9 : 0) : arriveStage} inert=${nothing}
+                current=${r.uid === sys.systemOutput} isDest=${r.uid === dest}
+                selectable=${step === 'chooseDestination' && r.uid !== sys.systemOutput && !ob.isStartingRoute}
+                dim=${r.uid === dest ? 1 : dimRest}
+                receiving=${r.uid === dest && (step === 'jump')} J=${J}
+                musicHere=${r.uid === 'mac' ? musicOnMac && J.drain > 0.5 : false}
+                afterJump=${J.title}
+                pulseLand=${arriveStage >= 5 && r.uid === 'mac' && musicOnMac && step === 'chooseDestination'}
+                onPick=${() => { Sound.play('latch.on'); Coordinator.confirmDestination(r.uid); }} />`)}
+            ${slotVisible && html`<${Slot} rm=${rm} />`}
+
+            ${dest && lockVisible && html`
+              <${M.div} className="lockwrap" key=${`lock-${dest}`}
+                style=${{ left: midPt[0] - LOCK.size / 2, top: midPt[1] - LOCK.size * LOCK.pathY, width: LOCK.size, height: LOCK.size,
+                  ...(step === 'jump' ? { '--g-sil-hi': hexA(destA.accent, 1), '--g-sil-lo': hexA(appA.accent, 1) } : {}) }}
+                initial=${ob.resumed || rm ? { opacity: rm ? 0 : 1 } : { opacity: 0, y: LOCK.dropFrom }}
+                animate=${{ opacity: frameStage >= 1 ? J.lockOpacity : 0, y: frameStage >= 1 ? J.dip : LOCK.dropFrom, scale: J.lockScale }}
+                transition=${step === 'jump' ? { duration: 0 } : T(D.springs.snap)}>
+                <${Icon} name="lock" size=${LOCK.size} rm=${rm} pending=${waiting}
+                  frost=${step === 'jump' ? J.frost : lockFrost} dense=${lockDense}
+                  tint=${step === 'jump' ? 0.85 * J.backlight : lockTint}
+                  parts=${{
+                    path: { opacity: 0 },
+                    shackle: { transform: `translate(0 ${J.lift.toFixed(3)}) rotate(${J.deg.toFixed(3)} 18.6 24)` },
+                    keyhole: { opacity: denied && !deniedGranted ? 0.35 : 1 },
+                  }} />
+              <//>`}
+
+            ${denied && html`<${DeniedSwitch} granted=${deniedGranted} rm=${rm} D=${D} />`}
+          </div>`}
+      <//>
+
+      ${step !== 'livesHere' && html`
+        <div className="titles" aria-live="polite">
+          <${AnimatePresence} mode="wait" initial=${false}>
+            <${M.div} key=${title.key}
+              initial=${{ opacity: 0, y: rm ? 0 : 4 }}
+              animate=${{ opacity: title.show ? 1 : 0, y: 0 }}
+              exit=${{ opacity: 0, y: rm ? 0 : -4 }}
+              transition=${T(TOKENS.fade)}>
+              <h2 className="title" id="ob-title">${title.text}</h2>
+              ${title.sub && html`<p className="subtitle">${title.sub}</p>`}
+            <//>
+          <//>
+        </div>`}
+
+      ${step !== 'livesHere' && html`<${ActionBar} step=${step} J=${J} s=${s} nothing=${nothing} rm=${rm} D=${D} deniedGranted=${deniedGranted} />`}
+    <//>`;
+}
+
+function finishAha(skip) {
+  const r = get().run;
+  if (r.aha || !r.t0) return;
+  setPart('run', { aha: skip ? -1 : performance.now() });
+}
+
+function sceneTitle(step, { appA, destA, deniedGranted, J, nothing, playing, s }) {
+  const waitHint = s.ui.waitHint;
+  switch (step) {
+    case 'somethingPlaying':
+      return nothing ? { key: 'nothing', text: 'Play something.', show: true } : { key: 'playing', text: `${appA.name} is playing.`, show: true };
+    case 'chooseDestination':
+      return { key: 'pick', text: `Where should ${appA.name} play?`, sub: 'Everything else stays where it is.', show: true };
+    case 'askPermission':
+      return { key: 'ask', text: 'One permission.', sub: html`macOS will ask to allow <em>System Audio Recording</em>\u00a0— only to move ${appA.name}’s sound, never saved.`, show: true };
+    case 'awaitingPermission':
+      return { key: 'wait', text: '\u00a0', show: false };   // copy moves to the bottom edge: the alert covers the top
+    case 'permissionDenied':
+      return deniedGranted
+        ? { key: 'granted', text: 'Allowed.', show: true }   // the switch picture and the Relaunch button say the rest
+        : { key: 'denied', text: 'macOS said no — easy to fix.', show: true };
+    case 'jump':
+      return J.title ? { key: 'hear', text: 'Hear that?', sub: `${appA.name} now plays on ${destA.name}.`, show: true } : { key: 'jumping', text: ' ', show: false };
+    default:
+      return { key: step, text: ' ', show: false };
+  }
+}
+
+/* window mesh: the only large colour field, made only from source and destination accents */
+function MeshField({ source, dest, sourceOn, mesh, rm }) {
+  const srcOn = useTween(sourceOn ? 1 : 0, TOKENS.drift, rm);
+  return html`<div className="mesh" aria-hidden="true" style=${{
+    background: `radial-gradient(60% 80% at 8% 62%, ${hexA(source, 0.20 * srcOn)}, transparent 70%), radial-gradient(60% 80% at 96% 70%, ${hexA(dest, 0.24 * mesh)}, transparent 70%)`,
+  }} />`;
+}
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`; };
+
+/* A path drawn as a glass tube. mode: dotted (possible) | clear (chosen, no sound) | solid (sound flows) | calling (waiting for a device) */
+function PathGlass({ path, mode, tint = 0, tintFill = 1, tintId, live, preview, opacityAll = 1, gap = 0, halfDim = 1, dotted = 0, rm }) {
+  const L = path.len;
+  const g = gap * PATHS.lockGap;
+  const dash = g > 0.5 ? `${(L / 2 - g).toFixed(1)} ${(2 * g).toFixed(1)} ${L.toFixed(1)}` : undefined;
+  if (mode === 'dotted' || mode === 'calling') {
+    return html`<g style=${{ opacity: opacityAll }}>
+      <path d=${path.d} fill="none" stroke="var(--path-dot)" strokeWidth=${preview ? 4.5 : 4} strokeLinecap="round" strokeDasharray="0 10"
+        className=${preview || mode === 'calling' ? 'dots-flow' : ''} style=${{ opacity: preview ? 1 : mode === 'calling' ? 0.8 : 0.85, transition: 'opacity .12s' }} />
+    </g>`;
+  }
+  const tintOpacity = mode === 'solid' ? tint : tint > 0 ? 1 : 0;
+  const fillLen = Math.max(0, Math.min(1, tintFill)) * L;
+  return html`<g className="path-fade" style=${{ opacity: opacityAll * halfDim }}>
+    ${dotted > 0.01 && html`<path d=${path.d} fill="none" stroke="var(--path-dot)" strokeWidth="4" strokeLinecap="round" strokeDasharray="0 10" style=${{ opacity: dotted * 0.85 }} />`}
+    <g style=${{ opacity: 1 - dotted }}>
+      <path d=${path.d} fill="none" stroke="var(--path-line)" strokeWidth="6.5" strokeLinecap="round" strokeDasharray=${dash} />
+      <path d=${path.d} fill="none" stroke="var(--path-glass)" strokeWidth="5" strokeLinecap="round" strokeDasharray=${dash} />
+      ${tintId && html`<path className="path-tint" d=${path.d} fill="none" stroke=${`url(#${tintId})`} strokeWidth="4" strokeLinecap="round"
+        strokeDasharray=${mode === 'solid' || rm ? dash : `${fillLen.toFixed(1)} ${(L + 20).toFixed(1)}`}
+        style=${{ opacity: mode === 'solid' ? tint * 0.9 : rm ? (tint > 0 ? 0.9 : 0) : tintOpacity * 0.9 }} />`}
+      ${live && !rm && html`<path d=${path.d} fill="none" stroke="rgba(255,255,255,.75)" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="3 45" className="live-flow" />`}
+      <path d=${path.d} fill="none" stroke="var(--path-spec)" strokeWidth="1" strokeLinecap="round" transform="translate(0 -1.3)" strokeDasharray=${dash} style=${{ opacity: 0.8 }} />
+    </g>
+  </g>`;
+}
+
+/* the travelling signal: a glass bead (circles only for points in time) */
+function Bead({ path, p, accent }) {
+  const [x, y] = path.point(p);
+  return html`<g transform=${`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
+    <circle r="6.5" fill="rgba(255,255,255,.95)" stroke=${accent} strokeWidth="2" />
+    <circle r="2" cx="-1.6" cy="-1.8" fill="#fff" />
+  </g>`;
+}
+
+/* entrance: one pulse shows where the sound goes right now (no sound) */
+function PulseOnce({ path, accent, rm }) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    if (rm) return;
+    const dur = Math.min(SIGNAL.maxTravel, Math.max(SIGNAL.minTravel, path.len / SIGNAL.speed));
+    const c = animate(0, 1, { duration: dur, ease: [0.3, 0, 0.2, 1], onUpdate: setP });
+    return () => c.stop();
+  }, []);
+  if (rm || p <= 0 || p >= 1) return null;
+  const [x, y] = path.point(p);
+  return html`<circle cx=${x} cy=${y} r="4" fill="#fff" stroke=${accent} strokeWidth="1.5" style=${{ opacity: Math.sin(Math.PI * p) }} />`;
+}
+
+function SourceNode({ app, stage, recoil, dim, rm, D, playing, canSwap, gen }) {
+  const a = APPS[app];
+  const [menu, setMenu] = useState(false);
+  return html`
+    <${M.div} className="source" layoutId=${`app-${app}-${gen}`}
+      style=${{ left: SRC.x - 32, top: SRC.y - 32, '--ring': hexA(a.accent, 0.55) }}
+      initial=${rm ? { opacity: 0 } : { opacity: 0, y: SOURCE.riseFrom }}
+      animate=${{ opacity: stage >= 1 ? dim : 0, y: stage >= 1 ? 0 : SOURCE.riseFrom, x: recoil }}
+      transition=${rm ? TOKENS.rmFade : { ...D.springs.bounce, opacity: { duration: 0.18, ease: 'easeOut' }, x: { duration: 0 } }}>
+      ${playing && html`
+        <${M.div} className="ring" aria-hidden="true"
+          initial=${{ opacity: 0 }}
+          animate=${rm ? { opacity: stage >= 3 ? 0.6 : 0 } : stage >= 3 ? { opacity: [0.35, 0.65, 0.35], scale: [1, SOURCE.ringScale, 1] } : { opacity: 0 }}
+          transition=${rm ? TOKENS.rmFade : { duration: SOURCE.ringBreath, repeat: Infinity, ease: 'easeInOut' }} />`}
+      <${AppIcon} app=${app} />
+      <div className="srcname">${a.name}${canSwap && html`<button className="chev" aria-label="Pick another app" onClick=${() => setMenu(!menu)}>▾</button>`}
+        ${playing && html`<span className="srcstate">playing</span>`}
+      </div>
+    <//>`;
+}
+
+function Fan({ stage, rm, D, gen }) {
+  return html`<div aria-label="Recent apps" role="img">
+    ${FAN.apps.map((id, i) => html`
+      <${M.div} key=${id} layoutId=${`app-${id}-${gen}`} className="source"
+        style=${{ left: SRC.x - FAN.size / 2 + (i - 1) * FAN.spread, top: SRC.y - FAN.size / 2, width: FAN.size, height: FAN.size, zIndex: i === 1 ? 4 : 3, filter: 'saturate(.35)', opacity: 0.85 }}
+        initial=${rm ? { opacity: 0 } : { opacity: 0, rotate: 0, y: 12 }}
+        animate=${{ opacity: stage >= 1 ? 0.8 : 0, rotate: rm ? 0 : stage >= 1 ? FAN.angles[i] : 0, y: 0 }}
+        transition=${rm ? TOKENS.rmFade : { ...D.springs.settle, delay: stagger(i, rm) }}>
+        <${AppIcon} app=${id} size=${FAN.size} />
+      <//>`)}
+  </div>`;
+}
+
+function DeviceCard({ row, i, stage, rm, D, current, isDest, selectable, dim, receiving, J, musicHere, afterJump, onPick, inert, pulseLand, gen }) {
+  const hoverRef = useRef(false);
+  const s = useStore();
+  const hovered = s.ui.hover === row.uid;
+  const [vol, setVol] = useState(80);
+  const [pressed, setPressed] = useState(false);   // press scale via state: Motion's whileTap swallowed synthetic (keyboard) clicks
+  const lastDetent = useRef(80);
+  // arrival: jelly squash, area preserved, pushed from the side the sound came from
+  const sq = receiving ? J.squash * 0.06 : 0;
+  const sx = 1 - sq, sy = 1 / sx;
+  const tint = receiving ? J.tint : 0;
+  const glint = receiving ? J.glint : 0;
+  const cap = row.uid === 'mac'
+    ? (afterJump && !musicHere ? 'Everything else' : musicHere ? 'Playing now' : '')
+    : (isDest && afterJump ? `${'Spotify'}` : '');
+  const showVol = receiving && J.volume;
+  const disabled = !selectable;
+  const keyNav = (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const cards = [...document.querySelectorAll('.dev:not([aria-disabled="true"])')];
+    const k = cards.indexOf(e.currentTarget);
+    cards[(k + (e.key === 'ArrowDown' ? 1 : cards.length - 1)) % cards.length]?.focus();
+    e.preventDefault();
+  };
+  // headphones: cups squeeze inward 1u toward the head (MOTION.md), built-in: base scales 1.03
+  const cupSq = receiving ? J.squash : 0;
+  const parts = row.icon === 'device-headphones'
+    ? { 'cup-l': { transform: `translate(${(cupSq * 1.2).toFixed(3)} 0)` }, 'cup-r': { transform: `translate(${(-cupSq * 1.2).toFixed(3)} 0)` } }
+    : { base: { transform: scaleAbout(1 + (pulseLand ? 0 : 0), 1, 24, 36) } };
+  const setH = (v) => setPart('ui', { hover: v ? row.uid : null });
+  return html`
+    <${M.button}
+      className="dev" type="button"
+      style=${{ left: DEV.x, top: row.y - DEV.h / 2, height: showVol ? 92 : DEV.h, '--dev-accent': row.accent, transformOrigin: '100% 50%' }}
+      aria-disabled=${disabled ? 'true' : 'false'}
+      aria-label=${`${row.name}${cap ? ', ' + cap : ''}`}
+      tabIndex=${inert ? -1 : 0}
+      onClick=${() => { if (!disabled) onPick(); }}
+      onMouseEnter=${() => !disabled && setH(true)} onMouseLeave=${() => setH(false)}
+      onFocus=${() => !disabled && setH(true)} onBlur=${() => setH(false)}
+      onKeyDown=${keyNav}
+      initial=${rm ? { opacity: 0 } : { opacity: 0, y: CARDS.riseFrom }}
+      onPointerDown=${() => !disabled && setPressed(true)} onPointerUp=${() => setPressed(false)} onPointerLeave=${() => setPressed(false)}
+      animate=${{ opacity: stage >= 4 ? (inert ? 0.4 : dim) : 0, y: stage >= 4 ? (hovered && !disabled && !rm ? -CARDS.hoverLift : 0) : CARDS.riseFrom, scaleX: sx, scaleY: sy, scale: pressed && !rm ? TOKENS.pressScale : 1 }}
+      transition=${rm ? TOKENS.rmFade : { ...D.springs.settle, delay: stage >= 4 && !hovered ? 0 : 0, scaleX: { duration: 0 }, scaleY: { duration: 0 }, scale: D.springs.snap }}
+      layout="size">
+      <div className="glass">
+        <div className="backlight" style=${{ opacity: Math.max(tint * D.glass.backlight, musicHere ? 0.18 : 0) }} />
+        ${glint > 0 && glint < 1 && html`<div className="glint" style=${{ transform: `translateX(${(-40 + 210 * ease.out(glint)).toFixed(1)}px) skewX(-18deg)`, opacity: Math.sin(Math.PI * glint) }} />`}
+      </div>
+      <div className="row">
+        <${M.div} layoutId=${isDest ? `dev-${row.uid}-${gen}` : undefined}>
+          <${Icon} name=${row.icon} size=${38} frost=${receiving ? 1 - 0.75 * tint : musicHere ? 0.55 : 1} tint=${receiving ? 0.86 * tint : musicHere ? 0.3 : 0} fill=${receiving ? 0.1 + 1.1 * Math.min(1, J.p) : 1.2} glint=${glint} parts=${parts} />
+        <//>
+        <div>
+          <div className="name">${row.name}</div>
+          <${AnimatePresence} mode="wait" initial=${false}>
+            <${M.div} key=${cap} className="cap" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${TOKENS.fade}>${cap || ' '}<//>
+          <//>
+        </div>
+      </div>
+      ${showVol && html`
+        <${M.div} className="vol" initial=${{ opacity: 0, y: rm ? 0 : 4 }} animate=${{ opacity: 1, y: 0 }} transition=${rm ? TOKENS.rmFade : D.springs.settle}
+          onClick=${(e) => e.stopPropagation()}>
+          <input type="range" min="0" max="100" value=${vol} aria-label=${`Spotify volume on ${row.name}`}
+            onInput=${(e) => { const v = +e.target.value; setVol(v); [0, 50, 100].forEach((d) => { if ((lastDetent.current - d) * (v - d) <= 0 && lastDetent.current !== v) Sound.play('tick'); }); lastDetent.current = v; }} />
+          <span>${vol}%</span>
+        <//>`}
+      <span className="sel" style=${{ opacity: isDest && !receiving && !afterJump ? 1 : undefined }} />
+    <//>`;
+}
+
+function Slot({ rm }) {
+  return html`<${M.div} className="slot" style=${{ left: DEV.x, top: DEV.ys[1] - DEV.h / 2 }}
+    initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} transition=${rm ? TOKENS.rmFade : { ...TOKENS.fade, delay: 0.4 }}>
+    Connect your AirPods and they’ll appear here.
+  <//>`;
+}
+
+function DeniedSwitch({ granted, rm, D }) {
+  return html`<${M.div} className="denied" initial=${{ opacity: 0, y: rm ? 0 : 8, x: '-50%' }} animate=${{ opacity: 1, y: 0, x: '-50%' }} transition=${rm ? TOKENS.rmFade : { ...D.springs.settle, delay: 0.12 }}
+      role="img" aria-label=${granted ? 'SoundSplit is allowed in System Settings' : 'In System Settings, turn on SoundSplit'}>
+    <span className="mark"><svg width="15" height="15" viewBox="0 0 48 48"><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24C29.2 24 29 12.6 35 12.6H44M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span>SoundSplit</span>
+    <span className=${`switch ${granted ? 'on' : ''}`}><${M.i} animate=${{ x: granted ? 13 : 0 }} transition=${rm ? TOKENS.rmFade : D.springs.snap} /></span>
+  <//>`;
+}
+
+function ActionBar({ step, J, s, nothing, rm, D, deniedGranted }) {
+  const appName = APPS[s.ob.context.appBundleID || catalog.playingApps()[0]]?.name || 'Spotify';
+  let left = html`<button className="link" onClick=${() => Coordinator.skip()}>Skip</button>`;
+  let right = null;
+  switch (step) {
+    case 'somethingPlaying':
+      right = nothing
+        ? html`<${AppMenu} />`
+        : html`<button className="pill primary" onClick=${() => Coordinator.confirmApp(catalog.playingApps()[0])}>Choose where it plays</button>`;
+      break;
+    case 'chooseDestination':
+      right = !s.scenario.autoConfirm ? html`<button className="link" onClick=${() => Coordinator.back()}>Back</button>` : null;
+      break;
+    case 'askPermission':
+      right = html`<button className="link" onClick=${() => Coordinator.back()}>Back</button>
+        <button className="pill primary" autoFocus onClick=${() => Coordinator.requestPermission()}>Continue</button>`;
+      break;
+    case 'awaitingPermission':
+      left = html`<${M.div} className="waiting" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} transition=${TOKENS.fade} aria-live="polite">
+        <b>macOS is asking.</b>
+        <${AnimatePresence}>${s.ui.waitHint && html`<${M.span} key="h" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${TOKENS.fade}>Don’t see it? It may be behind this window.<//>`}<//>
+      <//>`;
+      right = html`<button className="link" onClick=${() => Coordinator.skip()}>Skip</button>`;
+      break;
+    case 'permissionDenied':
+      right = deniedGranted
+        ? html`<button className="pill primary" disabled=${s.ob.permission !== 'granted'} onClick=${() => Coordinator.relaunch()}>Relaunch SoundSplit</button>`
+        : html`<button className="pill primary" onClick=${() => Coordinator.openPrivacySettings()}>Open System Settings</button>`;
+      break;
+    case 'jump':
+      left = J.actions ? html`<span />` : left;
+      right = J.actions ? html`
+        <${M.div} style=${{ display: 'flex', gap: 8 }} initial=${{ opacity: 0, y: rm ? 0 : 4 }} animate=${{ opacity: 1, y: 0 }} transition=${rm ? TOKENS.rmFade : D.springs.settle}>
+          <button className="pill" onClick=${() => Coordinator.routeAnother()}>Another app</button>
+          <button className="pill primary" autoFocus onClick=${() => Coordinator.finishJump()}>Done</button>
+        <//>` : null;
+      break;
+  }
+  return html`<div className="actions">${left}<span className="grow" />${right}</div>`;
+}
+
+function AppMenu() {
+  const [open, setOpen] = useState(false);
+  return html`<div style=${{ position: 'relative' }}>
+    <${AnimatePresence}>${open && html`
+      <${M.div} key="m" className="appmenu" role="menu" initial=${{ opacity: 0, y: 4 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0 }} transition=${TOKENS.fade}>
+        ${Object.values(APPS).map((a) => html`<button key=${a.id} role="menuitem" onClick=${() => { setOpen(false); Coordinator.confirmApp(a.id); }}><${AppIcon} app=${a.id} size=${20} /> ${a.name}</button>`)}
+      <//>`}<//>
+    <button className="link" aria-expanded=${open} onClick=${() => setOpen(!open)}>Pick an app instead</button>
+  </div>`;
+}
+
+/* the window folds into the menu-bar popover: the diagram becomes one row */
+function PopoverRow({ app, dest, rm, gen }) {
+  const a = APPS[app] || APPS.spotify, d = DEVICES[dest] || DEVICES.airpods;
+  const stage = useStage(LIVES_TIMING, gen, rm);
+  return html`<${M.div} className="pop" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${rm ? TOKENS.rmFade : { ...TOKENS.fade, delay: 0.18 }}>
+    <h3>SoundSplit</h3>
+    <div className="poprow">
+      <${M.div} layoutId=${`app-${app}-${gen}`} style=${{ width: 30, height: 30 }}><${AppIcon} app=${app} size=${30} /><//>
+      <div><div className="nm">${a.name}</div><div className="hint" style=${{ fontSize: 11 }}>playing</div></div>
+      <svg width="34" height="10" viewBox="0 0 34 10" aria-hidden="true" style=${{ marginLeft: 8 }}><path d="M1 5H29" stroke=${a.accent} stroke-width="2.5" stroke-linecap="round"/><path d="M26 1.5L31 5L26 8.5" fill="none" stroke=${a.accent} stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span className="chip" aria-label=${`Plays on ${d.name}`}>
+        <${M.span} layoutId=${`dev-${dest}-${gen}`} style=${{ display: 'inline-grid' }}><${Icon} name=${d.icon} size=${20} frost=${0.3} tint=${0.86} fill=${1.2} /><//>
+        ${d.name} ▾
+      </span>
+    </div>
+    <div className="popvol"><input type="range" defaultValue="80" aria-label=${`${a.name} volume`} /></div>
+    ${stage >= 2 && html`<${M.div} className="popfoot" initial=${{ opacity: 0, y: rm ? 0 : 4 }} animate=${{ opacity: 1, y: 0 }} transition=${rm ? TOKENS.rmFade : TOKENS.settle}>
+      <span><b>SoundSplit lives here.</b> <kbd>⌥⌘S</kbd> opens it.</span>
+      <button className="pill primary" style=${{ height: 26 }} autoFocus onClick=${() => Coordinator.finish()}>Got it</button>
+    <//>`}
+  <//>`;
+}
+
+function SpeakerGlyph({ on }) {
+  return html`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
+    ${on ? html`<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5" /><path d="M18 7a7 7 0 0 1 0 10" />` : html`<path d="M16 10l4 4M20 10l-4 4" />`}
+  </svg>`;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 9. SIMULATED macOS (not ours): menu bar, TCC alert, System Settings
+ * ═════════════════════════════════════════════════════════════════════════ */
+function MenuBar({ s, rm }) {
+  const step = s.ob.step;
+  const pulse = step === 'livesHere' && !rm;
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    if (!pulse) { setP(0); return; }
+    const t = setTimeout(() => { animate(0, 1, { duration: 0.6, ease: [0.3, 0, 0.2, 1], onUpdate: setP }); }, LIVES_TIMING.markPulse);
+    return () => clearTimeout(t);
+  }, [pulse, s.ob.gen]);
+  const live = Object.keys(s.sys.routes).length > 0;
+  return html`<div className="menubar">
+    <span className="app">Finder</span><span>File</span><span>Edit</span><span>View</span><span>Go</span>
+    <span className="spacer" />
+    ${s.sys.appRunning && html`
+      <${M.span} className=${`item ${step === 'livesHere' ? 'on' : ''}`} title="SoundSplit" id="ss-item"
+        animate=${step === 'livesHere' && !rm ? { y: [0, -2, 0] } : { y: 0 }} transition=${{ ...TOKENS.bounce, delay: LIVES_TIMING.markPulse / 1000 }}>
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24C29.2 24 29 12.6 35 12.6H44M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity=${live ? 1 : 0.85} />
+          ${p > 0 && p < 1 && html`<path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24C29.2 24 29 12.6 35 12.6H44M23.6 24C29.2 24 29 35.4 35 35.4H44" pathLength="1" fill="none" stroke="#7C83FF" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.16 1.2" stroke-dashoffset=${(0.16 - p * 1.2).toFixed(3)} />`}
+        </svg>
+      <//>`}
+    <span>Tue 6 Oct  9:41</span>
+  </div>`;
+}
+
+function MacAlert({ s, deskSize }) {
+  const a = s.sys.alert;
+  return html`<${AnimatePresence}>${a && html`
+    <${M.div} key="alert" className="alert" role="alertdialog" aria-label="macOS permission alert"
+      style=${{ left: deskSize.w / 2 - 135, top: 96 }}
+      initial=${{ opacity: 0, scale: 1.04 }} animate=${{ opacity: 1, scale: 1 }} exit=${{ opacity: 0, scale: 0.98 }} transition=${{ duration: 0.18 }}>
+      <span className="sys-tag">Simulated macOS alert</span>
+      <div className="ico"><svg width="30" height="30" viewBox="0 0 48 48"><path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24C29.2 24 29 12.6 35 12.6H44M23.6 24C29.2 24 29 35.4 35 35.4H44" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <b>“SoundSplit” would like to record system audio.</b>
+      <p>Allow access in Privacy & Security to let this app record audio from other apps.</p>
+      <div className="btns">
+        <button onClick=${() => System.answerAlert('deny')}>Don’t Allow</button>
+        <button className="def" onClick=${() => System.answerAlert('allow')}>Allow</button>
+      </div>
+    <//>`}<//>`;
+}
+
+function SettingsWindow({ s, deskSize }) {
+  const open = s.sys.settingsOpen;
+  const on = s.sys.tcc === 'granted';
+  return html`<${AnimatePresence}>${open && html`
+    <${M.div} key="settings" className="settings" style=${{ left: Math.max(16, deskSize.w - 346), top: Math.min(deskSize.h - 220, deskSize.h / 2 + 40) }}
+      initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0 }} transition=${{ duration: 0.2 }}>
+      <span className="sys-tag">Simulated System Settings</span>
+      <header><span className="dots"><i onClick=${() => setPart('sys', { settingsOpen: false })} /><i /><i /></span>Screen & System Audio Recording</header>
+      <div className="body">
+        <div className="grp">System Audio Recording Only</div>
+        <div className="rowx">
+          <span style=${{ width: 22, height: 22, borderRadius: 6, background: 'linear-gradient(160deg,#7d86ff,#4f46e5)', flex: 'none' }} />
+          <span className="grow">SoundSplit</span>
+          <button aria-label="Allow SoundSplit" aria-pressed=${on} onClick=${() => System.toggleInSettings()}>
+            <span className=${`switch ${on ? 'on' : ''}`}><${M.i} animate=${{ x: on ? 13 : 0 }} transition=${TOKENS.snap} /></span>
+          </button>
+        </div>
+        ${s.sys.relaunchSheet && html`<div className="sheet">“SoundSplit” may not be able to record audio until it is quit.
+          <div className="btns"><button onClick=${() => setPart('sys', { relaunchSheet: false })}>Later</button>
+          <button className="def" onClick=${() => { setPart('sys', { relaunchSheet: false }); if (get().ob.step === 'permissionDenied') Coordinator.relaunch(); else simulateRelaunch(); }}>Quit & Reopen</button></div></div>`}
+      </div>
+    <//>`}<//>`;
+}
+
+function Callout({ s, deskSize, rm }) {
+  const show = s.ob.step === 'livesHere';
+  const stage = useStage(LIVES_TIMING, `${s.ob.gen}-${show}`, rm);
+  return html`<${AnimatePresence}>${show && stage >= 2 && html`
+    <${M.div} key="callout" className="callout" style=${{ right: POP.right - 64 + 8, top: POP.top + POP.h + 12 }}
+      initial=${{ opacity: 0, y: rm ? 0 : 4 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0 }} transition=${rm ? TOKENS.rmFade : TOKENS.settle}>
+      <b>SoundSplit lives here.</b>
+      <div className="row"><span><kbd>⌥⌘S</kbd> opens it</span><button className="pill primary" style=${{ height: 26 }} autoFocus onClick=${() => Coordinator.finish()}>Got it</button></div>
+    <//>`}<//>`;
+}
+
+function Desktop() {
+  const s = useStore();
+  const ref = useRef(null);
+  const [size, setSize] = useState({ w: 960, h: 660, iconX: 800 });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const d = ref.current.getBoundingClientRect(), it = ref.current.querySelector('#ss-item')?.getBoundingClientRect();
+      setSize({ w: d.width, h: d.height, iconX: it ? it.left - d.left + it.width / 2 : d.width - 160 });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(ref.current); measure();
+    return () => ro.disconnect();
+  }, []);
+  // wait-hint timer (awaitingPermission, 5 s)
+  useEffect(() => {
+    setPart('ui', { waitHint: false });
+    if (s.ob.step !== 'awaitingPermission') return;
+    const t = setTimeout(() => setPart('ui', { waitHint: true }), WAIT.hintAfter);
+    return () => clearTimeout(t);
+  }, [s.ob.step, s.ob.gen]);
+  const rm = s.scenario.reduceMotion;
+  return html`<div className="desk" ref=${ref}>
+    <${MenuBar} s=${s} rm=${rm} />
+    <${LayoutGroup}>
+      <${AnimatePresence}>
+        ${s.sys.appRunning && !['preflight', 'complete'].includes(s.ob.step) && html`<${OnboardingWindow} key=${`win-${s.ob.gen}`} deskSize=${size} />`}
+      <//>
+    <//>
+    <${MacAlert} s=${s} deskSize=${size} />
+    <${SettingsWindow} s=${s} deskSize=${size} />
+    ${!s.sys.appRunning && html`<div className="relaunching">SoundSplit is relaunching…</div>`}
+    ${s.ob.step === 'complete' && s.sys.appRunning && html`<div className="relaunching" style=${{ color: 'rgba(255,255,255,.75)' }}>Onboarding ${s.ob.completion || 'complete'}. SoundSplit is in the menu bar.</div>`}
+  </div>`;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 10. SCENARIO PANEL (prototype chrome)
+ * ═════════════════════════════════════════════════════════════════════════ */
+function Seg({ value, options, onChange }) {
+  return html`<div className="seg">${options.map(([v, label]) => html`<button key=${v} aria-pressed=${value === v} onClick=${() => onChange(v)}>${label}</button>`)}</div>`;
+}
+function ScenarioPanel() {
+  const s = useStore();
+  const sc = s.scenario;
+  const change = (patch, restart = true) => {
+    setPart('scenario', patch);
+    persistWorld();
+    if (restart) restartOnboarding();
+  };
+  const aha = s.run.aha > 0 && s.run.t0 ? ((s.run.aha - s.run.t0) / 1000).toFixed(1) + ' s' : s.run.aha === -1 ? 'skipped' : '—';
+  return html`<aside className="side" aria-label="Scenario controls">
+    <h1>SoundSplit · first run</h1>
+    <p className="sub">Prototype. Changing a scenario restarts onboarding.</p>
+    <fieldset><legend>When it launches</legend>
+      <${Seg} value=${sc.sound} options=${[['playing', 'Music playing'], ['silent', 'Nothing playing']]} onChange=${(v) => change({ sound: v })} />
+    </fieldset>
+    <fieldset><legend>Devices</legend>
+      <${Seg} value=${sc.devices} options=${[['both', 'AirPods + speakers'], ['builtin', 'Only built-in']]} onChange=${(v) => change({ devices: v })} />
+    </fieldset>
+    <fieldset><legend>Permission</legend>
+      <${Seg} value=${sc.permission} options=${[['granted', 'Already allowed'], ['allow', 'Allow'], ['deny', 'Deny'], ['slow', 'Slow']]} onChange=${(v) => change({ permission: v })} />
+      <label className="chk"><input type="checkbox" checked=${sc.autoAnswer} onChange=${(e) => change({ autoAnswer: e.target.checked }, false)} /> Auto-answer the macOS alert</label>
+      <label className="chk"><input type="checkbox" checked=${sc.needsRelaunch} onChange=${(e) => change({ needsRelaunch: e.target.checked }, false)} /> Granting in Settings needs relaunch</label>
+    </fieldset>
+    <fieldset><legend>Proposals</legend>
+      <label className="chk"><input type="checkbox" checked=${sc.autoConfirm} onChange=${(e) => change({ autoConfirm: e.target.checked })} /> A: skip “Spotify is playing” step</label>
+      <label className="chk"><input type="checkbox" checked=${sc.fixRelaunch} onChange=${(e) => change({ fixRelaunch: e.target.checked }, false)} /> B: no “Relaunch” flicker after grant</label>
+    </fieldset>
+    <fieldset><legend>Display</legend>
+      <label className="chk"><input type="checkbox" checked=${sc.reduceMotion} onChange=${(e) => change({ reduceMotion: e.target.checked }, false)} /> Reduce Motion</label>
+      <${Seg} value=${sc.theme} options=${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} onChange=${(v) => change({ theme: v }, false)} />
+    </fieldset>
+    <fieldset><legend>World events</legend>
+      <div className="seg">
+        <button className="btn" onClick=${() => System.startMusic('spotify')}>Spotify starts playing</button>
+        <button className="btn" onClick=${() => System.connectAirPods()}>AirPods connect</button>
+        <button className="btn" onClick=${() => { Coordinator.save(get().ob.step); simulateRelaunch(); }}>Relaunch app</button>
+        <button className="btn" onClick=${() => restartOnboarding()}>Restart onboarding</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Scenes</legend>
+      <div className="seg">${[['nothing', 'Nothing playing'], ['pick', 'Pick'], ['ask', 'Ask'], ['waiting', 'Waiting'], ['denied', 'Denied'], ['jump', 'Jump'], ['lives', 'Lives here']].map(([k, l]) => html`<button key=${k} className="btn" onClick=${() => gotoScene(k)}>${l}</button>`)}</div>
+    </fieldset>
+    <fieldset><legend>Seconds to aha</legend>
+      <div className="aha">${aha} <small>${s.run.clicks} clicks</small></div>
+    </fieldset>
+    <div className="readout">
+      <div>step <b>.${s.ob.step}</b></div>
+      <div>persisted <b>.${s.saved?.step || 'nil'}</b></div>
+      <div>permission <b>${s.ob.permission}</b> · TCC <b>${s.sys.tcc}</b>${s.sys.grantNeedsRelaunch ? ' (needs relaunch)' : ''}</div>
+      <div>context <b>${s.ob.context.appBundleID || '–'} → ${s.ob.context.destinationUID || '–'}</b></div>
+      ${s.log.map((l, i) => html`<div key=${i} style=${{ color: 'var(--panel-muted)' }}>${l}</div>`)}
+    </div>
+  </aside>`;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 11. ROOT — DialKit panels (springs, glass, signal, sound) + timeline
+ * ═════════════════════════════════════════════════════════════════════════ */
+function App() {
+  const s = useStore();
+  const params = useDialKit('SoundSplit', {
+    springs: {
+      snap: { ...TOKENS.snap },
+      settle: { ...TOKENS.settle },
+      bounce: { ...TOKENS.bounce },
+    },
+    glass: {
+      windowBlur: [30, 0, 60],
+      windowAlpha: [0.62, 0.2, 0.95],
+      backlight: [0.55, 0, 1],
+    },
+    sound: {
+      soundOn: true,
+      gain: [0.25, 0, 1],
+    },
+  }, { id: 'soundsplit-dials-v1' });
+  useEffect(() => { setPart('dials', { soundOn: params.sound.soundOn, gain: params.sound.gain }); }, [params.sound.soundOn, params.sound.gain]);
+  useEffect(() => {
+    const r = document.documentElement;
+    r.style.setProperty('--win-blur', `${params.glass.windowBlur}px`);
+    r.dataset.theme = s.scenario.theme === 'system' ? '' : s.scenario.theme;
+    if (s.scenario.theme === 'system') delete r.dataset.theme;
+  }, [params.glass.windowBlur, s.scenario.theme]);
+  const dials = useMemo(() => ({ springs: params.springs, glass: params.glass }), [params.springs, params.glass]);
+  const theme = s.scenario.theme === 'system' ? 'system' : s.scenario.theme;
+  return html`
+    <${DialsCtx.Provider} value=${dials}>
+      <${MotionConfig} reducedMotion=${s.scenario.reduceMotion ? 'always' : 'never'}>
+        <div className="page" style=${{ '--win-alpha': params.glass.windowAlpha }}>
+          <${ScenarioPanel} />
+          <${Desktop} />
+        </div>
+      <//>
+    <//>
+    <${DialRoot} position="top-right" theme=${theme} defaultOpen=${false} productionEnabled=${true} />
+    <${DialTimeline} theme=${theme} defaultOpen=${false} defaultVisible=${true} productionEnabled=${true} />`;
+}
+
+if (new URLSearchParams(location.search).has('solo')) document.documentElement.classList.add('solo');   // review mode: desktop only
+Coordinator.init();
+Coordinator.begin();
+createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>
