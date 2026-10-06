@@ -2,7 +2,6 @@ import AppKit
 
 // TEMPORARY adapters so the onboarding skeleton runs today. Each one is replaced
 // when its owning layer lands (docs/UX_REVIEW.md §6):
-// - RouteStoreOnboardingAdapter.playingApps → playing-now detection layer.
 // - RouteStoreOnboardingAdapter.startRoute → typed route state layer.
 
 /// Read-only TCC preflight; never prompts.
@@ -13,13 +12,18 @@ struct SystemPermissionProbe: AudioPermissionProbe {
 /// Bridges onboarding to the existing RouteStore through its public API only.
 @MainActor final class RouteStoreOnboardingAdapter: OnboardingAudioCatalog, OnboardingRouteStarter {
     private let store: RouteStore
+    private let activity: PlaybackActivityMonitor
 
-    init(store: RouteStore) {
+    init(store: RouteStore, activity: PlaybackActivityMonitor) {
         self.store = store
+        self.activity = activity
+        activity.start()
     }
 
-    /// RouteStore can't tell which apps are playing yet; offer every running app.
-    func playingApps() -> [AppChoice] { store.apps }
+    /// Apps making sound right now, most recently started first.
+    func playingApps() -> [AppChoice] {
+        activity.playingApps.map { AppChoice(id: $0.bundleID, name: $0.name, url: $0.bundleURL) }
+    }
 
     func outputs() -> [AudioDevice] { store.devices }
 
