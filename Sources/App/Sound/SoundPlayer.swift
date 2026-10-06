@@ -68,6 +68,8 @@ final class SoundPlayer {
     private let clock = ContinuousClock()
     private var lastPlayed: [ContinuousClock.Instant?] = Array(repeating: nil, count: SoundCue.allCases.count)
     private var lastActivity: ContinuousClock.Instant?
+    private var lastArrival: ContinuousClock.Instant?
+    private let arrivals = ArrivalCuePlayer(masterGain: SoundPlayer.masterGain)
 
     private var monoBuffers: [AVAudioPCMBuffer] = []
     /// The whoosh pans at play time; it alternates between two stereo buffers so a
@@ -115,6 +117,49 @@ final class SoundPlayer {
         guard admit(.whoosh) else { return false }
         return emitWhoosh(from: from, to: to)
     }
+
+    /// Plays the destination's landing cue *out of that device*, so the user hears
+    /// the sound land where they sent it. Call only for a user's own choice of
+    /// destination (picked in "Plays on", or the Jump landing), at the frame the
+    /// destination's arrival motion starts. `kind` defaults to the device's
+    /// resolved kind.
+    ///
+    /// Same rules as `play`: preference, macOS UI-sound setting, suppression, a
+    /// 300 ms debounce and master gain 0.25. Virtual devices (aggregates, loopback,
+    /// meeting apps) get no ping of their own — it would land in a recording or a
+    /// call — so their arrival plays the Mac's own landing cue on the default
+    /// output. Binding happens off the main actor; if the device can't play within
+    /// `ArrivalCuePlayer.bindDeadline` (or fails), the cue plays on the default output.
+    /// `playedBack` fires on an audio thread once the cue has fully left the device.
+    /// Returns whether a cue was scheduled.
+    @discardableResult
+    func playArrival(on device: AudioDevice, kind: DeviceKind? = nil,
+                     playedBack: (@Sendable () -> Void)? = nil) -> Bool {
+        guard isAllowed else { return false }
+        let now = clock.now
+        if let lastArrival, now - lastArrival < Self.debounce { return false }
+        lastArrival = now
+        let output: ArrivalCuePlayer.Output?
+        if let cue = (kind ?? device.identity.kind).landingCue {
+            output = arrivals.play(cue, on: device.id, playedBack: playedBack)
+        } else {
+            let fallback = AudioHardwareCatalog.outputs().first { $0.id == AudioHardwareCatalog.defaultOutput() }
+            output = arrivals.play(fallback?.identity.kind.landingCue ?? .builtIn, on: nil, playedBack: playedBack)
+        }
+        return output != nil
+    }
+
+    /// Builds the arrival engine for `device` ahead of time (e.g. as "Plays on"
+    /// opens or a destination is hovered), so the ping is instant. Cheap to repeat.
+    func prepareArrival(on device: AudioDevice) {
+        guard isAllowed, device.identity.kind.landingCue != nil else { return }
+        arrivals.prepare(on: device.id)
+    }
+
+    /// The arrival engine currently held (nil once released after idle).
+    var arrivalOutput: ArrivalCuePlayer.Output? { arrivals.output }
+    /// Where the most recent arrival cue actually played.
+    var lastArrivalPlayedOn: ArrivalCuePlayer.Output? { arrivals.lastPlayed }
 
     /// Runs `body` with cues suppressed (e.g. around a blocking TCC request),
     /// restoring the previous state afterwards.
