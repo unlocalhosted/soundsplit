@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let loginLaunch = event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == keyAELaunchedAsLogInItem
             || event?.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsLogInItem)) != nil
         if loginLaunch {
+            // Background launches never show onboarding; it waits for the next normal launch.
+            LaunchContext.shared.isLoginLaunch = true
             DispatchQueue.main.async { NSApplication.shared.hide(nil) }
         }
     }
