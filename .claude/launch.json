@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "popover-prototype",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5178", "--directory", "prototype/popover"],
+      "port": 5178
+    },
+    {
+      "name": "onboarding-prototype",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5179", "--directory", "prototype/onboarding"],
+      "port": 5179
+    }
+  ]
+}
