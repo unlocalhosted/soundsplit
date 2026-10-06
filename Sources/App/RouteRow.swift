@@ -25,10 +25,11 @@ struct RouteRow: View {
                     .buttonStyle(.borderless)
             }
             Picker("Play through", selection: $draft.outputUID) {
+                Text("System default (\(store.defaultOutputName))").tag(AudioRoute.systemDefaultOutputUID)
                 ForEach(store.devices) { device in
                     Text(device.name).tag(device.uid)
                 }
-                if !store.devices.contains(where: { $0.uid == draft.outputUID }) {
+                if draft.outputUID != AudioRoute.systemDefaultOutputUID && !store.devices.contains(where: { $0.uid == draft.outputUID }) {
                     Text("\(draft.outputName) (disconnected)").tag(draft.outputUID)
                 }
             }
@@ -59,7 +60,8 @@ struct RouteRow: View {
         }
         .onChange(of: draft) { _, value in
             var updated = value
-            if let device = store.devices.first(where: { $0.uid == value.outputUID }) { updated.outputName = device.name }
+            if value.outputUID == AudioRoute.systemDefaultOutputUID { updated.outputName = "System default" }
+            else if let device = store.devices.first(where: { $0.uid == value.outputUID }) { updated.outputName = device.name }
             store.update(updated)
         }
         .onChange(of: route) { _, value in
@@ -69,7 +71,8 @@ struct RouteRow: View {
 
     private var statusText: String {
         if store.startingIDs.contains(route.id) { return "Starting route…" }
-        if store.heardIDs.contains(route.id) { return "Audio received · playing through \(route.outputName)" }
+        let outputName = route.outputUID == AudioRoute.systemDefaultOutputUID ? store.defaultOutputName : route.outputName
+        if store.heardIDs.contains(route.id) { return "Audio received · playing through \(outputName)" }
         if store.activeIDs.contains(route.id) { return "Ready · waiting for \(route.appName) audio" }
         return "Paused · using system output"
     }

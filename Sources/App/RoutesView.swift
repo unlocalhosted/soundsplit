@@ -3,7 +3,7 @@ import SwiftUI
 struct RoutesView: View {
     @Bindable var store: RouteStore
     @State private var selectedApp = ""
-    @State private var selectedOutput = ""
+    @State private var selectedOutput = AudioRoute.systemDefaultOutputUID
 
     var body: some View {
         Form {
@@ -33,12 +33,12 @@ struct RoutesView: View {
                     ForEach(availableApps) { app in Text(app.name).tag(app.id) }
                 }
                 Picker("Play through", selection: $selectedOutput) {
-                    Text("Choose an output").tag("")
+                    Text("System default (\(store.defaultOutputName))").tag(AudioRoute.systemDefaultOutputUID)
                     ForEach(store.devices) { device in Text(device.name).tag(device.uid) }
                 }
                 Button("Add route") { addRoute() }
                     .disabled(selectedApp.isEmpty || selectedOutput.isEmpty)
-                Text("Turn on a route to start. Pausing restores that app’s normal audio.")
+                Text("Choose System default to adjust only an app’s volume. Turn on its route to apply changes; pausing restores normal audio.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -54,9 +54,6 @@ struct RoutesView: View {
                 .disabled(store.allPaused)
             Button("Refresh", systemImage: "arrow.clockwise") { store.refreshCatalog() }
         }
-        .onAppear {
-            if selectedOutput.isEmpty { selectedOutput = store.devices.first(where: \.isBuiltIn)?.uid ?? "" }
-        }
     }
 
     private var availableApps: [AppChoice] {
@@ -64,9 +61,8 @@ struct RoutesView: View {
     }
 
     private func addRoute() {
-        guard let app = store.apps.first(where: { $0.id == selectedApp }),
-              let output = store.devices.first(where: { $0.uid == selectedOutput }) else { return }
-        store.add(app: app, output: output)
+        guard let app = store.apps.first(where: { $0.id == selectedApp }) else { return }
+        store.add(app: app, outputUID: selectedOutput)
         selectedApp = ""
     }
 

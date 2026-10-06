@@ -3,6 +3,7 @@
 #import <CoreAudio/CoreAudio.h>
 #import <CoreAudio/AudioHardwareTapping.h>
 #import <CoreAudio/CATapDescription.h>
+#include <libproc.h>
 #include <atomic>
 #include <algorithm>
 #include <array>
@@ -21,9 +22,69 @@ struct SSRoute {
     std::array<std::array<float, 2>, capacity> samples{};
     std::atomic<uint64_t> written{0}, read{0}, frames{0};
     std::atomic<float> gain{1}, peak{0};
+    std::atomic<uint64_t> renderedFrames{0};
+    std::atomic<float> outputPeak{0};
     double ratio = 1, fraction = 0;
     bool primed = false;
+    NSString *__strong bundleID = nil;
+    NSString *__strong appBundlePath = nil;
+    CATapDescription *__strong description = nil;
+    NSArray<NSNumber *> *__strong processIDs = nil;
+    NSMutableSet<NSString *> *__strong bundleIDs = nil;
+    std::vector<AudioObjectID> lastAudioProcessIDs;
 };
+
+// Audio helpers belong to the application whose bundle contains their executable.
+// PID/path lookup stays off audio callbacks. Refresh handles lazily launched browser
+// audio services and helper restarts without separate user-visible routes.
+void SSRouteRefreshSources(SSRoute *route) {
+    if (!route) return;
+    @autoreleasepool {
+        NSMutableArray<NSNumber *> *processes = [NSMutableArray array];
+        AudioObjectPropertyAddress listAddress = {kAudioHardwarePropertyProcessObjectList, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+        UInt32 listSize = 0;
+        if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &listAddress, 0, nullptr, &listSize) != noErr) return;
+        std::vector<AudioObjectID> ids(listSize / sizeof(AudioObjectID));
+        if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &listAddress, 0, nullptr, &listSize, ids.data()) != noErr) return;
+        if (ids == route->lastAudioProcessIDs && route->processIDs) return;
+        NSString *prefix = route->appBundlePath.length ? [route->appBundlePath stringByAppendingString:@"/Contents/"] : nil;
+        for (AudioObjectID id : ids) {
+            AudioObjectPropertyAddress address = {kAudioProcessPropertyBundleID, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+            CFStringRef value = nullptr;
+            UInt32 size = sizeof(value);
+            if (AudioObjectGetPropertyData(id, &address, 0, nullptr, &size, &value) != noErr || !value) continue;
+            NSString *name = (__bridge NSString *)value;
+            bool belongs = [name isEqualToString:route->bundleID];
+            if (!belongs && prefix) {
+                pid_t pid = 0;
+                size = sizeof(pid);
+                address.mSelector = kAudioProcessPropertyPID;
+                char path[PROC_PIDPATHINFO_MAXSIZE]{};
+                if (AudioObjectGetPropertyData(id, &address, 0, nullptr, &size, &pid) == noErr
+                    && proc_pidpath(pid, path, sizeof(path)) > 0) {
+                    NSString *executable = [[NSString stringWithUTF8String:path] stringByResolvingSymlinksInPath];
+                    belongs = [executable hasPrefix:prefix];
+                }
+            }
+            if (belongs) { [processes addObject:@(id)]; [route->bundleIDs addObject:name]; }
+            CFRelease(value);
+        }
+        [processes sortUsingSelector:@selector(compare:)];
+        if (route->processIDs && [route->processIDs isEqualToArray:processes]) {
+            route->lastAudioProcessIDs = std::move(ids);
+            return;
+        }
+        route->description.processes = processes;
+        route->description.bundleIDs = [route->bundleIDs.allObjects sortedArrayUsingSelector:@selector(compare:)];
+        if (route->tap) {
+            AudioObjectPropertyAddress address = {kAudioTapPropertyDescription, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+            CATapDescription *description = route->description;
+            if (AudioObjectSetPropertyData(route->tap, &address, 0, nullptr, sizeof(description), &description) != noErr) return;
+        }
+        route->processIDs = [processes copy];
+        route->lastAudioProcessIDs = std::move(ids);
+    }
+}
 
 static float channelSample(const AudioBufferList *list, UInt32 frame, UInt32 channel) {
     UInt32 offset = 0;
@@ -85,6 +146,8 @@ static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBuffe
     const double drift = write - read > target * 2 ? 1.001 : (write - read < target / 2 ? 0.999 : 1.0);
     const double step = route->ratio * drift;
     const float gain = route->gain.load(std::memory_order_relaxed);
+    float outputPeak = 0;
+    UInt32 rendered = 0;
     for (UInt32 frame = 0; frame < count; ++frame) {
         if (write - read < std::max(uint64_t(2), uint64_t(std::ceil(step)) + 1)) {
             route->primed = false;
@@ -98,8 +161,9 @@ static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBuffe
             for (UInt32 c = 0; c < buffer.mNumberChannels; ++c, ++destinationChannel) {
                 if (buffer.mData) {
                     UInt32 sourceChannel = destinationChannel % 2;
-                    static_cast<float *>(buffer.mData)[frame * buffer.mNumberChannels + c] =
-                        (a[sourceChannel] + (b[sourceChannel] - a[sourceChannel]) * route->fraction) * gain;
+                    float sample = (a[sourceChannel] + (b[sourceChannel] - a[sourceChannel]) * route->fraction) * gain;
+                    static_cast<float *>(buffer.mData)[frame * buffer.mNumberChannels + c] = sample;
+                    outputPeak = std::max(outputPeak, std::abs(sample));
                 }
             }
         }
@@ -107,8 +171,12 @@ static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBuffe
         const uint64_t consumed = uint64_t(route->fraction);
         read += consumed;
         route->fraction -= consumed;
+        ++rendered;
     }
     route->read.store(read, std::memory_order_release);
+    route->renderedFrames.fetch_add(rendered, std::memory_order_relaxed);
+    float previous = route->outputPeak.load(std::memory_order_relaxed);
+    while (outputPeak > previous && !route->outputPeak.compare_exchange_weak(previous, outputPeak, std::memory_order_relaxed)) {}
     return noErr;
 }
 
@@ -132,31 +200,18 @@ static OSStatus floatFormat(AudioObjectID device, AudioObjectPropertyScope scope
     return status;
 }
 
-SSRoute *SSRouteCreate(const char *bundleID, uint32_t outputDevice, char *error, uint32_t errorCapacity) {
+SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t outputDevice, char *error, uint32_t errorCapacity) {
     auto *route = new SSRoute;
     route->output = outputDevice;
     const char *stage = "Create process tap";
     OSStatus status = noErr;
     @autoreleasepool {
-        NSMutableArray<NSNumber *> *processes = [NSMutableArray array];
-        AudioObjectPropertyAddress listAddress = {kAudioHardwarePropertyProcessObjectList, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
-        UInt32 listSize = 0;
-        if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &listAddress, 0, nullptr, &listSize) == noErr) {
-            std::vector<AudioObjectID> ids(listSize / sizeof(AudioObjectID));
-            if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &listAddress, 0, nullptr, &listSize, ids.data()) == noErr) {
-                for (AudioObjectID id : ids) {
-                    AudioObjectPropertyAddress address = {kAudioProcessPropertyBundleID, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
-                    CFStringRef value = nullptr;
-                    UInt32 size = sizeof(value);
-                    if (AudioObjectGetPropertyData(id, &address, 0, nullptr, &size, &value) == noErr && value) {
-                        if ([(__bridge NSString *)value isEqualToString:[NSString stringWithUTF8String:bundleID]]) [processes addObject:@(id)];
-                        CFRelease(value);
-                    }
-                }
-            }
-        }
-        CATapDescription *description = [[CATapDescription alloc] initStereoMixdownOfProcesses:processes];
-        description.bundleIDs = @[[NSString stringWithUTF8String:bundleID]];
+        route->bundleID = [NSString stringWithUTF8String:bundleID];
+        route->appBundlePath = [[NSString stringWithUTF8String:appBundlePath] stringByResolvingSymlinksInPath];
+        route->bundleIDs = [NSMutableSet setWithObject:route->bundleID];
+        CATapDescription *description = [[CATapDescription alloc] initStereoMixdownOfProcesses:@[]];
+        route->description = description;
+        SSRouteRefreshSources(route);
         description.processRestoreEnabled = YES;
         description.name = @"SplitSound application route";
         description.privateTap = YES;
@@ -213,3 +268,5 @@ SSRoute *SSRouteCreate(const char *bundleID, uint32_t outputDevice, char *error,
 void SSRouteSetGain(SSRoute *route, float gain) { if (route) route->gain.store(std::clamp(gain, 0.0f, 1.0f)); }
 uint64_t SSRouteFrames(SSRoute *route) { return route ? route->frames.load() : 0; }
 float SSRoutePeak(SSRoute *route) { return route ? route->peak.exchange(0) : 0; }
+uint64_t SSRouteRenderedFrames(SSRoute *route) { return route ? route->renderedFrames.load() : 0; }
+float SSRouteOutputPeak(SSRoute *route) { return route ? route->outputPeak.exchange(0) : 0; }

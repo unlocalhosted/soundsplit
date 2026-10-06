@@ -14,5 +14,12 @@ xcrun swiftc -swift-version 6 -O -sdk "$sdk_dir" -target arm64-apple-macosx26.0 
     -framework CoreAudio -framework Foundation -framework AppKit -framework SwiftUI -framework ServiceManagement \
     -o "$app_dir/Contents/MacOS/SplitSound"
 cp "$project_dir/Info.plist" "$app_dir/Contents/Info.plist"
-codesign --force --sign - --identifier dev.local.SplitSound "$app_dir"
+# Prefer an existing development identity so privacy authorization can survive
+# subsequent builds. The override supports another identity or explicit ad-hoc '-'.
+sign_identity="${SPLITSOUND_SIGN_IDENTITY:-}"
+if [[ -z "$sign_identity" ]]; then
+    sign_identity="$(security find-identity -v -p codesigning | awk '/"Apple Development:/ {print $2; exit}')"
+    sign_identity="${sign_identity:--}"
+fi
+codesign --force --sign "$sign_identity" --identifier dev.local.SplitSound "$app_dir"
 print "Built: $app_dir"

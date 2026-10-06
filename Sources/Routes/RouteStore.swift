@@ -21,6 +21,10 @@ final class RouteStore {
     @ObservationIgnored private var deviceIDs: [UUID: UInt32] = [:]
     @ObservationIgnored private var startTimes: [UUID: Date] = [:]
     @ObservationIgnored private var frameCounts: [UUID: UInt64] = [:]
+    @ObservationIgnored private var renderedFrameCounts: [UUID: UInt64] = [:]
+    @ObservationIgnored private var outputPeaks: [UUID: Float] = [:]
+    @ObservationIgnored private var inputPeaks: [UUID: Float] = [:]
+    @ObservationIgnored private var defaultOutputID: UInt32 = 0
     @ObservationIgnored private var storage: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("SplitSound", isDirectory: true)
@@ -32,10 +36,6 @@ final class RouteStore {
         let file = storage.appendingPathComponent("routes.json")
         if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([AudioRoute].self, from: data) {
             routes = saved
-        } else if let klack = apps.first(where: { $0.name.lowercased() == "klack" }),
-                  let speakers = devices.first(where: { $0.isBuiltIn }) {
-            routes = [AudioRoute(appBundleID: klack.id, appName: klack.name, outputUID: speakers.uid, outputName: speakers.name)]
-            save()
         }
         reconcile()
         monitor = Task { [weak self] in
@@ -63,15 +63,18 @@ final class RouteStore {
     func refreshCatalog() {
         devices = AudioHardwareCatalog.outputs()
         apps = AppChoice.running()
-        defaultOutputName = devices.first(where: { $0.id == AudioHardwareCatalog.defaultOutput() })?.name ?? "System default"
+        defaultOutputID = AudioHardwareCatalog.defaultOutput()
+        defaultOutputName = devices.first(where: { $0.id == defaultOutputID })?.name ?? "System default"
     }
 
-    func add(app: AppChoice, output: AudioDevice) {
+    func add(app: AppChoice, outputUID: String) {
         guard !routes.contains(where: { $0.appBundleID == app.id }) else {
             notice = "\(app.name) already has a route. Change its output below."
             return
         }
-        routes.append(AudioRoute(appBundleID: app.id, appName: app.name, outputUID: output.uid, outputName: output.name))
+        let name = outputUID == AudioRoute.systemDefaultOutputUID ? "System default" : devices.first(where: { $0.uid == outputUID })?.name
+        guard let name else { return }
+        routes.append(AudioRoute(appBundleID: app.id, appName: app.name, outputUID: outputUID, outputName: name))
         save()
     }
 
@@ -144,6 +147,9 @@ final class RouteStore {
         heardIDs.remove(id)
         deviceIDs.removeValue(forKey: id)
         frameCounts.removeValue(forKey: id)
+        renderedFrameCounts.removeValue(forKey: id)
+        outputPeaks.removeValue(forKey: id)
+        inputPeaks.removeValue(forKey: id)
         if let engine = engines.removeValue(forKey: id) { Task { await engine.stop() } }
     }
 
@@ -151,7 +157,9 @@ final class RouteStore {
         guard !suspended else { return }
         for route in routes {
             guard route.enabled else { continue }
-            guard let device = devices.first(where: { $0.uid == route.outputUID }) else {
+            let output = route.outputUID == AudioRoute.systemDefaultOutputUID
+                ? devices.first(where: { $0.id == defaultOutputID }) : devices.first(where: { $0.uid == route.outputUID })
+            guard let device = output else {
                 stopEngine(route.id)
                 messages[route.id] = "Waiting for \(route.outputName). Audio follows system output until it returns."
                 continue
@@ -165,9 +173,11 @@ final class RouteStore {
                 deviceIDs[route.id] = device.id
                 startingIDs.insert(route.id)
                 startTimes[route.id] = Date()
+                let appPath = (apps.first(where: { $0.id == route.appBundleID })?.url
+                    ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: route.appBundleID))?.path ?? ""
                 startups[route.id] = Task { [weak self] in
                     do {
-                        try await engine.start(bundleID: route.appBundleID, output: device, volume: route.volume)
+                        try await engine.start(bundleID: route.appBundleID, appBundlePath: appPath, output: device, volume: route.volume)
                         guard let self, !Task.isCancelled, self.engines[route.id] === engine else {
                             await engine.stop()
                             return
@@ -198,6 +208,9 @@ final class RouteStore {
                 let metrics = await engine.metrics()
                 guard let self, self.engines[route.id] === engine else { return }
                 self.frameCounts[route.id] = metrics.frames
+                self.renderedFrameCounts[route.id] = metrics.renderedFrames
+                self.outputPeaks[route.id] = metrics.outputPeak
+                self.inputPeaks[route.id] = metrics.peak
                 if metrics.peak > 0.0001 { self.heardIDs.insert(route.id) }
                 else { self.heardIDs.remove(route.id) }
             }
@@ -213,9 +226,16 @@ final class RouteStore {
 
     private func writeDiagnostics() {
         let snapshots: [[String: Any]] = routes.map { route in
-            ["app": route.appName, "bundleID": route.appBundleID, "output": route.outputName,
+            let capturedFrames: UInt64 = frameCounts[route.id] ?? 0
+            let playedFrames: UInt64 = renderedFrameCounts[route.id] ?? 0
+            let inputPeak: Float = inputPeaks[route.id] ?? 0
+            let outputPeak: Float = outputPeaks[route.id] ?? 0
+            return ["app": route.appName, "bundleID": route.appBundleID, "output": route.outputName,
              "enabled": route.enabled, "active": activeIDs.contains(route.id), "starting": startingIDs.contains(route.id),
-             "frames": frameCounts[route.id] ?? 0, "heardAudio": heardIDs.contains(route.id),
+             "frames": capturedFrames, "heardAudio": heardIDs.contains(route.id),
+             "renderedFrames": playedFrames,
+             "inputPeak": inputPeak, "outputPeak": outputPeak,
+             "volume": route.volume,
              "message": messages[route.id] ?? ""]
         }
         let snapshot: [String: Any] = ["defaultOutput": defaultOutputName, "routes": snapshots,
