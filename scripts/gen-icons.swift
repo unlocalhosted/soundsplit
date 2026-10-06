@@ -1,6 +1,6 @@
 #!/usr/bin/env swift
 // Generates Sources/App/Design/Icons.generated.swift from Resources/Icons/*.svg,
-// and refreshes the inline icon block in docs/icons/preview.html.
+// and refreshes the inline icon block in docs/icons/preview.html when that sheet exists.
 //
 //   swift scripts/gen-icons.swift
 //
@@ -923,7 +923,7 @@ do {
     for g in glassNames.subtracting(iconNames).sorted() { throw GenError("Glass/\(g).svg names no icon") }
     for i in iconNames.subtracting(glassNames).sorted() where !i.hasPrefix("menubar-") { throw GenError("\(i) has no Glass source") }
     try (emit(icons) + emitGlass(icons, glass)).write(to: output, atomically: true, encoding: .utf8)
-    try injectPreview(icons, into: preview)
+    if FileManager.default.fileExists(atPath: preview.path) { try injectPreview(icons, into: preview) }
     print("Generated \(icons.count) icons → \(output.path)")
 } catch {
     FileHandle.standardError.write(Data("gen-icons: \(error)\n".utf8))

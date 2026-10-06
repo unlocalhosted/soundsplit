@@ -1,6 +1,6 @@
 # SoundSplit icon concepts (phase A)
 
-Concept packets required by `docs/VISUAL_LANGUAGE.md` §6, written before any geometry. Every glyph is a piece of one diagram: **Source → Signal → Path → Destination** (§3). Geometry rules live in `README.md`; the owner reviews the result in `preview.html`.
+Concept packets required by `docs/VISUAL_LANGUAGE.md` §6, written before any geometry. Every glyph is a piece of one diagram: **Source → Signal → Path → Destination** (§3). Geometry rules live in `README.md`; the owner reviews the result in the in-app icon gallery.
 
 ## Shared vocabulary
 

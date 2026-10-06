@@ -1,11 +1,11 @@
 # SoundSplit icons
 
-Custom glyphs for the domain nouns in `docs/VISUAL_LANGUAGE.md` §3; SF Symbols stay for generic chrome. Concepts (what each icon means, and why it looks the way it does) are in `CONCEPTS.md`. Review sheet: `preview.html`.
+Custom glyphs for the domain nouns in `docs/VISUAL_LANGUAGE.md` §3; SF Symbols stay for generic chrome. Concepts (what each icon means, and why it looks the way it does) are in `CONCEPTS.md`. Review: the in-app gallery (`open build/SoundSplit.app --args --icon-gallery`) and `gallery/` screenshots.
 
 ## Pipeline
 
 1. `Resources/Icons/*.svg` is the source of truth. Edit by hand.
-2. `swift scripts/gen-icons.swift` writes `Sources/App/Design/Icons.generated.swift` and refreshes the hidden icon block in `preview.html`. Commit all three together. Output is deterministic (sorted files, numbers rounded to 1e-4), so a clean regenerate is a no-op diff.
+2. `swift scripts/gen-icons.swift` writes `Sources/App/Design/Icons.generated.swift` (glass layers included). Commit the sources and the generated file together. Output is deterministic (sorted files, numbers rounded to 1e-4), so a clean regenerate is a no-op diff.
 3. Use from SwiftUI:
    - `IconView(.deviceHeadphones, size: 16)` for a static glyph with the right stroke weight. Inherits `foregroundStyle`, hidden from VoiceOver unless you pass `label:`.
    - `IconShape(icon, part: "wave-2", lineWidth: w, trimEnd: t)` for per-part motion: draw-on via `trimEnd`, or opacity and scale on individual parts.
@@ -66,5 +66,5 @@ Weights: `.light` × 0.75, `.regular` × 1, `.bold` × 1.3.
 
 1. Concept packet in `CONCEPTS.md` first (§6 of the visual language).
 2. Regenerate; `zsh scripts/build.sh` with no new warnings; regenerate again and confirm no diff.
-3. Open `preview.html`: 16 px in light and dark, per-part colouring (are the ids sensible?), draw-on replay.
+3. Open the in-app icon gallery: every size in light and dark, plus each icon's events (MOTION.md).
 4. The §11 tests: label-off, motion-off, colour-off, 16 pt, counterfactual, nearest neighbour.
