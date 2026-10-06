@@ -10,7 +10,13 @@ struct AppRowGalleryApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("AppRow Gallery", id: "component-gallery") { AppRowGallery() }
+        WindowGroup(PlaysOnPickerGalleryLaunch.isRequested ? "Plays On Gallery" : "AppRow Gallery", id: "component-gallery") {
+            if PlaysOnPickerGalleryLaunch.isRequested {
+                PlaysOnPickerGallery()   // `--gallery-picker`: the "Plays on" list page
+            } else {
+                AppRowGallery()
+            }
+        }
             .defaultSize(width: 900, height: 980)
             .restorationBehavior(.disabled)
     }
@@ -238,6 +244,7 @@ struct AppRowGallery: View {
         .glassVisibilityTracking()
         .onAppear {
             if AppRowGalleryLaunch.flag("--gallery-demo") { model.runDemo() }
+            AppRowGalleryScript.requested?.run(on: model)   // `--gallery-script=follow|stress` (AppRowGalleryScript.swift)
         }
     }
 
@@ -299,7 +306,9 @@ struct AppRowGallery: View {
         return follows.firstIndex { $0.id == entry.id } ?? 0
     }
 
-    private func wallpaper(_ scheme: ColorScheme) -> LinearGradient {
+    private func wallpaper(_ scheme: ColorScheme) -> LinearGradient { Self.wallpaper(scheme) }
+
+    static func wallpaper(_ scheme: ColorScheme) -> LinearGradient {
         scheme == .dark
             ? LinearGradient(colors: [Color(red: 0.48, green: 0.24, blue: 0.32), Color(red: 0.16, green: 0.13, blue: 0.30),
                                       Color(red: 0.11, green: 0.31, blue: 0.44)], startPoint: .topLeading, endPoint: .bottomTrailing)

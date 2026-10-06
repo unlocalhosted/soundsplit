@@ -24,6 +24,10 @@ struct SSRoute {
     std::atomic<float> gain{1}, peak{0};
     std::atomic<uint64_t> renderedFrames{0};
     std::atomic<float> outputPeak{0};
+    // UI meter window, separate from the 2 s metrics above so reading it never disturbs
+    // "heard" detection or status.json. Written by the playback callback, taken (reset) by
+    // exactly one reader, the LevelFeed sampler: max sample peak, and max per-callback RMS.
+    std::atomic<float> meterPeak{0}, meterRMS{0};
     double ratio = 1, fraction = 0;
     bool primed = false;
     NSString *__strong bundleID = nil;
@@ -33,6 +37,9 @@ struct SSRoute {
     NSMutableSet<NSString *> *__strong bundleIDs = nil;
     std::vector<AudioObjectID> lastAudioProcessIDs;
 };
+
+static_assert(std::atomic<float>::is_always_lock_free && std::atomic<uint64_t>::is_always_lock_free,
+              "audio callbacks rely on lock-free atomics");
 
 // libsystem SPI, looked up at runtime: without it only the responsible-process rule is lost.
 static pid_t responsiblePID(pid_t pid) {
@@ -116,6 +123,12 @@ static float channelSample(const AudioBufferList *list, UInt32 frame, UInt32 cha
     return 0;
 }
 
+// Lock-free max: a relaxed CAS loop on a plain float atomic (no allocation, no syscalls).
+static inline void raiseTo(std::atomic<float> &slot, float value) {
+    float previous = slot.load(std::memory_order_relaxed);
+    while (value > previous && !slot.compare_exchange_weak(previous, value, std::memory_order_relaxed)) {}
+}
+
 static OSStatus capture(AudioObjectID, const AudioTimeStamp *, const AudioBufferList *input,
                         const AudioTimeStamp *, AudioBufferList *, const AudioTimeStamp *, void *context) {
     auto *route = static_cast<SSRoute *>(context);
@@ -161,8 +174,8 @@ static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBuffe
     const double drift = write - read > target * 2 ? 1.001 : (write - read < target / 2 ? 0.999 : 1.0);
     const double step = route->ratio * drift;
     const float gain = route->gain.load(std::memory_order_relaxed);
-    float outputPeak = 0;
-    UInt32 rendered = 0;
+    float outputPeak = 0, sumSquares = 0;
+    UInt32 rendered = 0, squared = 0;
     for (UInt32 frame = 0; frame < count; ++frame) {
         if (write - read < std::max(uint64_t(2), uint64_t(std::ceil(step)) + 1)) {
             route->primed = false;
@@ -179,6 +192,8 @@ static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBuffe
                     float sample = (a[sourceChannel] + (b[sourceChannel] - a[sourceChannel]) * route->fraction) * gain;
                     static_cast<float *>(buffer.mData)[frame * buffer.mNumberChannels + c] = sample;
                     outputPeak = std::max(outputPeak, std::abs(sample));
+                    sumSquares += sample * sample;
+                    ++squared;
                 }
             }
         }
@@ -192,6 +207,8 @@ static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBuffe
     route->renderedFrames.fetch_add(rendered, std::memory_order_relaxed);
     float previous = route->outputPeak.load(std::memory_order_relaxed);
     while (outputPeak > previous && !route->outputPeak.compare_exchange_weak(previous, outputPeak, std::memory_order_relaxed)) {}
+    raiseTo(route->meterPeak, outputPeak);
+    if (squared) raiseTo(route->meterRMS, std::sqrt(sumSquares / float(squared)));
     return noErr;
 }
 
@@ -289,6 +306,12 @@ uint64_t SSRouteFrames(SSRoute *route) { return route ? route->frames.load() : 0
 float SSRoutePeak(SSRoute *route) { return route ? route->peak.exchange(0) : 0; }
 uint64_t SSRouteRenderedFrames(SSRoute *route) { return route ? route->renderedFrames.load() : 0; }
 float SSRouteOutputPeak(SSRoute *route) { return route ? route->outputPeak.exchange(0) : 0; }
+void SSRouteTakeMeter(SSRoute *route, float *peak, float *rms) {
+    const float p = route ? route->meterPeak.exchange(0, std::memory_order_relaxed) : 0;
+    const float r = route ? route->meterRMS.exchange(0, std::memory_order_relaxed) : 0;
+    if (peak) *peak = p;
+    if (rms) *rms = r;
+}
 
 
 int32_t SSProbeProcessTap(void) {

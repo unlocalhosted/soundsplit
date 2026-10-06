@@ -85,7 +85,8 @@ final class AppRowClock {
 @MainActor
 final class AppRowLevelHistory {
     private(set) var samples: [Double] = []
-    /// Smoothed level now (MeterTiming 60 ms attack / 300 ms release); drives the chip backlight.
+    /// Level now, as delivered: the source (LevelFeed) already applies MeterTiming 60 ms attack /
+    /// 300 ms release, so smoothing again here would only add lag. Drives the chip backlight.
     private(set) var level: Double = 0
     /// Sub-tick offset (0 while stepping; kept so a smooth-scroll variant needs no API change).
     private(set) var phase: Double = 0
@@ -105,7 +106,7 @@ final class AppRowLevelHistory {
         lastDate = date
         // A gap (popover was closed, row was paused) doesn't fast-forward old silence.
         let dt = min(elapsed, 0.25)
-        level = MeterTiming.smoothed(level, toward: max(0, min(1, target)), elapsed: dt)
+        level = target.isFinite ? max(0, min(1, target)) : 0
         sinceSample += dt
         while sinceSample >= interval {
             sinceSample -= interval

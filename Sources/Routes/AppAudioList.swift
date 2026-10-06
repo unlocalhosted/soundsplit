@@ -164,11 +164,27 @@ final class AppAudioList {
         refresh()
     }
 
-    /// Live output level (0…1 peak, after volume) for a future meter. Nil when the
-    /// app has no running route: measuring needs the tap. Not observed; poll it
-    /// (e.g. from a TimelineView). Updated every 2 s by RouteStore.
+    /// Live output level (0…1 peak, after volume) for the meter. Nil when the app has no
+    /// running route: measuring needs the tap. Not observed; poll it (e.g. from a clock tick).
+    /// While a `subscribeToLevels` subscription is held this is the ~30 Hz smoothed level
+    /// (MeterTiming attack/release already applied); otherwise RouteStore's 2 s sample.
     func level(for bundleID: String) -> Float? {
-        store.outputPeak(appBundleID: bundleID)
+        store.meterLevel(appBundleID: bundleID)
+    }
+
+    /// Makes `level(for:)` fast while held. Subscribe when meters become visible (popover
+    /// appears), unsubscribe when they don't (popover closes). Reference counted; with no
+    /// subscription nothing samples. `reduceMotion` is the resolved preference (4 Hz when true).
+    func subscribeToLevels(reduceMotion: Bool) -> LevelFeed.Subscription {
+        store.levelFeed.subscribe(reduceMotion: reduceMotion)
+    }
+
+    func setLevelsReduceMotion(_ reduceMotion: Bool, for subscription: LevelFeed.Subscription) {
+        store.levelFeed.setReduceMotion(reduceMotion, for: subscription)
+    }
+
+    func unsubscribeFromLevels(_ subscription: LevelFeed.Subscription) {
+        store.levelFeed.unsubscribe(subscription)
     }
 
     // MARK: - Derivation
@@ -311,7 +327,7 @@ final class AppAudioList {
                     "isPlaying": row.isPlaying, "playsOn": row.playsOn.outputUID, "playsOnName": playsOnName,
                     "volume": row.volume, "isPinned": row.isPinned, "isCustomised": row.isCustomised,
                     "hasRoute": row.routeState != nil, "state": row.routeState?.code ?? NSNull(),
-                    "level": level(for: row.bundleID) ?? NSNull(), "graceSecondsLeft": graceLeft,
+                    "level": store.outputPeak(appBundleID: row.bundleID) ?? NSNull(), "graceSecondsLeft": graceLeft,
                     "removalPending": pendingRemovals[row.bundleID] != nil]
         }
     }

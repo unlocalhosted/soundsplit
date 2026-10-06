@@ -127,16 +127,24 @@ enum DeviceTransport: CaseIterable, Sendable {
     }
 
     /// Identity only, never meaning. Each variant clears 4.5:1 on its window background.
+    /// Built once: a fresh dynamic NSColor per call never compares equal, which defeats caches keyed on it.
     var accent: Color {
         switch self {
-        case .bluetooth: Self.dynamic(light: 0x4F46E5, dark: 0x818CF8)  // indigo
-        case .usb: Self.dynamic(light: 0x0F766E, dark: 0x2DD4BF)        // teal
-        case .builtIn, .unknown: Self.dynamic(light: 0x6B7280, dark: 0x9CA3AF)  // grey
-        case .display: Self.dynamic(light: 0x7C3AED, dark: 0xA78BFA)    // violet
-        case .airPlay: Self.dynamic(light: 0x2563EB, dark: 0x60A5FA)    // blue
-        case .virtual: Self.dynamic(light: 0x475569, dark: 0x94A3B8)    // slate
+        case .bluetooth: Self.indigo
+        case .usb: Self.teal
+        case .builtIn, .unknown: Self.grey
+        case .display: Self.violet
+        case .airPlay: Self.blue
+        case .virtual: Self.slate
         }
     }
+
+    private static let indigo = dynamic(light: 0x4F46E5, dark: 0x818CF8)
+    private static let teal = dynamic(light: 0x0F766E, dark: 0x2DD4BF)
+    private static let grey = dynamic(light: 0x6B7280, dark: 0x9CA3AF)
+    private static let violet = dynamic(light: 0x7C3AED, dark: 0xA78BFA)
+    private static let blue = dynamic(light: 0x2563EB, dark: 0x60A5FA)
+    private static let slate = dynamic(light: 0x475569, dark: 0x94A3B8)
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

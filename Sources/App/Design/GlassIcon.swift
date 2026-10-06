@@ -307,12 +307,37 @@ struct GlassPoseMapper {
 }
 
 /// Everything a layer's pixels depend on. Equal style, equal pixels: the canvas is not redrawn.
+///
+/// Colours are compared by their resolved components, never by `Color` identity: a `Color` made
+/// from a dynamic `NSColor` (`DeviceTransport.accent`, built fresh on every call) is only equal to
+/// itself, so keying on it made every body evaluation a cache miss. Each miss re-rendered every
+/// stage through `ImageRenderer`, grew the cache forever, and handed RenderBox brand-new images to
+/// upload, which allocated new IOSurfaces in the commit (the follow-transition hang).
 struct GlassLayerStyle: Hashable {
     let icon: Icon
     let size: CGFloat
     let dark: Bool
     let tint: Color
     let secondary: Color
+    private let tintKey: Color.Resolved
+    private let secondaryKey: Color.Resolved
+
+    init(icon: Icon, size: CGFloat, dark: Bool, tint: Color, secondary: Color) {
+        self.icon = icon; self.size = size; self.dark = dark; self.tint = tint; self.secondary = secondary
+        // Resolved in the same default environment the off-screen ImageRenderer draws them in.
+        let environment = EnvironmentValues()
+        tintKey = tint.resolve(in: environment)
+        secondaryKey = secondary.resolve(in: environment)
+    }
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.icon == b.icon && a.size == b.size && a.dark == b.dark && a.tintKey == b.tintKey && a.secondaryKey == b.secondaryKey
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(icon); hasher.combine(size); hasher.combine(dark)
+        hasher.combine(tintKey); hasher.combine(secondaryKey)
+    }
 }
 
 /// Composites one part from its cached layer images. Per frame this is a handful of image draws
@@ -396,10 +421,14 @@ struct GlassCompositor {
 enum GlassLayerCache {
     private struct Key: Hashable { let style: GlassLayerStyle; let scale: CGFloat; let shaders: Bool }
     private static var store: [Key: [String: [GlassStage: CGImage]]] = [:]
+    private static let maxEntries = 256
 
     static func images(for style: GlassLayerStyle, scale: CGFloat, shaders: Bool = true) -> [String: [GlassStage: CGImage]] {
         let key = Key(style: style, scale: max(1, scale), shaders: shaders)
         if let hit = store[key] { return hit }
+        // Bounded by icons × sizes × appearances × tints in practice; the cap is a backstop so an
+        // unstable key can never again turn into unbounded rendering and IOSurface growth.
+        if store.count >= maxEntries { store.removeAll(keepingCapacity: true) }
         var out: [String: [GlassStage: CGImage]] = [:]
         for part in style.icon.glass?.parts ?? [] {
             var stages: [GlassStage: CGImage] = [:]
