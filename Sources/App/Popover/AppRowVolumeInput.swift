@@ -3,7 +3,7 @@ import SwiftUI
 
 // MARK: - Scroll
 
-/// Wheel and trackpad scroll over the volume column (knob + number).
+/// Wheel and trackpad scroll over the volume column (thumbwheel + number).
 ///
 /// Why not hover-gated: the old handler was a local event monitor installed only while SwiftUI
 /// reported hover over the number, so a scroll did nothing whenever hover had not been delivered —
@@ -146,7 +146,7 @@ struct AppRowVolumeScrollAnchor: NSViewRepresentable {
 /// | every 2 % of travel (50 detents)        | `.generic` — a crisp click; distance-driven, ≥ 25 ms apart, skipped (never queued) when faster |
 /// | 50 %                                    | `.levelChange` |
 /// | 0 % and 100 % (hard stops, 2 pt hold)    | `.alignment` — the firmer "end of travel" |
-/// | mute / unmute (click on the muted knob) | `.alignment`   |
+/// | mute / unmute (click on the muted wheel or number) | `.alignment`   |
 ///
 /// Platform limit: haptics play only on Force Touch trackpads (built-in or Magic Trackpad 2+), never
 /// on mice (Magic Mouse included), and only while a finger is on the pad — true during drag and scroll.
@@ -170,7 +170,7 @@ enum VolumeHaptics {
     static func centre(_ value: Double) { perform(.levelChange, "centre", value) }
     /// 0 % / 100 %: end of travel.
     static func stop(_ value: Double) { perform(.alignment, "stop", value) }
-    /// Click-to-unmute on the muted knob.
+    /// Click-to-unmute on the muted wheel or number.
     static func mute(_ value: Double) { perform(.alignment, "unmute", value) }
 
     private static func perform(_ pattern: NSHapticFeedbackManager.FeedbackPattern, _ name: String, _ value: Double) {

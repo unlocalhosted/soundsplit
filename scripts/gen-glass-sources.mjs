@@ -142,20 +142,4 @@ write('app-mark', 'SoundSplit', [
   part('path-upper', tube('M23.6 24C29.2 24 29 12.6 35 12.6H44', 4.4)),
   part('wave', tube('M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24', 4.6), { tint: 'none' }),
 ]);
-/* ---------- controls ---------- */
-// The volume knob (AppRowVolume): an outer frosted ring with grip ridges, an inner cap, a pointer.
-// `grip` and `pointer` turn about the centre with the value (−135° at 0 % → +135° at 100 %);
-// `ring` and `cap` stay put, so their catch-lights keep the top-left light while the knob turns.
-const ridges = (cx, cy, r0, r1, n) => Array.from({ length: n }, (_, i) => {
-  const a = (i / n) * 2 * Math.PI;
-  return `M${f(cx + r0 * Math.cos(a))} ${f(cy + r0 * Math.sin(a))}L${f(cx + r1 * Math.cos(a))} ${f(cy + r1 * Math.sin(a))}`;
-}).join('');
-write('volume-knob', 'Volume knob', [
-  part('shadow', shadow(24.6, 44.4, 14)),
-  part('ring', body(circ(24, 24, 18.5)) + hl(arc(24, 24, 16.8, 196, 258)), { anchor: '24 24' }),
-  part('grip', hl(ridges(24, 24, 15.6, 17.6, 24), 0.7), { anchor: '24 24', tint: 'none' }),
-  part('cap', body(circ(24, 24, 13)) + hl(arc(24, 24, 11.2, 200, 252), 0.8), { anchor: '24 24', sees: 'ring' }),
-  // The pointer is an opaque inlay so the value reads at rest, through any frost.
-  part('pointer', detail('M22.6 13.4a1.4 1.4 0 0 1 2.8 0v5.6a1.4 1.4 0 0 1 -2.8 0Z', 'ink'), { anchor: '24 24', tint: 'none' }),
-]);
 console.log('wrote Resources/Icons/Glass');

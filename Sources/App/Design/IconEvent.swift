@@ -67,7 +67,6 @@ struct GlassPose: Sendable {
     var barsOpacity: Double = 1
     var cross: Double = 1           // error × scale-in progress
     var recoil: Double = 0          // error path halves / receiver recoil
-    var turn: Double = 0            // volume knob: grip + pointer rotation, degrees (−135 … +135)
     var receiver: Double = 1        // receiver opacity
     var dotsPhase: Double = -1      // attention loop phase, < 0 = static
     var dots: Double = 1            // attention dot fill (deviceReturned)

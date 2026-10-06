@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// The row's volume: a frosted knob and a number you scrub, in their own column track after the chip.
+/// The row's volume: a thumbwheel sunk in the panel and a number you scrub, in their own column track after the chip.
 ///
-///     Music  ▁▃▅▂▇▃▁  [Desk ⌄]   ◉  80%
-///                                ↕  drag or scroll up = louder
+///     Music  ▁▃▅▂▇▃▁  [Desk ⌄]   ▤ 80%
+///                                ↕  roll, drag or scroll up = louder
 ///
 /// It never changes the row's height (the old hover slider grew a second line on every hover).
 ///
@@ -12,15 +12,15 @@ import SwiftUI
 /// |-----------|---------|
 /// | rest      | `80%`, rounded mono digits, secondary; rolls (`.numericText`) on discrete changes |
 /// | hover     | ↕ cursor, faint capsule, "Drag up or down to change volume" |
-/// | drag      | cursor hidden and pinned where it started (a dial); capsule a step darker; the knob backlit in the app's accent, its pointer following; detents 0/50/100 with `tick`, a haptic and a 2 pt hold |
-/// | scroll    | wheel / trackpad over the knob or number adjusts it, same detents (AppRowVolumeScrollAnchor); never scrolls the list |
+/// | drag      | cursor hidden and pinned where it started (a dial); capsule a step darker; the wheel backlit in the app's accent, its ridges rolling; detents 0/50/100 with `tick`, a haptic and a 2 pt hold |
+/// | scroll    | wheel / trackpad over the thumbwheel or number adjusts it, same detents (AppRowVolumeScrollAnchor); never scrolls the list |
 /// | focused   | focus ring; ↑/↓ 1 %, ⇧ 10 %, Return to type |
 /// | typing    | inline field (double-click or Return); Return commits, Esc or leaving cancels |
-/// | muted (0) | speaker-slash glyph, secondary; knob frosted cool grey; a click restores the previous value |
-/// | disabled  | dimmed number, dense-frost knob, no cursor, no gestures, not focusable (paused / blocked routes) |
+/// | muted (0) | speaker-slash glyph, secondary; wheel frosted cool grey; a click restores the previous value |
+/// | disabled  | dimmed number, flat, dim wheel, no cursor, no gestures, not focusable (paused / blocked routes) |
 ///
-/// The knob (AppRowVolumeKnob.swift) is part of the same hit target; its pointer steps in 2 % detents with
-/// the haptic clicks and its grip glints every 10 %. Haptics (VolumeHaptics, AppRowVolumeInput.swift): a
+/// The thumbwheel (AppRowVolumeWheel.swift) is part of the same hit target; its ridges roll in 2 % detents
+/// with the haptic clicks. Haptics (VolumeHaptics, AppRowVolumeInput.swift): a
 /// crisp click per 2 % of travel, `levelChange` at 50 %, `alignment` at the 0 / 100 % stops and on unmute.
 ///
 /// Values: the readout rounds to the nearest percent, and any write that reads as 100 % (or 0 %) stores
@@ -32,7 +32,7 @@ struct AppRowVolume: View {
     let appName: String
     let value: Float
     var isAdjustable = true
-    /// The app's accent: the knob is backlit with it while the value moves.
+    /// The app's accent: the wheel is backlit with it while the value moves.
     var tint: Color = .accentColor
     let onChange: (Float) -> Void
     @Binding var isDragging: Bool
@@ -46,10 +46,8 @@ struct AppRowVolume: View {
     @State private var cursorPushed = false
     /// The value shown while the user is changing it (ahead of the throttled model writes).
     @State private var live: Float?
-    /// The knob stays lit a moment after the value stops moving.
+    /// The wheel stays lit a moment after the value stops moving.
     @State private var indicatorShown = false
-    /// Bumped on each detent crossing (the knob's glint).
-    @State private var detents = 0
     @State private var editing = false
     @State private var draft = ""
     /// Last non-zero value, for click-to-unmute.
@@ -69,8 +67,7 @@ struct AppRowVolume: View {
         static let writeInterval: Double = 1.0 / 30
         static let hapticSpacing: Double = 0.025   // s between detent clicks; faster travel skips clicks
         static let hapticStep: Int = 2             // a detent click every 2 % (50 across the range)
-        static let glintStep: Int = 10             // the grip glints every 10 %
-        static let knobGap: CGFloat = 6
+        static let wheelGap: CGFloat = 6
         static let indicatorLinger: Double = 0.6
         static let keyStep: Float = 0.01
         static let keyBigStep: Float = 0.10
@@ -90,9 +87,17 @@ struct AppRowVolume: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            AppRowVolumeKnob(value: knobValue, activity: knobActivity, isEnabled: adjustable, tint: tint,
-                             glintTrigger: detents, reduceMotion: reduceMotion)
-            Spacer(minLength: Metrics.knobGap)
+            AppRowVolumeWheel(value: wheelValue, activity: wheelActivity, isEnabled: adjustable, tint: tint,
+                              reduceMotion: reduceMotion)
+                .overlay {
+                    // The focus ring hugs the slot (the opening you'd put your thumb in).
+                    if focus.wrappedValue == .volume && !showsEditor {
+                        RoundedRectangle(cornerRadius: VolumeWheelCache.cornerRadius + 2.5, style: .continuous)
+                            .strokeBorder(AppRowPalette.focus, lineWidth: 2.5)
+                            .padding(-3)
+                    }
+                }
+            Spacer(minLength: Metrics.wheelGap)
             ZStack(alignment: .trailing) {
                 if showsEditor {
                     editor
@@ -111,15 +116,12 @@ struct AppRowVolume: View {
         .background {
             Capsule(style: .continuous)
                 .fill(dragging || showsEditor ? AppRowPalette.press : AppRowPalette.hover.opacity(1.4))
-                .padding(.horizontal, -Metrics.highlightInset)
+                // Behind the number only: the wheel shows its own hover (its ridges brighten), and a
+                // capsule end peeking out around the slot read as a halo.
+                .padding(.leading, AppRowVolumeWheel.slot.width + 2)
+                .padding(.trailing, -Metrics.highlightInset)
                 .opacity(highlighted || showsEditor ? 1 : 0)
                 .animation(Motion.fade.animation, value: highlighted)
-        }
-        .overlay {
-            if focus.wrappedValue == .volume && !showsEditor {
-                Capsule(style: .continuous).strokeBorder(AppRowPalette.focus, lineWidth: 2.5)
-                    .padding(.horizontal, -Metrics.highlightInset - 1).padding(.vertical, -1)
-            }
         }
         .opacity(isAdjustable ? 1 : 0.45)
         .contentShape(Rectangle())
@@ -190,13 +192,13 @@ struct AppRowVolume: View {
             .accessibilityLabel("\(appName) volume, percent")
     }
 
-    /// The knob's pointer steps in the haptic detents (2 %), so what you see matches what you feel.
-    private var knobValue: Float {
+    /// The wheel's ridges step in the haptic detents (2 %), so what you see matches what you feel.
+    private var wheelValue: Float {
         let step = Float(Metrics.hapticStep) / 100
         return (shown / step).rounded() * step
     }
 
-    private var knobActivity: AppRowVolumeKnob.Activity {
+    private var wheelActivity: AppRowVolumeWheel.Activity {
         if dragging || indicatorShown || engine.isScrolling { return .adjusting }
         return highlighted ? .hover : .rest
     }
@@ -259,7 +261,6 @@ struct AppRowVolume: View {
     /// One step of scrub travel (points, positive = up = louder).
     private func apply(points: Double, flags: NSEvent.ModifierFlags) {
         guard let next = engine.travel(points: points, flags: flags) else { return }
-        if engine.crossedDetent || engine.crossedGlintStep { detents &+= 1 }
         if live == nil || !indicatorShown { indicator(true) }
         let stored = AppRowVolume.normalized(next)
         live = stored
@@ -304,7 +305,6 @@ struct AppRowVolume: View {
         let next = min(1, max(0, ((old + Double(delta)) * 100).rounded() / 100))
         if Metrics.detents.contains(where: { (old < $0 && next >= $0) || (old > $0 && next <= $0) }) {
             engine.tick()
-            detents &+= 1
         }
         setDiscrete(Float(next))
         indicator(true)
@@ -366,8 +366,6 @@ final class AppRowVolumeEngine {
     var isScrolling = false
     /// The last `travel` landed on a detent (0 / 50 / 100).
     private(set) var crossedDetent = false
-    /// The last `travel` crossed a 10 % mark (the grip's glint).
-    private(set) var crossedGlintStep = false
     var lingerTask: Task<Void, Never>?
 
     /// Unrounded position, so fine travel accumulates.
@@ -378,7 +376,7 @@ final class AppRowVolumeEngine {
     private var dragMonitor: Any?
     private var lastTick = Date.distantPast
     private var lastHaptic = Date.distantPast
-    /// The percent the shown value was at after the last travel (for detent / glint crossings).
+    /// The percent the shown value was at after the last travel (for detent crossings).
     private var lastPercent = 0
     private var lastWrite = Date.distantPast
     private var pendingWrite: Task<Void, Never>?
@@ -430,7 +428,6 @@ final class AppRowVolumeEngine {
     /// Returns the value to show, or nil when nothing changed.
     func travel(points: Double, flags: NSEvent.ModifierFlags) -> Double? {
         crossedDetent = false
-        crossedGlintStep = false
         var p = points
         if hold > 0 {
             let used = min(abs(p), hold)
@@ -463,7 +460,6 @@ final class AppRowVolumeEngine {
         let percent = Int((shown * 100).rounded())
         defer { lastPercent = percent }
         func bucket(_ p: Int, _ size: Int) -> Int { Int((Double(p) / Double(size)).rounded(.down)) }
-        crossedGlintStep = bucket(percent, Metrics.glintStep) != bucket(lastPercent, Metrics.glintStep)
         guard bucket(percent, Metrics.hapticStep) != bucket(lastPercent, Metrics.hapticStep), !crossedDetent else { return }
         let now = Date()
         guard now.timeIntervalSince(lastHaptic) >= Metrics.hapticSpacing else { return }

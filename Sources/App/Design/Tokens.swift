@@ -211,11 +211,12 @@ enum ColumnTrack {
     /// The device chip track is as wide as the longest label the list can show, within these bounds.
     static let chipMin: CGFloat = 108
     static let chipMax: CGFloat = 156
-    /// The volume track: the 24 pt glass knob, a 6 pt gap, then the number — "100%" in
+    /// The volume track: the 10 pt thumbwheel slot, a 6 pt gap, then the number — "100%" in
     /// `Font.percentReadout` (15 pt rounded medium, 39.6 pt wide) plus 2 pt for SwiftUI's rounding.
-    /// Knobs sit on the leading edge and numbers are right-aligned, so every row's knob and number line
-    /// up and "8%", "80%" and "100%" never move the columns.
-    static let volume: CGFloat = 24 + 6 + 42
+    /// Wheels sit on the leading edge and numbers are right-aligned, so every row's wheel and number line
+    /// up and "8%", "80%" and "100%" never move the columns. (The 24 pt round knob it replaced took 14 pt
+    /// more; the level bar got it back.)
+    static let volume: CGFloat = 10 + 6 + 42
     /// Gap between the chip and the volume track.
     static let volumeGap: CGFloat = 12
     /// The app list's panel (menu-bar popover) width. 400 since volume became the fourth column:

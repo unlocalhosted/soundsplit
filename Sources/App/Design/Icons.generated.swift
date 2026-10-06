@@ -50,8 +50,6 @@ enum Icon: String, CaseIterable, Sendable {
     case statusPaused = "status-paused"
     /// Ready
     case statusReady = "status-ready"
-    /// Volume knob
-    case volumeKnob = "volume-knob"
 
     /// Plain-language name, for accessibility labels.
     var title: String {
@@ -78,7 +76,6 @@ enum Icon: String, CaseIterable, Sendable {
         case .statusLive: "Sound is playing"
         case .statusPaused: "Paused"
         case .statusReady: "Ready"
-        case .volumeKnob: "Volume knob"
         }
     }
 
@@ -107,7 +104,6 @@ enum Icon: String, CaseIterable, Sendable {
         case .statusLive: IconGeometry.statusLive
         case .statusPaused: IconGeometry.statusPaused
         case .statusReady: IconGeometry.statusReady
-        case .volumeKnob: IconGeometry.volumeKnob
         }
     }
 
@@ -654,28 +650,6 @@ private enum IconGeometry {
             .line(19.5, 17.25),
         ]),
     ]
-    static let volumeKnob: [IconPart] = [
-        IconPart(id: "ring", paint: .stroke, elements: [
-            .move(12, 3.5),
-            .curve(16.6944, 3.5, 20.5, 7.3056, 20.5, 12),
-            .curve(20.5, 16.6944, 16.6944, 20.5, 12, 20.5),
-            .curve(7.3056, 20.5, 3.5, 16.6944, 3.5, 12),
-            .curve(3.5, 7.3056, 7.3056, 3.5, 12, 3.5),
-            .close,
-        ]),
-        IconPart(id: "cap", paint: .stroke, elements: [
-            .move(12, 6.5),
-            .curve(15.0376, 6.5, 17.5, 8.9624, 17.5, 12),
-            .curve(17.5, 15.0376, 15.0376, 17.5, 12, 17.5),
-            .curve(8.9624, 17.5, 6.5, 15.0376, 6.5, 12),
-            .curve(6.5, 8.9624, 8.9624, 6.5, 12, 6.5),
-            .close,
-        ]),
-        IconPart(id: "pointer", paint: .stroke, elements: [
-            .move(12, 7.5),
-            .line(12, 9.5),
-        ]),
-    ]
 }
 
 // MARK: - Runtime
@@ -935,7 +909,6 @@ extension Icon {
         case .statusLive: GlassGeometry.statusLive
         case .statusPaused: GlassGeometry.statusPaused
         case .statusReady: GlassGeometry.statusReady
-        case .volumeKnob: GlassGeometry.volumeKnob
         }
     }
 }
@@ -1786,109 +1759,6 @@ private enum GlassGeometry {
             GlassLayer(kind: .tube(width: 1.8), elements: [
                 .move(21.5, 8.5),
                 .line(21.5, 15.5),
-            ]),
-        ]),
-    ])
-    static let volumeKnob = GlassGlyph(parts: [
-        GlassPart(id: "shadow", anchor: nil, tint: .accent, sees: nil, layers: [
-            GlassLayer(kind: .shadow, elements: [
-                .move(12.3, 21.2),
-                .curve(16.166, 21.2, 19.3, 21.6477, 19.3, 22.2),
-                .curve(19.3, 22.7523, 16.166, 23.2, 12.3, 23.2),
-                .curve(8.434, 23.2, 5.3, 22.7523, 5.3, 22.2),
-                .curve(5.3, 21.6477, 8.434, 21.2, 12.3, 21.2),
-                .close,
-            ]),
-        ]),
-        GlassPart(id: "ring", anchor: CGPoint(x: 12, y: 12), tint: .accent, sees: nil, layers: [
-            GlassLayer(kind: .body, elements: [
-                .move(2.75, 12),
-                .curve(2.75, 17.1086, 6.8914, 21.25, 12, 21.25),
-                .curve(17.1086, 21.25, 21.25, 17.1086, 21.25, 12),
-                .curve(21.25, 6.8914, 17.1086, 2.75, 12, 2.75),
-                .curve(6.8914, 2.75, 2.75, 6.8914, 2.75, 12),
-                .close,
-            ]),
-            GlassLayer(kind: .highlight(width: 0.45), elements: [
-                .move(3.925, 9.685),
-                .curve(4.7818, 6.6992, 7.2164, 4.43, 10.255, 3.785),
-            ]),
-        ]),
-        GlassPart(id: "grip", anchor: CGPoint(x: 12, y: 12), tint: .none, sees: nil, layers: [
-            GlassLayer(kind: .highlight(width: 0.35), elements: [
-                .move(19.8, 12),
-                .line(20.8, 12),
-                .move(19.535, 14.02),
-                .line(20.5, 14.28),
-                .move(18.755, 15.9),
-                .line(19.62, 16.4),
-                .move(17.515, 17.515),
-                .line(18.225, 18.225),
-                .move(15.9, 18.755),
-                .line(16.4, 19.62),
-                .move(14.02, 19.535),
-                .line(14.28, 20.5),
-                .move(12, 19.8),
-                .line(12, 20.8),
-                .move(9.98, 19.535),
-                .line(9.72, 20.5),
-                .move(8.1, 18.755),
-                .line(7.6, 19.62),
-                .move(6.485, 17.515),
-                .line(5.775, 18.225),
-                .move(5.245, 15.9),
-                .line(4.38, 16.4),
-                .move(4.465, 14.02),
-                .line(3.5, 14.28),
-                .move(4.2, 12),
-                .line(3.2, 12),
-                .move(4.465, 9.98),
-                .line(3.5, 9.72),
-                .move(5.245, 8.1),
-                .line(4.38, 7.6),
-                .move(6.485, 6.485),
-                .line(5.775, 5.775),
-                .move(8.1, 5.245),
-                .line(7.6, 4.38),
-                .move(9.98, 4.465),
-                .line(9.72, 3.5),
-                .move(12, 4.2),
-                .line(12, 3.2),
-                .move(14.02, 4.465),
-                .line(14.28, 3.5),
-                .move(15.9, 5.245),
-                .line(16.4, 4.38),
-                .move(17.515, 6.485),
-                .line(18.225, 5.775),
-                .move(18.755, 8.1),
-                .line(19.62, 7.6),
-                .move(19.535, 9.98),
-                .line(20.5, 9.72),
-            ]),
-        ]),
-        GlassPart(id: "cap", anchor: CGPoint(x: 12, y: 12), tint: .accent, sees: "ring", layers: [
-            GlassLayer(kind: .body, elements: [
-                .move(5.5, 12),
-                .curve(5.5, 15.5899, 8.4101, 18.5, 12, 18.5),
-                .curve(15.5899, 18.5, 18.5, 15.5899, 18.5, 12),
-                .curve(18.5, 8.4101, 15.5899, 5.5, 12, 5.5),
-                .curve(8.4101, 5.5, 5.5, 8.4101, 5.5, 12),
-                .close,
-            ]),
-            GlassLayer(kind: .highlight(width: 0.4), elements: [
-                .move(6.74, 10.085),
-                .curve(7.3294, 8.4658, 8.6314, 7.208, 10.27, 6.675),
-            ]),
-        ]),
-        GlassPart(id: "pointer", anchor: CGPoint(x: 12, y: 12), tint: .none, sees: nil, layers: [
-            GlassLayer(kind: .detail(.ink), elements: [
-                .move(11.3, 6.7),
-                .curve(11.3, 6.3134, 11.6134, 6, 12, 6),
-                .curve(12.3866, 6, 12.7, 6.3134, 12.7, 6.7),
-                .line(12.7, 9.5),
-                .curve(12.7, 9.8866, 12.3866, 10.2, 12, 10.2),
-                .curve(11.6134, 10.2, 11.3, 9.8866, 11.3, 9.5),
-                .close,
             ]),
         ]),
     ])
