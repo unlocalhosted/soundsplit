@@ -259,7 +259,7 @@ struct PlaysOnPickerGallery: View {
             }
         }
         .padding(Spacing.xs)
-        .frame(width: 340)
+        .frame(width: ColumnTrack.panel)
         .background(.regularMaterial, in: Radius.shape(Radius.float))
         .overlay(Radius.shape(Radius.float).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
         .padding(Spacing.l)
@@ -274,7 +274,7 @@ struct PlaysOnPickerGallery: View {
         let open = model.isOpen(entry)
         return VStack(alignment: .leading, spacing: 0) {
             AppRow(row: entry.row, destination: model.destination(for: entry),
-                   level: { AppRowFakeLevels.level(for: entry.id, at: Date().timeIntervalSinceReferenceDate) },
+                   level: { AppRowFakeLevels.level(for: entry.id, at: Date().timeIntervalSinceReferenceDate) * entry.row.volume },
                    accent: entry.accent, isPickerOpen: open, jump: entry.jump, chipFocusRequest: entry.focusRequest,
                    onChooseDevice: { model.toggle(entry.id, reduceMotion: reduceMotion) },
                    onVolumeChange: { _ in },

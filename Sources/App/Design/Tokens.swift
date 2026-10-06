@@ -211,6 +211,15 @@ enum ColumnTrack {
     /// The device chip track is as wide as the longest label the list can show, within these bounds.
     static let chipMin: CGFloat = 108
     static let chipMax: CGFloat = 156
+    /// The volume number track: "100%" in `Font.percentReadout` (15 pt rounded medium, 39.6 pt wide)
+    /// plus 2 pt for SwiftUI's rounding. Numbers are right-aligned in it, so every row's number ends on
+    /// the same edge and "8%", "80%" and "100%" never move the columns.
+    static let volume: CGFloat = 42
+    /// Gap between the chip and the volume number (the drag indicator lives in it).
+    static let volumeGap: CGFloat = 12
+    /// The app list's panel (menu-bar popover) width. 400 since volume became the fourth column:
+    /// at 340 the level bar — which now also carries the inline status — would be under 10 pt.
+    static let panel: CGFloat = 400
 }
 
 enum HitTarget {

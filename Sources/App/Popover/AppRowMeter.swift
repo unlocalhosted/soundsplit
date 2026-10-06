@@ -141,6 +141,9 @@ struct AppRowMeter: View {
     let frame: AppRowFrame
     let isVisible: Bool
     let errorTrigger: Int
+    /// Half-width of a clear gap at the middle of the bar, where the inline status sits (its words,
+    /// glyph and action replace the glyph at the break). 0: no status.
+    var notch: CGFloat = 0
     @Binding var width: CGFloat
 
     @Environment(\.resolvedReduceMotion) private var reduceMotion
@@ -210,7 +213,7 @@ struct AppRowMeter: View {
     private func draw(in gc: inout GraphicsContext, size: CGSize, now: Date, recoil: Double) {
         let w = size.width, mid = size.height / 2
         let x0: CGFloat = 2, x1 = w - 2, cx = w / 2
-        let gap = AppRowMeterMetrics.glyphGap
+        let gap = max(AppRowMeterMetrics.glyphGap, notch)
         let gradient = GraphicsContext.Shading.linearGradient(
             Gradient(colors: [tint, accent]), startPoint: CGPoint(x: x0, y: mid), endPoint: CGPoint(x: x1, y: mid))
         let neutral = GraphicsContext.Shading.color(.primary.opacity(0.22))
@@ -275,7 +278,12 @@ struct AppRowMeter: View {
             }
 
         case .calling:
-            stroke(x0, x1, neutral, dash: dots)
+            if notch > 0 {
+                stroke(x0, cx - gap, neutral, dash: dots)
+                stroke(cx + gap, x1, neutral, dash: dots)
+            } else {
+                stroke(x0, x1, neutral, dash: dots)
+            }
             guard !reduceMotion else { break }
             // Dots brighten one at a time, source → device, like a call not yet answered.
             let t = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: AppRowTiming.callCycle) / AppRowTiming.callCycle
@@ -283,6 +291,7 @@ struct AppRowMeter: View {
             let head = x0 - band + (x1 - x0 + 2 * band) * t
             var x = x0
             while x <= x1 {
+                if notch > 0 && abs(x - cx) < gap { x += AppRowMeterMetrics.dotPitch; continue }
                 let k = exp(-pow(Double((x - head) / band), 2))
                 if k > 0.02 {
                     let r = AppRowMeterMetrics.dot / 2 + 0.4 * k
@@ -307,8 +316,9 @@ struct AppRowMeter: View {
 
         case .broken:
             let r = CGFloat(recoil)
-            stroke(x0 - r, cx - 7 - r, neutral)
-            stroke(cx + 7 + r, x1 + r, neutral, opacity: 0.45)
+            let half = max(7, notch)
+            stroke(x0 - r, cx - half - r, neutral)
+            stroke(cx + half + r, x1 + r, neutral, opacity: 0.45)
         }
 
         // The travelling pulse (jump, start), over any line.
@@ -342,7 +352,7 @@ struct AppRowMeter: View {
 
     @ViewBuilder private var glyph: some View {
         ZStack {
-            switch line {
+            switch notch > 0 ? .rest : line {   // an inline status carries its own glyph
             case .sweep:
                 DottedLine()
                     .stroke(accent, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0, AppRowMeterMetrics.dotPitch]))
@@ -391,7 +401,7 @@ private struct DottedLine: Shape {
 
 /// The lock that sits on the bar (Glass lock). While macOS asks, the lock runs its one loop
 /// (`IconEvent.awaitingAnswer`); denied, it stays frosted and still.
-private struct AppRowLock: View {
+struct AppRowLock: View {
     let asking: Bool
     @Environment(\.resolvedReduceMotion) private var reduceMotion
     @State private var motion = GlassMotion(icon: .lock)

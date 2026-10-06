@@ -17,7 +17,7 @@ struct AppRowGalleryApp: App {
                 AppRowGallery()
             }
         }
-            .defaultSize(width: 900, height: 980)
+            .defaultSize(width: 1010, height: 1000)
             .restorationBehavior(.disabled)
     }
 }
@@ -29,7 +29,8 @@ struct AppRowGalleryApp: App {
 /// Extra flags: `--gallery-hover` (rows drawn hovered), `--gallery-reduce-motion`,
 /// `--gallery-live-only` (three live rows; add `--gallery-one-column` for exactly three, for CPU measurement),
 /// `--gallery-empty` (CPU baseline), `--gallery-page-1` / `--gallery-page-2` (half the rows), `--gallery-demo` (scripted events:
-/// jump, error, start, follow…, for screenshots of transitions).
+/// jump, error, start, follow…, for screenshots of transitions), `--gallery-volume-states` (the volume number drawn hovered on
+/// Music, mid-drag on Podcasts and being typed into on TV), `--gallery-script=volume` (scrubs Music's volume).
 enum AppRowGalleryLaunch {
     static let argument = "--component-gallery"
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(argument) }
@@ -65,6 +66,9 @@ final class AppRowGalleryModel {
     var motion: MotionPreference = AppRowGalleryLaunch.flag("--gallery-reduce-motion") ? .reduced : .system
     var liveOnly = AppRowGalleryLaunch.flag("--gallery-live-only")
     var openPicker: String?
+    /// Volume number drawn hovered / dragged / typed into, per entry (gallery only).
+    var volumeSimulation: [String: AppRowVolumeSimulation] = AppRowGalleryLaunch.flag("--gallery-volume-states")
+        ? ["music": .hover, "podcasts": .drag, "tv": .edit] : [:]
     private var jumpCounter = 0
 
     init() {
@@ -72,6 +76,7 @@ final class AppRowGalleryModel {
             entry("music", "Live · Desk", "com.apple.Music", "Music", .live, "desk", 0.8, playing: true, tint: 0xFA2D48),
             entry("podcasts", "Live · AirPods", "com.apple.podcasts", "Podcasts", .live, "airpods", 1, playing: true, tint: 0x9B4DE0),
             entry("tv", "Live · Same as Mac, 60 %", "com.apple.TV", "TV", .live, nil, 0.6, playing: true, tint: 0x3A7BF7),
+            entry("memos", "Live · muted (0 %)", "com.apple.VoiceMemos", "Voice Memos", .live, "desk", 0, playing: true, tint: 0xFF453A),
             entry("safari", "Not customised · playing", "com.apple.Safari", "Safari", nil, nil, 1, playing: true, tint: 0x3A9BF7),
             entry("mail", "Not customised · quiet", "com.apple.mail", "Mail", nil, nil, 1, playing: false, tint: 0x2F8CFF),
             entry("facetime", "Starting", "com.apple.FaceTime", "FaceTime", .starting, "desk", 1, playing: true, tint: 0x34C759),
@@ -95,8 +100,8 @@ final class AppRowGalleryModel {
         if AppRowGalleryLaunch.flag("--gallery-empty") { return [] }   // CPU baseline: app + window, no rows
         if liveOnly { return entries.filter { ["music", "podcasts", "tv"].contains($0.id) } }
         switch page {
-        case 1: return Array(entries.prefix(7))
-        case 2: return Array(entries.dropFirst(7))
+        case 1: return Array(entries.prefix(8))
+        case 2: return Array(entries.dropFirst(8))
         default: return entries
         }
     }
@@ -149,6 +154,9 @@ final class AppRowGalleryModel {
         }
     }
 
+    /// Read at poll time (the fake level is post-volume, like LevelFeed), not captured at render.
+    func volume(of id: String) -> Float { entries.first { $0.id == id }?.row.volume ?? 1 }
+
     func setVolume(_ id: String, _ v: Float) { update(id) { rebuild(&$0, volume: v) } }
 
     func perform(_ action: AppRowAction, on id: String) {
@@ -160,6 +168,25 @@ final class AppRowGalleryModel {
         case .openSettings:
             Task { try? await Task.sleep(for: .milliseconds(1200)); update(id) { rebuild(&$0, state: .some(.live)) } }
         }
+    }
+
+    /// `--gallery-script=volume`: Music's number is dragged 80 → 50 (detent, held) → 100 → 35 at 30 Hz,
+    /// the way a pointer would scrub it, then released.
+    func scrubVolume() async {
+        let id = "music"
+        volumeSimulation[id] = .drag
+        var v = entries.first { $0.id == id }?.row.volume ?? 0.8
+        let legs: [(Float, Int)] = [(0.5, 30), (0.5, 8), (1.0, 40), (1.0, 8), (0.35, 50)]
+        for (target, frames) in legs {
+            let start = v
+            for f in 1...frames {
+                try? await Task.sleep(for: .milliseconds(33))
+                v = start + (target - start) * Float(f) / Float(frames)
+                setVolume(id, (v * 100).rounded() / 100)
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        volumeSimulation[id] = nil
     }
 
     func toggleMacOutput() { macOutput = macOutput == "mbp" ? "airpods" : "mbp" }
@@ -281,18 +308,19 @@ struct AppRowGallery: View {
                         .padding(.leading, Spacing.s)
                         .padding(.top, 4)
                     AppRow(row: entry.row, destination: model.destination(for: entry),
-                           level: { AppRowFakeLevels.level(for: entry.id, at: Date().timeIntervalSinceReferenceDate) },
+                           level: { [model] in AppRowFakeLevels.level(for: entry.id, at: Date().timeIntervalSinceReferenceDate) * model.volume(of: entry.id) },
                            accent: entry.accent, isPickerOpen: model.openPicker == entry.id, jump: entry.jump,
                            followIndex: followIndex(entry),
                            onChooseDevice: { model.chooseNext(entry.id) },
                            onVolumeChange: { model.setVolume(entry.id, $0) },
                            onAction: { model.perform($0, on: entry.id) })
                         .disabled(entry.disabled)
+                        .environment(\.appRowVolumeSimulation, model.volumeSimulation[entry.id] ?? .none)
                 }
             }
         }
         .padding(Spacing.xs)
-        .frame(width: 340)
+        .frame(width: ColumnTrack.panel)
         .background(.regularMaterial, in: Radius.shape(Radius.float))
         .overlay(Radius.shape(Radius.float).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
         .padding(Spacing.l)

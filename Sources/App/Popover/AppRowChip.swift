@@ -89,6 +89,13 @@ enum AppRowMetrics {
     static let chevronSize: CGFloat = 8
     // The chip's width is the list's chip track (AppRowColumns), never the label's.
     static var secondLineInset: CGFloat { appIcon + gap }
+    /// Every row is exactly one line this tall, in every state (only the open picker adds height).
+    static let rowHeight: CGFloat = appIcon + 2 * rowPaddingY
+    /// Inline status in the bar track: clearance the bar keeps on each side of it, and its gaps.
+    static let statusClearance: CGFloat = 5
+    static let statusSpacing: CGFloat = 5
+    static let pillHeight: CGFloat = 20
+    static let pillPaddingX: CGFloat = 8
 }
 
 // MARK: - App icon
