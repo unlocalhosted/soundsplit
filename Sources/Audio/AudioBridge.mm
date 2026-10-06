@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdio>
 #include <cstring>
 #include <vector>
 
@@ -200,10 +199,10 @@ static OSStatus floatFormat(AudioObjectID device, AudioObjectPropertyScope scope
     return status;
 }
 
-SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t outputDevice, char *error, uint32_t errorCapacity) {
+SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t outputDevice, SSRouteFailure *failure) {
     auto *route = new SSRoute;
     route->output = outputDevice;
-    const char *stage = "Create process tap";
+    SSRouteStage stage = SSRouteStageCreateTap;
     OSStatus status = noErr;
     @autoreleasepool {
         route->bundleID = [NSString stringWithUTF8String:bundleID];
@@ -219,7 +218,7 @@ SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t
         description.muteBehavior = CATapMutedWhenTapped;
         status = AudioHardwareCreateProcessTap(description, &route->tap);
         if (status == noErr) {
-            stage = "Create private capture device";
+            stage = SSRouteStageCreateCaptureDevice;
             NSDictionary *aggregate = @{
                 @kAudioAggregateDeviceNameKey: @"SoundSplit private capture",
                 @kAudioAggregateDeviceUIDKey: NSUUID.UUID.UUIDString,
@@ -233,33 +232,36 @@ SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t
             status = AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)aggregate, &route->aggregate);
         }
         if (status == noErr) {
-            stage = "Validate audio formats";
+            stage = SSRouteStageValidateCaptureFormat;
             AudioStreamBasicDescription input{}, output{};
             status = floatFormat(route->aggregate, kAudioObjectPropertyScopeInput, input);
-            if (status == noErr) status = floatFormat(route->output, kAudioObjectPropertyScopeOutput, output);
+            if (status == noErr) {
+                stage = SSRouteStageValidateOutputFormat;
+                status = floatFormat(route->output, kAudioObjectPropertyScopeOutput, output);
+            }
             if (status == noErr) route->ratio = input.mSampleRate / output.mSampleRate;
         }
         if (status == noErr) {
-            stage = "Connect speaker playback";
+            stage = SSRouteStageConnectOutput;
             status = AudioDeviceCreateIOProcID(route->output, playback, route, &route->outputCallback);
         }
         if (status == noErr) {
-            stage = "Start speaker playback";
+            stage = SSRouteStageStartOutput;
             status = AudioDeviceStart(route->output, route->outputCallback);
             route->outputStarted = status == noErr;
         }
         if (status == noErr) {
-            stage = "Connect app capture";
+            stage = SSRouteStageConnectCapture;
             status = AudioDeviceCreateIOProcID(route->aggregate, capture, route, &route->captureCallback);
         }
         if (status == noErr) {
-            stage = "Start app capture";
+            stage = SSRouteStageStartCapture;
             status = AudioDeviceStart(route->aggregate, route->captureCallback);
             route->captureStarted = status == noErr;
         }
     }
     if (status != noErr) {
-        snprintf(error, errorCapacity, "%s failed (%d). Check System Settings > Privacy & Security > Screen & System Audio Recording.", stage, int(status));
+        if (failure) *failure = {stage, int32_t(status)};
         SSRouteDestroy(route);
         return nullptr;
     }
@@ -271,3 +273,17 @@ uint64_t SSRouteFrames(SSRoute *route) { return route ? route->frames.load() : 0
 float SSRoutePeak(SSRoute *route) { return route ? route->peak.exchange(0) : 0; }
 uint64_t SSRouteRenderedFrames(SSRoute *route) { return route ? route->renderedFrames.load() : 0; }
 float SSRouteOutputPeak(SSRoute *route) { return route ? route->outputPeak.exchange(0) : 0; }
+
+
+int32_t SSProbeProcessTap(void) {
+    @autoreleasepool {
+        CATapDescription *description = [[CATapDescription alloc] initStereoMixdownOfProcesses:@[]];
+        description.name = @"SoundSplit permission probe";
+        description.privateTap = YES;
+        description.muteBehavior = CATapUnmuted;
+        AudioObjectID tap = kAudioObjectUnknown;
+        OSStatus status = AudioHardwareCreateProcessTap(description, &tap);
+        if (status == noErr && tap != kAudioObjectUnknown) AudioHardwareDestroyProcessTap(tap);
+        return int32_t(status);
+    }
+}

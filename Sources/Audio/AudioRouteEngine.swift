@@ -6,13 +6,13 @@ actor AudioRouteEngine {
 
     func start(bundleID: String, appBundlePath: String, output: AudioDevice, volume: Float) throws {
         stop()
-        var message = [CChar](repeating: 0, count: 512)
+        var failure = SSRouteFailure()
         handle = bundleID.withCString { bundle in
-            appBundlePath.withCString { path in SSRouteCreate(bundle, path, output.id, &message, UInt32(message.count)) }
+            appBundlePath.withCString { path in SSRouteCreate(bundle, path, output.id, &failure) }
         }
         guard handle != nil else {
-            let description = message.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
-            throw NSError(domain: "SoundSplit", code: 1, userInfo: [NSLocalizedDescriptionKey: description])
+            throw AudioRouteError.from(stage: failure.stage, status: failure.status, outputUID: output.uid,
+                                       permission: AudioCapturePermission.probe())
         }
         SSRouteSetGain(handle, volume)
     }
