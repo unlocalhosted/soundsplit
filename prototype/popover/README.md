@@ -174,3 +174,13 @@ Appended after each review round. Format: interface-craft `design-critique.md`. 
 **Still open (not fixed, for the owner)**
 - Chip width changes with the device name (Desk → HomePod), so the path shortens on arrival. Equal-width chips would be steadier but waste space; a layout animation on the chip would hide it.
 - Two glass objects per row (app icon, device chip) plus the slider: at six playing apps the panel is ~460 pt tall. Collapsing sliders for all but the hovered row would halve that, at the cost of one-glance volume.
+
+## Owner decisions (2026-10-06)
+1. **Missing device → plays on the Mac.** While an app's chosen device is away, its sound follows the Mac's current output; it returns to the chosen device automatically when it reconnects. Row reads e.g. "AirPods away · on Mac" (attention tone), never silence.
+2. **Footer can change the Mac's own output.** Yes.
+3. **Chip width animates** (settle spring) when the device name changes; the path length follows.
+4. **Sliders on hover only**, except the row being interacted with (keyboard focus, open picker, or dragging).
+5. Squash 0.07 and glint strength approved as tuned.
+6. **Keep the pointer tilt** on the empty-state glass device.
+
+**Popover approved for Swift build**, one component at a time: app row → Plays-on picker → footer → panel shell → empty state.
