@@ -26,7 +26,7 @@ struct AppRowDestination: Equatable, Sendable {
 }
 
 /// The one action a status line can offer.
-enum AppRowAction: Sendable, Equatable {
+enum AppRowAction: Sendable, Hashable {
     /// Paused → on again.
     case resume
     /// Capture failed → try again.
@@ -39,6 +39,15 @@ enum AppRowAction: Sendable, Equatable {
         case .resume: "Resume"
         case .retry: "Try again"
         case .openSettings: "Allow in Settings"
+        }
+    }
+
+    /// The shortest honest wording, for a narrow level-bar track.
+    var shortTitle: String {
+        switch self {
+        case .resume: "Resume"
+        case .retry: "Retry"
+        case .openSettings: "Allow"
         }
     }
 }
@@ -96,8 +105,11 @@ struct AppRowPresentation: Equatable {
         case blocked
     }
 
-    struct Status: Equatable {
+    /// A state's words and single action, drawn inline in the level-bar track (the row never grows a
+    /// second line). `shortWords` is the fallback when the full words don't fit the track.
+    struct Status: Hashable {
         var words: String?
+        var shortWords: String?
         var tone: RouteStatusTone?
         var action: AppRowAction?
     }
@@ -112,9 +124,10 @@ struct AppRowPresentation: Equatable {
     /// Name in secondary colour (quiet rows).
     let quiet: Bool
     let status: Status?
-    /// The volume slider may appear (hover/focus/drag/picker). Never instead of a status line,
-    /// so an action never moves out from under the pointer.
-    let allowsVolume: Bool
+    /// The volume number may be changed. Off while the route is paused or blocked (permission,
+    /// capture failure): the number stays visible, dimmed. Same-as-Mac rows stay adjustable (below
+    /// 100 % creates the route, AppAudioList semantics).
+    let volumeAdjustable: Bool
     /// Spoken state word(s) inside the row sentence.
     let stateWords: String
 
@@ -143,7 +156,7 @@ struct AppRowPresentation: Equatable {
             stateWords = "starting"
         case .permissionPending:
             line = .locked(asking: true); glass = followsMac ? .none : .blocked
-            status = Status(words: "Check macOS prompt", tone: nil, action: nil)
+            status = Status(words: "Check macOS prompt", shortWords: "Asking", tone: nil, action: nil)
             stateWords = "waiting for macOS"
         case .ready:
             line = .rest; glass = followsMac ? .none : .rest; status = nil
@@ -153,22 +166,22 @@ struct AppRowPresentation: Equatable {
             stateWords = "playing"
         case .paused:
             line = .frozen; glass = followsMac ? .none : .blocked
-            status = Status(words: "Paused", tone: nil, action: .resume)
+            status = Status(words: "Paused", shortWords: nil, tone: nil, action: .resume)
             stateWords = "paused"
         case .deviceMissing:
             line = .calling; glass = followsMac ? .none : .rest
-            status = Status(words: "\(destination.shortName) away · on Mac", tone: .attention, action: nil)
+            status = Status(words: "\(destination.shortName) away · on Mac", shortWords: "On Mac", tone: .attention, action: nil)
             stateWords = "\(destination.shortName) away, playing on Mac"
         case .appNotRunning:
             line = .dormant; glass = followsMac ? .none : .rest; status = nil
             stateWords = "not open"
         case .permissionDenied:
             line = .locked(asking: false); glass = followsMac ? .none : .blocked
-            status = Status(words: nil, tone: .error, action: .openSettings)
+            status = Status(words: nil, shortWords: nil, tone: .error, action: .openSettings)
             stateWords = "needs access"
         case .captureFailed:
             line = .broken; glass = followsMac ? .none : .blocked
-            status = Status(words: "Couldn’t connect", tone: .error, action: .retry)
+            status = Status(words: "Couldn’t connect", shortWords: nil, tone: .error, action: .retry)
             stateWords = "couldn’t connect"
         }
         deviceDimmed = kind == .deviceMissing
@@ -178,7 +191,10 @@ struct AppRowPresentation: Equatable {
         case .live, .starting: false
         default: !row.isPlaying
         }
-        allowsVolume = status == nil && kind != .appNotRunning
+        volumeAdjustable = switch kind {
+        case .paused, .permissionPending, .permissionDenied, .captureFailed: false
+        default: true
+        }
     }
 
     var isLive: Bool { kind == .live }

@@ -41,8 +41,8 @@ struct AppRow: View {
     /// Live peak 0…1 for this app (`AppAudioList.level(for:)`). Polled only while live and visible.
     let level: @MainActor () -> Float?
     var accent: AppAccent = .fallback
-    /// The "Plays on" picker for this row is open: the chip darkens and the second line (slider or
-    /// status) tucks away so the list sits directly under the sentence (PlaysOnPicker.swift).
+    /// The "Plays on" picker for this row is open: the chip darkens and the list sits directly under
+    /// the sentence (PlaysOnPicker.swift). The only thing that changes a row's height.
     var isPickerOpen = false
     /// Set with the data change when the user picked a new device (see `AppRowJump`).
     var jump: AppRowJump? = nil
@@ -66,6 +66,8 @@ struct AppRow: View {
     @State private var isVisible = false
     @State private var history = AppRowLevelHistory()
     @State private var barWidth: CGFloat = 120
+    /// Width of the inline status in the bar track; the bar clears a gap that wide around it.
+    @State private var statusWidth: CGFloat = 0
     /// Stage-driven choreography: each event bumps `eventCount` with a new `script`.
     @State private var script = AppRowScript.quiet
     @State private var eventCount = 0
@@ -77,19 +79,15 @@ struct AppRow: View {
     private var presentation: AppRowPresentation { AppRowPresentation(row: row, destination: destination) }
     private var face: AppRowChipFace { AppRowChipFace(destination: destination, followsMac: row.playsOn == .sameAsMac) }
     private var engaged: Bool { hovering || simulatesHover || focus != nil || dragging || isPickerOpen }
-    private var showsVolume: Bool { presentation.allowsVolume && engaged && isEnabled }
     /// Alone, the possible labels are this row's device and "Same as Mac" (memoised per pair).
     private var columns: AppRowColumns { listColumns ?? .measuring(deviceLabels: [destination.shortName]) }
 
     var body: some View {
         let p = presentation
-        VStack(alignment: .leading, spacing: 0) {
-            KeyframeAnimator(initialValue: AppRowFrame(), trigger: eventCount) { frame in
-                sentence(p, frame: frame)
-            } keyframes: { _ in
-                script.keyframes()
-            }
-            secondLine(p)
+        KeyframeAnimator(initialValue: AppRowFrame(), trigger: eventCount) { frame in
+            sentence(p, frame: frame)
+        } keyframes: { _ in
+            script.keyframes()
         }
         .padding(.horizontal, Spacing.xs)
         .background {
@@ -101,7 +99,6 @@ struct AppRow: View {
         .opacity(isEnabled ? 1 : 0.45)
         .contentShape(Radius.shape(Radius.row))
         .onHover { hovering = $0 }
-        .motion(.settle, value: secondLineKey(p))
         .onAppear { isVisible = true }
         .onDisappear {
             isVisible = false
@@ -115,40 +112,34 @@ struct AppRow: View {
             // After the list has left the focus chain.
             DispatchQueue.main.async { focus = .chip }
         }
-        // One sentence for VoiceOver, with the row's controls as actions.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(AppRowPresentation.sentence(row: row, destination: destination, stateWords: p.stateWords))
+        // VoiceOver: the row is a group — the sentence, then the status action, the chip and the
+        // volume ("Music volume, 80 percent", adjustable) as their own elements.
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isPickerOpen ? [.isSelected] : [])
-        .accessibilityAction(named: "Choose where it plays") { onChooseDevice() }
-        .accessibilityActions {
-            if let action = p.status?.action {
-                Button(action.title) { perform(action) }
-            }
-        }
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: onVolumeChange(min(1, row.volume + AppRowVolume.Metrics.step))
-            case .decrement: onVolumeChange(max(0, row.volume - AppRowVolume.Metrics.step))
-            @unknown default: break
-            }
-        }
     }
 
     // MARK: Line 1 — the sentence
 
     private func sentence(_ p: AppRowPresentation, frame: AppRowFrame) -> some View {
         HStack(spacing: AppRowMetrics.gap) {
-            AppRowIcon(image: row.icon, frosted: p.iconFrosted, recoilX: reduceMotion ? 0 : frame.recoilX)
-            Text(row.name)
-                .font(.body.weight(.medium))
-                .foregroundStyle(p.quiet ? .secondary : .primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: AppRowMetrics.nameColumn, alignment: .leading)
-                .help(row.name)
+            HStack(spacing: AppRowMetrics.gap) {
+                AppRowIcon(image: row.icon, frosted: p.iconFrosted, recoilX: reduceMotion ? 0 : frame.recoilX)
+                Text(row.name)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(p.quiet ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: AppRowMetrics.nameColumn, alignment: .leading)
+                    .help(row.name)
+            }
+            // One sentence for VoiceOver: "Music, playing, plays on Desk Speakers, volume 80 percent".
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(AppRowPresentation.sentence(row: row, destination: destination, stateWords: p.stateWords))
+            .accessibilityAction(named: "Choose where it plays") { onChooseDevice() }
             AppRowMeter(line: p.line, tint: accent.color, accent: destination.transport.accent,
                         oldAccent: oldAccent, history: history, level: level, frame: frame,
-                        isVisible: isVisible, errorTrigger: errorCount, width: $barWidth)
+                        isVisible: isVisible, errorTrigger: errorCount,
+                        notch: p.status == nil ? 0 : statusWidth / 2 + AppRowMetrics.statusClearance, width: $barWidth)                .overlay { inlineStatus(p) }
             AppRowChip(face: face, width: columns.chip, glass: p.glass, dimmed: p.deviceDimmed, isOpen: isPickerOpen,
                        isFocused: focus == .chip, tint: accent.color, frame: reduceMotion ? AppRowFrame() : frame,
                        leavingFace: leavingFace, history: history, isVisible: isVisible && p.isLive,
@@ -161,58 +152,40 @@ struct AppRow: View {
                     onChooseDevice()
                     return .handled
                 }
+            AppRowVolume(appName: row.name, value: row.volume, isAdjustable: p.volumeAdjustable,
+                         onChange: onVolumeChange, isDragging: $dragging, focus: $focus)
+                .padding(.leading, ColumnTrack.volumeGap - AppRowMetrics.gap)
         }
-        .frame(minHeight: AppRowMetrics.appIcon + 2 * AppRowMetrics.rowPaddingY)
+        // One fixed line: no state, hover or drag ever changes a row's height.
+        .frame(height: AppRowMetrics.rowHeight)
     }
 
-    // MARK: Line 2 — status (≤ 3 words + ≤ 1 action) or volume
+    // MARK: Inline status — inside the bar track, never a second line
 
-    @ViewBuilder private func secondLine(_ p: AppRowPresentation) -> some View {
-        Group {
-            if isPickerOpen {
-                EmptyView()   // one thing at a time: the "Plays on" list takes this place
-            } else if let status = p.status {
-                HStack(spacing: Spacing.xs) {
-                    if let words = status.words {
-                        Text(words)
-                            .font(.subheadline)
-                            .foregroundStyle(status.tone.map { AnyShapeStyle(AppRowPalette.statusColor($0)) } ?? AnyShapeStyle(.secondary))
-                    }
-                    if let action = status.action {
-                        AppRowPill(title: action.title, isFocused: focus == .action) { perform(action) }
-                            .focusable(isEnabled)
-                            .focused($focus, equals: .action)
-                            .focusEffectDisabled()
-                            .onKeyPress(keys: [.return, .space]) { _ in perform(action); return .handled }
-                    }
+    /// Status words and the single action sit at the middle of the level bar; the bar clears a gap
+    /// for them, so its frost / dots / lock / × stay legible at both ends. The longest wording that
+    /// fits the track wins (ViewThatFits), down to a glyph with a tooltip — nothing ever truncates.
+    @ViewBuilder private func inlineStatus(_ p: AppRowPresentation) -> some View {
+        if let status = p.status {
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array(AppRowInlineStatus.variants(status, line: p.line).enumerated()), id: \.offset) { _, v in
+                    AppRowInlineStatus(variant: v, status: status, line: p.line, actionFocused: focus == .action,
+                                       perform: perform)
+                        .fixedSize()
                 }
-                .frame(minHeight: 22)
-                .padding(.bottom, 10)
-                .transition(secondLineTransition)
-            } else if showsVolume {
-                AppRowVolume(appName: row.name, value: row.volume, onChange: onVolumeChange,
-                             isDragging: $dragging, focus: $focus)
-                    .padding(.bottom, 10)
-                    .transition(secondLineTransition)
             }
+            .focusable(isEnabled && status.action != nil)
+            .focused($focus, equals: .action)
+            .focusEffectDisabled()
+            .onKeyPress(keys: [.return, .space]) { _ in
+                guard let action = status.action else { return .ignored }
+                perform(action)
+                return .handled
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { statusWidth = $0 }
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+            .id(status)   // a new state crossfades in place; the row's height never moves
         }
-        .padding(.leading, AppRowMetrics.secondLineInset)
-    }
-
-    /// The outgoing line clears quickly before the incoming one settles in, so a status and the
-    /// slider never overlap mid-change (critique round 2).
-    private var secondLineTransition: AnyTransition {
-        let out = AnyTransition.opacity.animation(.easeOut(duration: AppRowTiming.lineOut))
-        let into = reduceMotion
-            ? AnyTransition.opacity.animation(Motion.fade.animation.delay(AppRowTiming.lineOut))
-            : AnyTransition.opacity.combined(with: .offset(y: -4)).animation(Motion.settle.animation.delay(AppRowTiming.lineOut))
-        return .asymmetric(insertion: into, removal: out)
-    }
-
-    private func secondLineKey(_ p: AppRowPresentation) -> String {
-        if isPickerOpen { return "picker" }
-        if let s = p.status { return "status:\(s.words ?? "")\(s.action?.title ?? "")" }
-        return showsVolume ? "volume" : "none"
     }
 
     // MARK: Events
@@ -282,20 +255,123 @@ struct AppRow: View {
     }
 }
 
-/// The status line's single action: a small frosted capsule.
-private struct AppRowPill: View {
-    let title: String
+/// One wording of the inline status: glyph, words, action — any of them may be left out.
+struct AppRowInlineVariant: Hashable {
+    var glyph: Bool
+    var words: String?
+    var actionTitle: String?
+    /// Glyph-only action (narrowest track): the glyph is the button, the full title its tooltip.
+    var iconAction = false
+}
+
+/// The status inside the bar track. Words take the state's colour; the action is a small capsule.
+struct AppRowInlineStatus: View {
+    let variant: AppRowInlineVariant
+    let status: AppRowPresentation.Status
+    let line: AppRowPresentation.Line
+    let actionFocused: Bool
+    let perform: (AppRowAction) -> Void
+
+    /// Longest first. Every state ends in a variant that fits the minimum bar.
+    static func variants(_ s: AppRowPresentation.Status, line: AppRowPresentation.Line) -> [AppRowInlineVariant] {
+        let hasGlyph = Self.hasGlyph(line)
+        var out: [AppRowInlineVariant] = []
+        if let a = s.action {
+            out.append(.init(glyph: hasGlyph, words: s.words, actionTitle: a.title))
+            if s.words != nil { out.append(.init(glyph: hasGlyph, words: nil, actionTitle: a.title)) }
+            out.append(.init(glyph: hasGlyph, words: nil, actionTitle: a.shortTitle))
+            if hasGlyph { out.append(.init(glyph: false, words: nil, actionTitle: a.shortTitle)) }
+            out.append(.init(glyph: true, words: nil, actionTitle: a.title, iconAction: true))
+        } else {
+            out.append(.init(glyph: hasGlyph, words: s.words))
+            if let short = s.shortWords {
+                out.append(.init(glyph: hasGlyph, words: short))
+                if hasGlyph { out.append(.init(glyph: false, words: short)) }
+            }
+            if hasGlyph { out.append(.init(glyph: true, words: nil)) }
+            out.append(.init(glyph: false, words: nil))
+        }
+        return out
+    }
+
+    private static func hasGlyph(_ line: AppRowPresentation.Line) -> Bool {
+        switch line {
+        case .locked, .broken: true
+        default: false
+        }
+    }
+
+    private var tint: AnyShapeStyle {
+        status.tone.map { AnyShapeStyle(AppRowPalette.statusColor($0)) } ?? AnyShapeStyle(.secondary)
+    }
+
+    var body: some View {
+        HStack(spacing: AppRowMetrics.statusSpacing) {
+            if variant.iconAction, let action = status.action {
+                AppRowPill(isFocused: actionFocused, help: action.title, action: { perform(action) }) {
+                    actionGlyph(action)
+                }
+            } else {
+                if variant.glyph { glyphView }
+                if let words = variant.words {
+                    Text(words)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                }
+                if let title = variant.actionTitle, let action = status.action {
+                    AppRowPill(isFocused: actionFocused, help: action.title, action: { perform(action) }) {
+                        Text(title).font(.subheadline.weight(.medium)).lineLimit(1)
+                    }
+                }
+            }
+        }
+        .help(status.words ?? status.action?.title ?? "")
+    }
+
+    /// What the narrowest action button shows: the action itself, as a glyph.
+    private func actionGlyph(_ action: AppRowAction) -> some View {
+        let name = switch action {
+        case .resume: "play.fill"
+        case .retry: "arrow.clockwise"
+        case .openSettings: "lock.open.fill"
+        }
+        return Image(systemName: name).font(.system(size: 10, weight: .semibold))
+    }
+
+    @ViewBuilder private var glyphView: some View {
+        switch line {
+        case .locked(let asking):
+            AppRowLock(asking: asking)
+        case .broken:
+            Path { p in
+                p.move(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 6, y: 6))
+                p.move(to: CGPoint(x: 6, y: 0)); p.addLine(to: CGPoint(x: 0, y: 6))
+            }
+            .stroke(RouteStatusTone.error.color, style: StrokeStyle(lineWidth: 1.75, lineCap: .round))
+            .frame(width: 6, height: 6)
+            .padding(2)
+        default:
+            EmptyView()
+        }
+    }
+}
+
+/// The inline status's single action: a small frosted capsule that fits inside the bar track.
+private struct AppRowPill<Label: View>: View {
     let isFocused: Bool
+    let help: String
     let action: () -> Void
+    @ViewBuilder let label: Label
     @State private var hovering = false
     @Environment(\.resolvedReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 10)
-                .frame(height: 22)
+            label
+                .padding(.horizontal, AppRowMetrics.pillPaddingX)
+                .frame(height: AppRowMetrics.pillHeight)
+                .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(PillStyle(hovering: hovering, reduceMotion: reduceMotion))
         .overlay {
@@ -304,6 +380,8 @@ private struct AppRowPill: View {
             }
         }
         .onHover { hovering = $0 }
+        .help(help)
+        .accessibilityLabel(help)
     }
 
     private struct PillStyle: ButtonStyle {

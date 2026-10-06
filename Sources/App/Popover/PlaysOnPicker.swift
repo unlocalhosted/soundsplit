@@ -101,6 +101,9 @@ struct PlaysOnPicker: View {
         }
         .padding(.top, PlaysOnListFX.paddingTop)
         .padding(.bottom, PlaysOnListFX.paddingBottom)
+        // Same tracks as the row: the list spans name → chip and ends on the chip's trailing edge,
+        // leaving the volume column (which stays put while the list is open) clear.
+        .padding(.trailing, ColumnTrack.volumeGap + ColumnTrack.volume)
         .focusable()
         .focused($listFocused)
         .focusEffectDisabled()
