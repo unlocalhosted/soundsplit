@@ -60,10 +60,12 @@ struct OnboardingStageModel {
             c.playingApps.first { $0.id == id } ?? c.recentApps.first { $0.id == id }
                 ?? AppChoice(id: id, name: Self.displayName(bundleID: id), url: nil)
         }
-        let appChoice = stagedChoice ?? playing.first
+        // UI-sound apps (keyboard clickers, chimes) don't count as "playing"; they stay swappable.
+        let media = playing.filter { OnboardingCoordinator.isMedia($0.id) }
+        let appChoice = stagedChoice ?? media.first
         app = appChoice.map(StageApp.init)
         swapChoices = playing.filter { $0.id != appChoice?.id }.map(StageApp.init)
-        nothingPlaying = staged == nil && playing.isEmpty
+        nothingPlaying = staged == nil && media.isEmpty
         appIsPlaying = appChoice.map { a in c.playingApps.contains { $0.id == a.id } } ?? false
 
         // Meeting apps' private devices are never offered (DeviceKind.Prominence.hidden).

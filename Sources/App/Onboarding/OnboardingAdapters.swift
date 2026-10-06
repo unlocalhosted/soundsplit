@@ -22,7 +22,9 @@ struct SystemPermissionProbe: AudioPermissionProbe {
 
     /// Apps making sound right now, most recently started first.
     func playingApps() -> [AppChoice] {
-        activity.playingApps.map { AppChoice(id: $0.bundleID, name: $0.name, url: $0.bundleURL) }
+        // Known media first (most recent first within each group); unknown apps after.
+        let apps = activity.playingApps.map { AppChoice(id: $0.bundleID, name: $0.name, url: $0.bundleURL) }
+        return apps.filter { OnboardingCoordinator.isMedia($0.id) } + apps.filter { !OnboardingCoordinator.isMedia($0.id) }
     }
 
     func outputs() -> [AudioDevice] { store.devices }

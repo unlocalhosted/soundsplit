@@ -307,10 +307,18 @@ final class OnboardingCoordinator {
     }
 
     /// Decision A: confirms the loudest playing app this run hasn't routed. Returns whether it did.
+    /// Only known media sources qualify, so UI-sound apps (keyboard clickers, notification
+    /// chimes) are never mistaken for "something playing".
     private func autoConfirmLoudest() -> Bool {
-        guard step == .somethingPlaying, let app = candidateApps.first else { return false }
+        guard step == .somethingPlaying,
+              let app = candidateApps.first(where: { Self.isMedia($0.id) }) else { return false }
         confirmApp(app.id)
         return true
+    }
+
+    static func isMedia(_ bundleID: String) -> Bool {
+        guard let category = SoundSourceCatalog.source(forBundleID: bundleID)?.category else { return false }
+        return category != .other
     }
 
     /// After the jump: is the app heard? Honest copy depends on it ("Hear that?" vs "Press play").
