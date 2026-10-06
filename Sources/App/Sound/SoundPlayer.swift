@@ -18,6 +18,8 @@ final class SoundPlayer {
 
     /// UserDefaults key for the in-app "Play sounds" preference (defaults to on).
     static let playSoundsDefaultsKey = "sounds.playSounds"
+    /// UserDefaults key for the chosen `SoundPalette` (defaults to `SoundPalette.default`).
+    static let paletteDefaultsKey = "sounds.palette"
     /// Launch argument that plays every cue once, for end-to-end checks without UI.
     static let demoLaunchArgument = "--play-cues"
 
@@ -29,6 +31,23 @@ final class SoundPlayer {
     var playSounds: Bool {
         get { UserDefaults.standard.bool(forKey: Self.playSoundsDefaultsKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.playSoundsDefaultsKey) }
+    }
+
+    /// The sound-design direction cues are rendered in. Changing it re-renders the
+    /// buffers immediately (off the play path), so the next cue uses the new set.
+    var palette: SoundPalette {
+        get {
+            UserDefaults.standard.string(forKey: Self.paletteDefaultsKey).flatMap(SoundPalette.init(rawValue:))
+                ?? .default
+        }
+        set {
+            guard newValue != palette else { return }
+            UserDefaults.standard.set(newValue.rawValue, forKey: Self.paletteDefaultsKey)
+            for player in players { player.stop() }
+            monoBuffers = []
+            whooshBuffers = []
+            renderIfNeeded()
+        }
     }
 
     /// macOS "Play user interface sound effects" (Sound settings). True when unset.
@@ -117,7 +136,7 @@ final class SoundPlayer {
     /// preferences and debounce so it is always audible; for verification only.
     func demoAllCues() {
         warmUp()
-        logger.notice("Cue demo: playSounds=\(self.playSounds) systemUISounds=\(self.systemInterfaceSoundsEnabled)")
+        logger.notice("Cue demo: palette=\(self.palette.rawValue, privacy: .public) playSounds=\(self.playSounds) systemUISounds=\(self.systemInterfaceSoundsEnabled)")
         Task { @MainActor in
             for cue in SoundCue.allCases {
                 let scheduled = cue == .whoosh ? emitWhoosh(from: -0.8, to: 0.8) : emit(cue, pan: 0)
@@ -128,7 +147,12 @@ final class SoundPlayer {
     }
 
     /// Call once at launch; runs `demoAllCues()` when started with `--play-cues`.
+    /// `--sound-palette <name>` (e.g. `bubble`) selects and saves a palette first.
     func runDemoIfRequested(arguments: [String] = CommandLine.arguments) {
+        if let flag = arguments.firstIndex(of: "--sound-palette"), flag + 1 < arguments.count,
+           let chosen = SoundPalette(rawValue: arguments[flag + 1]) {
+            palette = chosen
+        }
         if arguments.contains(Self.demoLaunchArgument) { demoAllCues() }
     }
 
@@ -182,15 +206,16 @@ final class SoundPlayer {
         guard monoBuffers.isEmpty else { return }
         let mono = Self.format(channels: 1)
         let stereo = Self.format(channels: 2)
+        let palette = palette
         for cue in SoundCue.allCases {
-            let samples = cue.renderMono()
+            let samples = cue.renderMono(in: palette)
             let buffer = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(samples.count))!
             buffer.frameLength = AVAudioFrameCount(samples.count)
             samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
             monoBuffers.append(buffer)
             if cue == .whoosh { whooshMono = samples }
         }
-        whooshTravel = SoundCue.whooshTravel()
+        whooshTravel = SoundCue.whooshTravel(in: palette)
         whooshBuffers = (0..<2).map { _ in
             let buffer = AVAudioPCMBuffer(pcmFormat: stereo, frameCapacity: AVAudioFrameCount(whooshMono.count))!
             buffer.frameLength = AVAudioFrameCount(whooshMono.count)

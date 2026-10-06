@@ -18,18 +18,8 @@ enum SoundCue: String, CaseIterable, Sendable {
     /// Muted low thud on D3, −12 dB below the other cues, 150 ms. Typed error.
     case nudge
 
-    /// Exact rendered length in seconds.
-    var duration: Double {
-        switch self {
-        case .tick: 0.008
-        case .latchOn: 0.120
-        case .latchOff: 0.100
-        case .arrive: 0.180
-        case .whoosh: 0.350
-        case .undo: 0.180
-        case .nudge: 0.150
-        }
-    }
+    /// Exact rendered length in seconds for `palette`.
+    func duration(in palette: SoundPalette = .default) -> Double { palette.duration(of: self) }
 
     /// Sample peak before the player's master gain. Melodic cues sit at −3 dBFS;
     /// everything else is set relative to them.
@@ -42,13 +32,22 @@ enum SoundCue: String, CaseIterable, Sendable {
         }
     }
 
-    var frameCount: Int { SoundSynthesis.frameCount(seconds: duration) }
+    func frameCount(in palette: SoundPalette = .default) -> Int {
+        SoundSynthesis.frameCount(seconds: duration(in: palette))
+    }
 
     /// Renders the cue as mono Float32 samples at 48 kHz. Deterministic.
-    func renderMono() -> [Float] {
+    func renderMono(in palette: SoundPalette = .default) -> [Float] {
         typealias S = SoundSynthesis
-        var buffer = [Float](repeating: 0, count: frameCount)
+        var buffer = [Float](repeating: 0, count: frameCount(in: palette))
         var noise = S.NoiseSource(seed: 0x50_55_4E_44 &+ UInt64(Self.allCases.firstIndex(of: self)!))
+        guard palette == .wood else {
+            palette.render(self, into: &buffer, noise: &noise)
+            // Short, never clipped: the fade only rounds off the last quarter.
+            let fade = self == .tick ? duration(in: palette) * 0.35 : min(0.06, duration(in: palette) * 0.25)
+            S.finish(&buffer, fadeOut: fade, peakDecibels: peakDecibels + palette.trimDecibels)
+            return buffer
+        }
         switch self {
         case .latchOn:
             // Grace note then the landing note: the softer first hit makes it feel
@@ -171,9 +170,11 @@ enum SoundCue: String, CaseIterable, Sendable {
         }
     }
 
-    /// Per-frame pan progress (0…1) for the whoosh.
-    static func whooshTravel() -> [Float] {
-        let count = SoundCue.whoosh.frameCount
-        return (0..<count).map { Float(SoundSynthesis.travel(Double($0) / Double(count - 1))) }
+    /// Per-frame pan progress (0…1) for the whoosh: it reaches the destination
+    /// exactly when the palette's whoosh lands.
+    static func whooshTravel(in palette: SoundPalette = .default) -> [Float] {
+        let count = SoundCue.whoosh.frameCount(in: palette)
+        let landing = Double(SoundSynthesis.frameCount(seconds: palette.whooshLanding) - 1)
+        return (0..<count).map { Float(SoundSynthesis.travel(Double($0) / landing)) }
     }
 }

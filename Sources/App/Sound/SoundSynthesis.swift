@@ -6,11 +6,23 @@ enum SoundSynthesis {
     static let sampleRate: Double = 48_000
 
     /// Equal-tempered pitches around the D root (A4 = 440 Hz).
+    /// The playful palettes stay on the D major pentatonic (D E F♯ A B), so any
+    /// two cues heard back to back are consonant.
     enum Pitch {
         static let d3 = 146.832
+        static let a3 = 220.000
+        static let d4 = 293.665
+        static let fs4 = 369.994
+        static let a4 = 440.000
         static let d5 = 587.330
+        static let e5 = 659.255
         static let f5 = 698.456
+        static let fs5 = 739.989
         static let a5 = 880.000
+        static let b5 = 987.767
+        static let d6 = 1_174.659
+        static let fs6 = 1_479.978
+        static let a6 = 1_760.000
         static let d7 = 2_349.318
     }
 
