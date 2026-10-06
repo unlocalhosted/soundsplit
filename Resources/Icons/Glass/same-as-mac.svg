@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Same as Mac</title>
+  <g id="trunk" data-tint="none"><path data-layer="tube" stroke-width="3.4" d="M4 31H38"/></g>
+  <g id="branch" data-anchor="25 31"><path data-layer="tube" stroke-width="3.4" d="M4 16C13 16 15 31 25 31"/></g>
+  <g id="receiver" data-anchor="43 31" data-tint="accent"><path data-layer="tube" stroke-width="3.6" d="M43 24V38"/></g>
+</svg>

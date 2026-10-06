@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Sound is playing</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="24" cy="43.4" rx="13" ry="2"/></g>
+  <g id="wave-1" data-anchor="12.5 24"><path data-layer="tube" stroke-width="3.8" d="M20.42 17.11A10.5 10.5 0 0 1 20.42 30.89"/></g>
+  <g id="wave-2" data-anchor="12.5 24"><path data-layer="tube" stroke-width="3.5" d="M25.71 12.52A17.5 17.5 0 0 1 25.71 35.48"/></g>
+  <g id="wave-3" data-anchor="12.5 24"><path data-layer="tube" stroke-width="3.2" d="M30.99 7.93A24.5 24.5 0 0 1 30.99 40.07"/></g>
+  <g id="source"><path data-layer="body" d="M7.6 24a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M9.21 22.8A3.5 3.5 0 0 1 11.59 20.62"/></g>
+</svg>

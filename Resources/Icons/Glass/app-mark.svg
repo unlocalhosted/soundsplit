@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>SoundSplit</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="19" ry="2"/></g>
+  <g id="path-lower" data-tint="secondary"><path data-layer="tube" stroke-width="4.4" d="M23.6 24C29.2 24 29 35.4 35 35.4H44"/></g>
+  <g id="path-upper"><path data-layer="tube" stroke-width="4.4" d="M23.6 24C29.2 24 29 12.6 35 12.6H44"/></g>
+  <g id="wave" data-tint="none"><path data-layer="tube" stroke-width="4.6" d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24"/></g>
+</svg>
