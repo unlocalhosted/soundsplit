@@ -546,8 +546,8 @@ var SS = (function () {
         body: [V('g-fr-0', 'rgba(255,255,255,.88)'), V('g-fr-1', 'rgba(236,239,246,.66)')],
         tube: [V('g-fr-t0', 'rgba(255,255,255,.95)'), V('g-fr-t1', 'rgba(226,230,240,.8)'), V('g-fr-t2', 'rgba(150,160,182,.7)')],
         tintRest: 0.3, tintLive: 0.86, shade: 0.12, milkMax: 0.9, blurMax: 3, lensBlur: 1.2, caustic: 0.5, rimW: 1.4,
-        thesis: 'Satin, sand-blasted glass with a pastel of each device\'s identity colour always present. Softer and calmer than Clear, it reads well on any wallpaper and in both appearances, and it makes the frost grammar the whole personality: a veil that thins as sound gets through.',
-        signature: 'The veil. Every body is milky; its density is information. Blocked and paused things are fully veiled, live things thin the veil and their accent shows through.'
+        thesis: 'The chosen direction. Satin, sand-blasted glass with a pastel of each device\'s identity colour. Frost is the resting material, and its density is the state: blocked or paused, the frost densifies and the colour drains to a cool grey; open and flowing, the frost thins and the colour glows through from behind, like light through frosted glass, as bright as the sound is loud.',
+        signature: 'The backlight. Colour never sits on the surface; it shines through the frost from behind, so "sound is here" reads as light, and "blocked" reads as a cold, dense pane.'
       },
       jewel: {
         key: 'glass-jewel', name: 'Jewel',
@@ -673,12 +673,12 @@ var SS = (function () {
           var y = 30, frost = o.frost == null ? 1 : o.frost;
           var pathD = 'M3 ' + y + 'H45';
           var seen = '<path d="M10 ' + y + 'H38" fill="none" style="stroke:' + SHADE + '" stroke-opacity=".55" stroke-width="3.4" stroke-linecap="round"/>';
-          return defs(P, v, ['sil', 'amb']) +
+          return defs(P, v, ['sil', 'amb', 'ind']) +
             G('path', tube(P, 'pt', pathD, 'sil', 3.4, v, { tint: 0 }, y - 1.8, y + 1.8)) +
             G('lock',
               caustic(P, 24, 41.4, 12, 'amb', v, 0.7) +
               G('shackle', tube(P, 'sk', 'M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24', 'sil', 3.4, v, { tint: 0 }, 10, 22), ' data-pivot="18.6 24"') +
-              G('body', slab(P, 'body', sq(13.5, 21.5, 21, 17, 4.6), 'sil', v, { tint: 0, frost: frost, behind: seen, sweep: true }, [13.5, 21.5, 21, 17]) + catchLight(15.2, 23.2, 2.8) +
+              G('body', slab(P, 'body', sq(13.5, 21.5, 21, 17, 4.6), 'ind', v, { tint: 0, frost: frost, behind: seen, sweep: true }, [13.5, 21.5, 21, 17]) + catchLight(15.2, 23.2, 2.8) +
                 G('keyhole', '<path d="' + keyhole(24, 28.4, 2.3, 34.2, 1.7) + '" style="fill:' + tc('amb', 'lo') + '"/><path d="' + arc(24, 28.4, 1.5, 200, 260) + '" fill="none" style="stroke:' + tc('amb', 'hi') + '" stroke-width=".7" stroke-linecap="round"/>')),
               ' data-cx="24" data-cy="30"');
         },
@@ -701,7 +701,7 @@ var SS = (function () {
   })();
 
   var DIRS = [B, C, D]; // parked explorations
-  var GLASSES = [GLASS.clear, GLASS.frost, GLASS.jewel];
+  var GLASSES = [GLASS.frost, GLASS.clear, GLASS.jewel]; // owner's pick first
   var ICONS = [
     { key: 'headphones', title: 'Headphones', file: 'device-headphones' },
     { key: 'laptop', title: 'Built-in speakers', file: 'device-builtin' },
@@ -722,6 +722,6 @@ var SS = (function () {
     return svg(inner, { title: t.title, size: o.size, cls: o.cls });
   }
 
-  return { DIRS: DIRS, GLASSES: GLASSES, ICONS: ICONS, render: render, brush: brush, f: f };
+  return { geo: { sq: sq, arc: arc, circ: circ, keyhole: keyhole, f: f }, DIRS: DIRS, GLASSES: GLASSES, ICONS: ICONS, render: render, brush: brush, f: f };
 })();
 if (typeof module !== 'undefined') module.exports = SS;
