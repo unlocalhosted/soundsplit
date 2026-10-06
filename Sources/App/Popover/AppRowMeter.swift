@@ -20,20 +20,74 @@ enum AppRowMeterMetrics {
     static let dot: CGFloat = 1.6
     static let dotPitch: CGFloat = 4
     static let glyphGap: CGFloat = 9            // half-gap around a glyph at the break
-    /// Redraw cadence while live: 30 Hz is smooth for 4-pt ticks and keeps three rows cheap.
-    static let liveInterval: Double = 1.0 / 30
+    /// The history steps one tick per redraw (an LED scroller: no sub-tick motion, so no aliasing),
+    /// which makes the redraw rate history / capacity ≈ 15 Hz for a 120-pt bar.
+    static func stepInterval(width: CGFloat) -> Double {
+        history / Double(max(1, Int((width - 4) / pitch)))
+    }
+    /// The attention call (dots brightening in sequence).
+    static let callInterval: Double = 1.0 / 20
     /// The chip's glow follows the already-smoothed level; 10 Hz is indistinguishable and a third of the cost.
     static let backlightInterval: Double = 1.0 / 10
 }
 
-/// Rolling level history, owned by one row. Not observable: it is read from a TimelineView.
+/// One clock for every row's live drawing. All meters and backlights redraw in the same
+/// transaction (one commit per tick instead of one per row and timeline), and the timer runs only
+/// while something live is visible. Subscribers ask for an interval; the clock ticks at the fastest.
+@MainActor @Observable
+final class AppRowClock {
+    static let shared = AppRowClock()
+
+    /// Advances every tick. Read it only while you need to move.
+    private(set) var now = Date()
+    /// Advances at most every `slowInterval` (the chip backlight).
+    private(set) var slowNow = Date()
+    static let slowInterval: Double = AppRowMeterMetrics.backlightInterval
+
+    @ObservationIgnored private var subscribers: [UUID: Double] = [:]
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var currentInterval: Double = 0
+
+    func subscribe(_ id: UUID, interval: Double) {
+        subscribers[id] = interval
+        reschedule()
+    }
+
+    func unsubscribe(_ id: UUID) {
+        guard subscribers.removeValue(forKey: id) != nil else { return }
+        reschedule()
+    }
+
+    private func reschedule() {
+        let wanted = subscribers.values.min() ?? 0
+        guard wanted != currentInterval else { return }
+        timer?.invalidate()
+        timer = nil
+        currentInterval = wanted
+        guard wanted > 0 else { return }
+        let t = Timer(timeInterval: wanted, repeats: true) { _ in
+            MainActor.assumeIsolated { AppRowClock.shared.tick() }
+        }
+        t.tolerance = wanted * 0.1
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func tick() {
+        let date = Date()
+        now = date
+        if date.timeIntervalSince(slowNow) >= Self.slowInterval * 0.9 { slowNow = date }
+    }
+}
+
+/// Rolling level history, owned by one row. Not observable: it is advanced on `AppRowClock` ticks.
 /// Index 0 is the newest sample (at the source end); samples age toward the device.
 @MainActor
 final class AppRowLevelHistory {
     private(set) var samples: [Double] = []
     /// Smoothed level now (MeterTiming 60 ms attack / 300 ms release); drives the chip backlight.
     private(set) var level: Double = 0
-    /// 0…1: how far the newest sample has travelled toward its next slot (smooth scroll).
+    /// Sub-tick offset (0 while stepping; kept so a smooth-scroll variant needs no API change).
     private(set) var phase: Double = 0
     private var lastDate: Date?
     private var sinceSample: Double = 0
@@ -58,7 +112,7 @@ final class AppRowLevelHistory {
             samples.insert(level, at: 0)
         }
         if samples.count > capacity + 1 { samples.removeLast(samples.count - capacity - 1) }
-        phase = steps ? 0 : sinceSample / interval
+        phase = 0   // stepping, see `AppRowMeterMetrics.stepInterval`
     }
 
     /// Marks a pause in sampling (not live / not visible) without dropping the shape.
@@ -90,13 +144,18 @@ struct AppRowMeter: View {
 
     @Environment(\.resolvedReduceMotion) private var reduceMotion
     @State private var sweep: CGFloat = 0
+    @State private var clockID = UUID()
+
+    private struct ClockNeed: Equatable {
+        var ticking: Bool
+        var interval: Double
+    }
 
     var body: some View {
         KeyframeAnimator(initialValue: 0.0, trigger: errorTrigger) { recoil in
-            TimelineView(.animation(minimumInterval: interval, paused: !ticking)) { context in
-                Canvas(rendersAsynchronously: false) { gc, size in
-                    draw(in: &gc, size: size, now: context.date, recoil: reduceMotion ? 0 : recoil)
-                }
+            let now = ticking ? AppRowClock.shared.now : Date()
+            Canvas(rendersAsynchronously: false) { gc, size in
+                draw(in: &gc, size: size, now: now, recoil: reduceMotion ? 0 : recoil)
             }
         } keyframes: { _ in
             LinearKeyframe(0, duration: 0.0001)
@@ -113,6 +172,11 @@ struct AppRowMeter: View {
         }
         .onAppear { if line == .sweep { startSweep() } }
         .onChange(of: isVisible) { _, visible in if !visible { history.suspend() } }
+        .onChange(of: ClockNeed(ticking: ticking, interval: interval), initial: true) { _, need in
+            if need.ticking { AppRowClock.shared.subscribe(clockID, interval: need.interval) }
+            else { AppRowClock.shared.unsubscribe(clockID) }
+        }
+        .onDisappear { AppRowClock.shared.unsubscribe(clockID) }
         .accessibilityHidden(true)
     }
 
@@ -137,7 +201,7 @@ struct AppRowMeter: View {
     }
 
     private var interval: Double {
-        line == .meter ? (reduceMotion ? 0.25 : AppRowMeterMetrics.liveInterval) : 1.0 / 30
+        line == .meter ? (reduceMotion ? 0.25 : AppRowMeterMetrics.stepInterval(width: width)) : AppRowMeterMetrics.callInterval
     }
 
     // MARK: Drawing
@@ -182,13 +246,14 @@ struct AppRowMeter: View {
             if frame.historyShift == 0 && frame.pulse < 0 {
                 history.advance(to: now, target: Double(level() ?? 0), capacity: capacity, steps: reduceMotion)
             }
-            // A continuous solid baseline: live is never dotted (dotted means waiting).
-            stroke(x0, x1, gradient, width: 2, opacity: 0.8 * frame.historyOpacity + 0.3 * (1 - frame.historyOpacity))
-            let shift = frame.historyShift * (x1 - x0)
-            let shading = frame.historyShift > 0
+            // Until the new device lands, the old history keeps the old destination's colour.
+            let shading = frame.showsOldFace || frame.historyShift > 0
                 ? GraphicsContext.Shading.linearGradient(Gradient(colors: [tint, oldAccent]),
                                                         startPoint: CGPoint(x: x0, y: mid), endPoint: CGPoint(x: x1, y: mid))
                 : gradient
+            // A continuous solid baseline: live is never dotted (dotted means waiting).
+            stroke(x0, x1, shading, width: 2, opacity: 0.8 * frame.historyOpacity + 0.3 * (1 - frame.historyOpacity))
+            let shift = frame.historyShift * (x1 - x0)
             ticks(in: &gc, x0: x0, x1: x1, mid: mid, shift: shift, phase: history.phase,
                   shading: shading, opacity: AppRowMeterMetrics.liveOpacity * frame.historyOpacity)
 
@@ -323,24 +388,21 @@ private struct DottedLine: Shape {
     }
 }
 
-/// The lock that sits on the bar. Only the keyhole breathes, and only while macOS is asking.
+/// The lock that sits on the bar (Glass lock). While macOS asks, the lock runs its one loop
+/// (`IconEvent.awaitingAnswer`); denied, it stays frosted and still.
 private struct AppRowLock: View {
     let asking: Bool
     @Environment(\.resolvedReduceMotion) private var reduceMotion
+    @State private var motion = GlassMotion(icon: .lock)
 
     var body: some View {
-        ZStack {
-            RowIcon(.lock, size: 16, parts: ["shackle", "body"])
-            if asking && !reduceMotion {
-                RowIcon(.lock, size: 16, parts: ["keyhole"])
-                    .phaseAnimator([false, true]) { view, bright in
-                        view.opacity(bright ? 1 : 0.45)
-                    } animation: { _ in .easeInOut(duration: AppRowTiming.keyholeBreath) }
-            } else {
-                RowIcon(.lock, size: 16, parts: ["keyhole"])
-                    .opacity(asking ? 0.7 : 1)
-            }
-        }
-        .foregroundStyle(.secondary)
+        RowIcon(.lock, size: 16, motion: motion)
+            .onAppear { send() }
+            .onChange(of: asking) { send() }
+            .onChange(of: reduceMotion) { send() }
+    }
+
+    private func send() {
+        motion.send(asking ? .awaitingAnswer : .denied, reduceMotion: reduceMotion)
     }
 }

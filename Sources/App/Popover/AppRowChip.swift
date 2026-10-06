@@ -5,31 +5,26 @@ import SwiftUI
 
 // MARK: - Icons
 
-/// The row's only route to glyph drawing. The frosted-glass set (`GlassIconView`) replaces the
-/// body of this one view; nothing else in the row names an icon renderer.
+/// The row's only route to glyph drawing: the frosted-glass set. Swapping renderers is this one body.
 struct RowIcon: View {
     let icon: Icon
     let size: CGFloat
-    var parts: [String]? = nil
+    var tint: Color = .accentColor
+    /// Colour is earned by sound: tint only while sound is really flowing.
+    var isTinted = false
+    var motion: GlassMotion? = nil
 
-    init(_ icon: Icon, size: CGFloat, parts: [String]? = nil) {
+    init(_ icon: Icon, size: CGFloat, tint: Color = .accentColor, isTinted: Bool = false, motion: GlassMotion? = nil) {
         self.icon = icon
         self.size = size
-        self.parts = parts
+        self.tint = tint
+        self.isTinted = isTinted
+        self.motion = motion
     }
 
-    @Environment(\.displayScale) private var displayScale
-
     var body: some View {
-        if let parts {
-            let width = Icon.lineWidth(forSize: size, displayScale: displayScale)
-            ZStack {
-                ForEach(parts, id: \.self) { part in
-                    IconShape(icon, part: part, lineWidth: width, displayScale: displayScale)
-                }
-            }
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        if icon.glass != nil {
+            GlassIconView(icon, size: size, tint: tint, isTinted: isTinted, motion: motion)
         } else {
             IconView(icon, size: size)
         }
@@ -182,6 +177,8 @@ struct AppRowChip: View {
             faceView(shownFace)
                 .opacity(frame.showsOldFace ? frame.leaveOpacity : 1)
                 .blur(radius: frame.showsOldFace ? frame.leaveBlur : 0)
+                // The new device lands crisp under the glint; only the chip's width settles.
+                .transaction { if !reduceMotion { $0.animation = nil } }
                 .id(reduceMotion ? shownFace.id : "face")
                 .transition(.opacity)
             Image(systemName: "chevron.down")
@@ -210,7 +207,8 @@ struct AppRowChip: View {
         default: 1 + 0.05 * k                // cone pushes air
         }
         return HStack(spacing: 6) {
-            RowIcon(face.destination.transport.icon, size: AppRowMetrics.deviceIcon)
+            RowIcon(face.destination.transport.icon, size: AppRowMetrics.deviceIcon, tint: face.destination.transport.accent,
+                    isTinted: glass == .backlit && !face.followsMac)
                 .scaleEffect(x: receiveScale, y: 1)
                 .foregroundStyle(face.followsMac ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
             Text(face.label)
@@ -285,9 +283,11 @@ private struct AppRowBacklight: View {
     let history: AppRowLevelHistory
     let isVisible: Bool
     @Environment(\.resolvedReduceMotion) private var reduceMotion
+    @State private var clockID = UUID()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : AppRowMeterMetrics.backlightInterval, paused: !isVisible)) { _ in
+        Group {
+            let _ = AppRowClock.shared.slowNow   // redraw on the shared clock's slow beat
             let v = history.level
             ZStack {
                 RadialGradient(colors: [tint, tint.opacity(0.35), .clear], center: UnitPoint(x: 0.18, y: 0.5),
@@ -297,6 +297,14 @@ private struct AppRowBacklight: View {
                 AppRowPalette.veil.opacity(AppRowPalette.frostRest + (AppRowPalette.frostLive - AppRowPalette.frostRest) * min(1, v * 1.6))
             }
         }
+        .onChange(of: isVisible, initial: true) { _, visible in
+            if visible {
+                AppRowClock.shared.subscribe(clockID, interval: reduceMotion ? 0.25 : AppRowClock.slowInterval)
+            } else {
+                AppRowClock.shared.unsubscribe(clockID)
+            }
+        }
+        .onDisappear { AppRowClock.shared.unsubscribe(clockID) }
     }
 }
 

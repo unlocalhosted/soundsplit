@@ -1,12 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// Entry point. `--icon-gallery` launches a gallery-only app that never builds a RouteStore, so a
-/// verification run can't start audio taps next to a running SoundSplit.
+/// Entry point. `--icon-gallery` and `--component-gallery` launch gallery-only apps that never build a
+/// RouteStore, so a verification run can't start audio taps next to a running SoundSplit.
 @main
 enum SoundSplitMain {
     @MainActor static func main() {
-        if IconGallery.isRequested { IconGalleryApp.main() } else { SoundSplitApp.main() }
+        if IconGallery.isRequested {
+            IconGalleryApp.main()
+        } else if AppRowGalleryLaunch.isRequested {
+            AppRowGalleryApp.main()   // `--component-gallery`: fixtures only, no RouteStore (Sources/App/Popover)
+        } else {
+            SoundSplitApp.main()
+        }
     }
 }
 
@@ -23,8 +29,6 @@ struct SoundSplitApp: App {
         _onboarding = State(initialValue: OnboardingCoordinator(
             probe: SystemPermissionProbe(), catalog: adapter, routes: adapter,
             system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty))
-        // Debug: `--component-gallery` shows AppRow in every state (Sources/App/Popover/AppRowGallery.swift).
-        AppRowGalleryLaunch.presentIfRequested()
     }
 
     var body: some Scene {
@@ -35,7 +39,7 @@ struct SoundSplitApp: App {
                 }
         }
         .defaultSize(width: 560, height: 680)
-        .defaultLaunchBehavior(AppRowGalleryLaunch.isRequested || onboarding.presentsAtLaunch ? .suppressed : .automatic)
+        .defaultLaunchBehavior(onboarding.presentsAtLaunch ? .suppressed : .automatic)
         Window("Welcome to SoundSplit", id: OnboardingWindow.id) {
             OnboardingRootView(coordinator: onboarding)
                 .containerBackground(for: .window) { OnboardingBackdrop() }
@@ -47,7 +51,7 @@ struct SoundSplitApp: App {
         .windowResizability(.contentSize)
         .windowBackgroundDragBehavior(.enabled)
         .defaultWindowPlacement { _, _ in WindowPlacement(.center) }
-        .defaultLaunchBehavior(onboarding.presentsAtLaunch && !AppRowGalleryLaunch.isRequested ? .presented : .suppressed)
+        .defaultLaunchBehavior(onboarding.presentsAtLaunch ? .presented : .suppressed)
         .restorationBehavior(.disabled)
         MenuBarExtra("SoundSplit", systemImage: store.activeCount > 0 ? "speaker.wave.2.fill" : "speaker.wave.2") {
             Text(store.activeCount == 0 ? "No active routes" : "\(store.activeCount) active route\(store.activeCount == 1 ? "" : "s")")

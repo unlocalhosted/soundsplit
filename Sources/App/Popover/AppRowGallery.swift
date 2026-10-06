@@ -1,38 +1,33 @@
 import AppKit
 import SwiftUI
 
+/// A gallery-only app: no RouteStore, no engines, no AppDelegate. Cues muted unless `--gallery-sounds`.
+struct AppRowGalleryApp: App {
+    init() {
+        // Fixtures, the fake level source and the demo script must never make sound.
+        // `--gallery-sounds` lets real clicks audition cues (the demo script stays silent).
+        SoundPlayer.shared.isSuppressed = !AppRowGalleryLaunch.flag("--gallery-sounds")
+    }
+
+    var body: some Scene {
+        WindowGroup("AppRow Gallery", id: "component-gallery") { AppRowGallery() }
+            .defaultSize(width: 900, height: 980)
+            .restorationBehavior(.disabled)
+    }
+}
+
 /// Component gallery for `AppRow`: every state, light and dark, driven by fixture rows and a fake
 /// level source. Opened with `--component-gallery`; nothing here runs otherwise.
 ///
 /// Silent unless `--gallery-sounds` (then cues follow real clicks only; the demo stays scripted).
 /// Extra flags: `--gallery-hover` (rows drawn hovered), `--gallery-reduce-motion`,
-/// `--gallery-live-only` (three live rows; add `--gallery-one-column` for exactly three, for CPU measurement), `--gallery-demo` (scripted events:
+/// `--gallery-live-only` (three live rows; add `--gallery-one-column` for exactly three, for CPU measurement),
+/// `--gallery-empty` (CPU baseline), `--gallery-page-1` / `--gallery-page-2` (half the rows), `--gallery-demo` (scripted events:
 /// jump, error, start, follow…, for screenshots of transitions).
 enum AppRowGalleryLaunch {
     static let argument = "--component-gallery"
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(argument) }
     static func flag(_ name: String) -> Bool { ProcessInfo.processInfo.arguments.contains(name) }
-
-    @MainActor private static var window: NSWindow?
-
-    /// Opens the gallery in a plain AppKit window once the app has launched (independent of
-    /// SwiftUI scene restoration, so it opens on every launch).
-    @MainActor static func presentIfRequested() {
-        guard isRequested else { return }
-        // Silent by default: fixtures, the fake level source and the demo script must never make
-        // sound. `--gallery-sounds` lets real clicks in the gallery audition cues.
-        SoundPlayer.shared.isSuppressed = !flag("--gallery-sounds")
-        DispatchQueue.main.async {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: AppRowGallery()))
-            window.title = "AppRow Gallery"
-            window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: 900, height: 980))
-            window.center()
-            window.makeKeyAndOrderFront(nil)
-            NSApplication.shared.activate()
-            Self.window = window
-        }
-    }
 }
 
 @MainActor @Observable
@@ -85,12 +80,10 @@ final class AppRowGalleryModel {
         ]
     }
 
-    /// `--gallery-page 2` shows the second half (screenshots of a short window).
-    let page: Int = {
-        let args = ProcessInfo.processInfo.arguments
-        guard let i = args.firstIndex(of: "--gallery-page"), i + 1 < args.count else { return 0 }
-        return Int(args[i + 1]) ?? 0
-    }()
+    /// `--gallery-page-1` / `--gallery-page-2` show one half (screenshots of a short window).
+    /// Flag-only on purpose: a bare value argument ("2") is delivered as a file to open, and the
+    /// window group then opens no default window.
+    let page: Int = AppRowGalleryLaunch.flag("--gallery-page-1") ? 1 : AppRowGalleryLaunch.flag("--gallery-page-2") ? 2 : 0
 
     var visibleEntries: [Entry] {
         if AppRowGalleryLaunch.flag("--gallery-empty") { return [] }   // CPU baseline: app + window, no rows
@@ -242,6 +235,7 @@ struct AppRowGallery: View {
         .frame(minWidth: 820, minHeight: 640)
         .environment(\.motionPreference, model.motion)
         .resolvesMotionPreference()
+        .glassVisibilityTracking()
         .onAppear {
             if AppRowGalleryLaunch.flag("--gallery-demo") { model.runDemo() }
         }
