@@ -15,7 +15,7 @@ enum SoundPalette: String, CaseIterable, Sendable {
     /// A tiny wordless voice: formant "bwip", "ba-dee", "wheee", "hm?".
     case voice
 
-    static let `default`: SoundPalette = .wood
+    static let `default`: SoundPalette = .glass
 
     var displayName: String {
         switch self {

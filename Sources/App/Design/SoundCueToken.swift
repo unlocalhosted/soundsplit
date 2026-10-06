@@ -20,16 +20,10 @@ enum SoundCueToken: String, CaseIterable, Sendable {
     /// A typed error appears. Not for self-healing problems.
     case nudge
 
+    /// Length in the default palette; the palette owns the real value.
     var duration: TimeInterval {
-        switch self {
-        case .tick: 0.008
-        case .latchOn: 0.120
-        case .latchOff: 0.100
-        case .arrive: 0.180
-        case .whoosh: 0.350
-        case .undo: 0.180
-        case .nudge: 0.150
-        }
+        guard let cue = SoundCue(rawValue: rawValue) else { return 0 }
+        return SoundPalette.default.duration(of: cue)
     }
 
     /// True when the cue may only follow a direct user gesture. Whoosh (onboarding payoff) and nudge (errors) are event-driven.

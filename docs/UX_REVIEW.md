@@ -64,7 +64,7 @@ Springs: `snap` (0.18, 0.90), `settle` (0.32, 0.82), `bounce` (0.45, 0.65). Soun
 
 **Motion** — `spring.snap` (0.18/0.90) toggles, press 0.97, checks; `spring.settle` (0.32/0.82) layout, insert/remove; `spring.bounce` (0.45/0.65) arrivals, max one overshoot; `ease.fade` 120 ms easeOut; `ease.drift` 600 ms easeInOut; `tl.meter` 60 ms attack / 300 ms release; `stagger` 40 ms, cap 6. Physics for things that move, eases for things that appear. Numbers via `.numericText()`. Reduce Motion: springs → fade, stagger 0, meter 4 Hz, drift none.
 
-**Sound** — root D, marimba/wood, 48 kHz, one player per cue pinned to system default output, master 0.25.
+**Sound** — Glass palette (superseded marimba/wood, see VISUAL_LANGUAGE §8), D major pentatonic, 48 kHz, one player per cue pinned to system default output, master 0.25.
 
 | Cue | Character | Length | Plays when | Never when |
 |---|---|---|---|---|

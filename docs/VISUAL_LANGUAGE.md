@@ -82,9 +82,9 @@ Custom set (`Resources/Icons/`, generated to `IconShape`). SF Symbols remain for
 
 ## 8. Sound personality: the same instrument
 
-- One instrument family (soft wood / marimba), one key (root D), one room. Cues are the audible half of a motion: they happen at the same frame as the motion they belong to, and only for user-caused arrivals and departures (see the `SoundCueToken` rules).
-- The user's audio is the content; our cues must sit **under** it: short, quiet, no reverb tails > 200 ms.
-- The whoosh is the only non-tonal cue and the only panned one: it travels in the same direction, at the same time, as the visual signal.
+- One instrument family — **Glass** (owner pick, 2026-10-06): soft FM glass chimes and kalimba, bright for ~10 ms then a pure tail — in one scale (D major pentatonic, so any two cues sound consonant), one room. Positive actions rise in pitch with the `bounce` spring's overshoot. Cues are the audible half of a motion: they happen at the same frame as the motion they belong to, and only for user-caused arrivals and departures (see the `SoundCueToken` rules).
+- The user's audio is the content; our cues must sit **under** it: short, quiet, tails 150–250 ms.
+- The whoosh (a glassy "zhwip" landing on a soft D6 ping) is the only panned cue: it travels in the same direction, at the same time, as the visual signal, and its ping lands with the destination's arrival bounce.
 
 ## 9. Materials & depth
 
