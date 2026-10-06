@@ -38,12 +38,15 @@ struct AppRow: View {
     /// Live peak 0…1 for this app (`AppAudioList.level(for:)`). Polled only while live and visible.
     let level: @MainActor () -> Float?
     var accent: AppAccent = .fallback
-    /// The "Plays on" picker for this row is open (shows the slider, darkens the chip).
+    /// The "Plays on" picker for this row is open: the chip darkens and the second line (slider or
+    /// status) tucks away so the list sits directly under the sentence (PlaysOnPicker.swift).
     var isPickerOpen = false
     /// Set with the data change when the user picked a new device (see `AppRowJump`).
     var jump: AppRowJump? = nil
     /// Position among Same-as-Mac rows, for the follow stagger.
     var followIndex = 0
+    /// Bump to move keyboard focus to the chip (the picker closed from the keyboard).
+    var chipFocusRequest = 0
     let onChooseDevice: () -> Void
     let onVolumeChange: (Float) -> Void
     let onAction: (AppRowAction) -> Void
@@ -84,7 +87,8 @@ struct AppRow: View {
         .padding(.horizontal, Spacing.xs)
         .background {
             Radius.shape(Radius.row)
-                .fill(engaged && isEnabled ? AppRowPalette.hover : .clear)
+                // While its list is open the row and list share one tray (`playsOnTray`), drawn by the panel.
+                .fill(engaged && isEnabled && !isPickerOpen ? AppRowPalette.hover : .clear)
                 .animation(Motion.fade.animation, value: engaged)
         }
         .opacity(isEnabled ? 1 : 0.45)
@@ -100,6 +104,10 @@ struct AppRow: View {
             destinationChanged(from: old, to: new)
         }
         .onChange(of: p.kind) { old, new in kindChanged(from: old, to: new, presentation: p) }
+        .onChange(of: chipFocusRequest) {
+            // After the list has left the focus chain.
+            DispatchQueue.main.async { focus = .chip }
+        }
         // One sentence for VoiceOver, with the row's controls as actions.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AppRowPresentation.sentence(row: row, destination: destination, stateWords: p.stateWords))
@@ -154,7 +162,9 @@ struct AppRow: View {
 
     @ViewBuilder private func secondLine(_ p: AppRowPresentation) -> some View {
         Group {
-            if let status = p.status {
+            if isPickerOpen {
+                EmptyView()   // one thing at a time: the "Plays on" list takes this place
+            } else if let status = p.status {
                 HStack(spacing: Spacing.xs) {
                     if let words = status.words {
                         Text(words)
@@ -193,6 +203,7 @@ struct AppRow: View {
     }
 
     private func secondLineKey(_ p: AppRowPresentation) -> String {
+        if isPickerOpen { return "picker" }
         if let s = p.status { return "status:\(s.words ?? "")\(s.action?.title ?? "")" }
         return showsVolume ? "volume" : "none"
     }
