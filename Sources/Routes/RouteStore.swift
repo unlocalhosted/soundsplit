@@ -78,8 +78,8 @@ final class RouteStore {
     /// The one derivation of a route's user-facing state. Precedence runs top to bottom.
     func state(for route: AudioRoute) -> RouteState {
         guard route.enabled else { return .paused }
-        guard outputDevice(for: route) != nil else { return .attention(.deviceMissing(name: route.outputName)) }
         if let failure = failures[route.id] { return .error(failure.reason) }
+        guard outputDevice(for: route) != nil else { return .attention(.deviceMissing(name: route.outputName)) }
         if permissionWaitIDs.contains(route.id) { return .permissionPending }
         if startingIDs.contains(route.id) { return .starting }
         guard activeIDs.contains(route.id) else { return .paused }
@@ -91,7 +91,7 @@ final class RouteStore {
     func message(for route: AudioRoute) -> String? {
         switch state(for: route) {
         case .paused, .starting, .ready, .live: nil
-        case .attention(.deviceMissing(let name)): "Waiting for \(name). Audio follows system output until it returns."
+        case .attention(.deviceMissing(let name)): "\(name) away · on Mac"
         case .attention(.appNotRunning(let name)): "Waiting for \(name) to open."
         case .permissionPending:
             "Audio setup is waiting for macOS. Allow SoundSplit under System Audio Recording Only; if absent, use + to add this app. Relaunch after granting access."
@@ -220,6 +220,10 @@ final class RouteStore {
             ? devices.first(where: { $0.id == defaultOutputID }) : devices.first(where: { $0.uid == route.outputUID })
     }
 
+    private var macOutputDevice: AudioDevice? {
+        devices.first(where: { $0.id == defaultOutputID })
+    }
+
     private func clearProblems(_ id: UUID) {
         failures.removeValue(forKey: id)
         permissionWaitIDs.remove(id)
@@ -244,8 +248,9 @@ final class RouteStore {
         guard !suspended else { return }
         for route in routes {
             guard route.enabled else { continue }
-            guard let device = outputDevice(for: route) else {
-                // A missing output supersedes earlier problems; the route restarts when it returns.
+            // A missing chosen output plays on the Mac's current output, keeping the app's
+            // volume, and moves back on its own when the chosen output returns.
+            guard let device = outputDevice(for: route) ?? macOutputDevice else {
                 stopEngine(route.id)
                 clearProblems(route.id)
                 continue
