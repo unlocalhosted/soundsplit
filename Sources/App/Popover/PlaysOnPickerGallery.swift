@@ -95,6 +95,9 @@ final class PlaysOnPickerGalleryModel {
 
     func devices(for entry: Entry) -> [PlaysOnDevice] { entry.devices ?? devices }
 
+    /// Every chip label this list can show: the list's column tracks are measured from these.
+    var deviceLabels: [String] { visibleEntries.flatMap { devices(for: $0) }.map(\.shortName) }
+
     func isOpen(_ entry: Entry) -> Bool { allOpen || openID == entry.id }
 
     func destination(for entry: Entry) -> AppRowDestination {
@@ -261,6 +264,7 @@ struct PlaysOnPickerGallery: View {
         .overlay(Radius.shape(Radius.float).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
         .padding(Spacing.l)
         .background(AppRowGallery.wallpaper(scheme), in: Radius.shape(Radius.card))
+        .appRowColumns(deviceLabels: model.deviceLabels)
         .environment(\.colorScheme, scheme)
         .environment(\.playsOnSimulatedCursor, model.simulatedCursor)
     }

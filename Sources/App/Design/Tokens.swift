@@ -202,6 +202,17 @@ enum Spacing {
     static let onboardingInset = xl
 }
 
+// MARK: - Column tracks
+
+/// Shared column tracks for lists of rows (a subgrid): every row in a list uses the same widths, so
+/// columns line up across rows and nothing changes width when one row's content changes.
+/// (Not named `Layout`: that is SwiftUI's layout protocol.)
+enum ColumnTrack {
+    /// The device chip track is as wide as the longest label the list can show, within these bounds.
+    static let chipMin: CGFloat = 108
+    static let chipMax: CGFloat = 156
+}
+
 enum HitTarget {
     /// Smallest clickable area, regardless of the glyph drawn.
     static let minimum = CGSize(width: 28, height: 20)

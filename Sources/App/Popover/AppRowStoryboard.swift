@@ -12,7 +12,7 @@ import SwiftUI
  *   60ms   level history scrolls off toward the OLD device (160ms, ease-in)
  *   60ms   old device frosts out of the chip (blur 0 → 4, opacity 1 → 0, 260ms)
  *  120ms   one bright pulse leaves the source, travels the bar (240ms)
- *  360ms   ARRIVAL: chip shows the new device; width settles (settle spring)
+ *  360ms   ARRIVAL: chip shows the new device in the same fixed frame (chip track)
  *  360ms   ♪ whoosh ping lands on this frame
  *  360ms   glint sweeps across the chip from the leading side (420ms)
  *  360ms   jelly squash 1.07 × 0.93 → 1 (spring, one overshoot)
@@ -21,7 +21,7 @@ import SwiftUI
  *  900ms   settled
  *
  * QUIET JUMP (user changes a row that isn't live): no signal to move.
- *    0ms   chip swaps at once (width settle) + glint + squash; ♪ latch.on
+ *    0ms   chip face swaps at once (fixed frame) + glint + squash; ♪ latch.on
  *
  * FOLLOW (the Mac's own output changes under a Same-as-Mac row):
  *    0ms   +40ms × followIndex: glint + squash, no travel, silent

@@ -83,9 +83,11 @@ enum AppRowMetrics {
     static let gap: CGFloat = 10
     static let rowPaddingY: CGFloat = 7
     static let chipHeight: CGFloat = 30
-    static let chipMaxWidth: CGFloat = 150
     static let chipLeading: CGFloat = 6
     static let chipTrailing: CGFloat = 9
+    static let chipSpacing: CGFloat = 6          // glyph ↔ label ↔ chevron
+    static let chevronSize: CGFloat = 8
+    // The chip's width is the list's chip track (AppRowColumns), never the label's.
     static var secondLineInset: CGFloat { appIcon + gap }
 }
 
@@ -128,12 +130,15 @@ struct AppRowIcon: View {
 struct AppRowChipFace: Equatable {
     var destination: AppRowDestination
     var followsMac: Bool
-    var label: String { followsMac ? "Same as Mac" : destination.shortName }
+    static let sameAsMacLabel = "Same as Mac"
+    var label: String { followsMac ? Self.sameAsMacLabel : destination.shortName }
     var id: String { (followsMac ? "mac:" : "") + destination.id }
 }
 
 struct AppRowChip: View {
     let face: AppRowChipFace
+    /// The chip track (AppRowColumns.chip): constant across faces and states.
+    let width: CGFloat
     let glass: AppRowPresentation.Glass
     let dimmed: Bool
     let isOpen: Bool
@@ -173,28 +178,27 @@ struct AppRowChip: View {
     private var shownFace: AppRowChipFace { frame.showsOldFace ? (leavingFace ?? face) : face }
 
     private var content: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: AppRowMetrics.chipSpacing) {
             faceView(shownFace)
                 .opacity(frame.showsOldFace ? frame.leaveOpacity : 1)
                 .blur(radius: frame.showsOldFace ? frame.leaveBlur : 0)
-                // The new device lands crisp under the glint; only the chip's width settles.
+                // The new device lands crisp under the glint, inside the same frame.
                 .transaction { if !reduceMotion { $0.animation = nil } }
                 .id(reduceMotion ? shownFace.id : "face")
                 .transition(.opacity)
+                // Takes the slack (a Spacer would add one more `chipSpacing` the measurement doesn't count).
+                .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.down")
-                .font(.system(size: 8, weight: .semibold))
+                .font(.system(size: AppRowMetrics.chevronSize, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .opacity(0.8)
         }
         .padding(.leading, AppRowMetrics.chipLeading)
         .padding(.trailing, AppRowMetrics.chipTrailing)
-        .frame(height: AppRowMetrics.chipHeight)
-        .frame(maxWidth: AppRowMetrics.chipMaxWidth)
-        .fixedSize(horizontal: true, vertical: false)
+        // A fixed track: the face swaps inside it, so neither the chip nor the bar beside it moves.
+        .frame(width: width, height: AppRowMetrics.chipHeight)
         .background { glassLayers(for: frame.showsOldFace ? (leavingFace?.followsMac ?? face.followsMac) : face.followsMac) }
         .overlay { glintLayer }
-        // Chip width follows the device name with the settle spring; the bar's length follows.
-        .animation(Motion.settle.resolved(reduceMotion: reduceMotion), value: shownFace.id)
         .contentShape(Capsule(style: .continuous))
     }
 
@@ -215,7 +219,7 @@ struct AppRowChip: View {
                 .font(.callout.weight(.medium))
                 .contentTransition(.identity)   // the glint carries the change; no glyph morph
                 .lineLimit(1)
-                .truncationMode(.tail)
+                .truncationMode(.middle)   // "Studio…Speakers": both ends say which device
                 .foregroundStyle(face.followsMac ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
         }
         .saturation(blocked ? 0 : 1)

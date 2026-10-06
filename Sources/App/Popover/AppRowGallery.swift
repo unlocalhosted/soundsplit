@@ -297,6 +297,7 @@ struct AppRowGallery: View {
         .overlay(Radius.shape(Radius.float).strokeBorder(AppRowPalette.rim, lineWidth: 0.5))
         .padding(Spacing.l)
         .background(wallpaper(scheme), in: Radius.shape(Radius.card))
+        .appRowColumns(deviceLabels: AppRowGalleryModel.devices.map(\.short))
         .environment(\.appRowSimulatesHover, model.simulatesHover)
         .environment(\.colorScheme, scheme)
     }

@@ -19,6 +19,9 @@ import SwiftUI
 ///   device, a pulse travels to the new one, the chip lands with a glint and a squash, the whoosh's
 ///   ping on the same frame (AppRowStoryboard.swift). Error: halves recoil, × snaps in, one calm
 ///   line + one action. Pause: the last shape freezes and frosts, gate bars drop in.
+/// - **Grid.** Rows of one list share column tracks — `[icon] [name] [bar] [chip]` — owned by the
+///   list (`.appRowColumns(deviceLabels:)`, AppRowColumns.swift): one chip width on one trailing
+///   edge, bars of one length, and no width ever changes with a row's device or state.
 /// - **Invariants.** App leading, device trailing. The chosen device is always visible (dimmed when
 ///   away). Colour only while sound really flows. Nothing moves unless sound or the user caused it;
 ///   the only loops are the live meter, the attention call and the keyhole breath.
@@ -54,6 +57,8 @@ struct AppRow: View {
     @Environment(\.resolvedReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.appRowSimulatesHover) private var simulatesHover
+    /// The list's shared column tracks (AppRowColumns.swift); a row used alone measures its own.
+    @Environment(\.appRowColumns) private var listColumns
     @FocusState private var focus: AppRowFocus?
 
     @State private var hovering = false
@@ -73,6 +78,8 @@ struct AppRow: View {
     private var face: AppRowChipFace { AppRowChipFace(destination: destination, followsMac: row.playsOn == .sameAsMac) }
     private var engaged: Bool { hovering || simulatesHover || focus != nil || dragging || isPickerOpen }
     private var showsVolume: Bool { presentation.allowsVolume && engaged && isEnabled }
+    /// Alone, the possible labels are this row's device and "Same as Mac" (memoised per pair).
+    private var columns: AppRowColumns { listColumns ?? .measuring(deviceLabels: [destination.shortName]) }
 
     var body: some View {
         let p = presentation
@@ -142,7 +149,7 @@ struct AppRow: View {
             AppRowMeter(line: p.line, tint: accent.color, accent: destination.transport.accent,
                         oldAccent: oldAccent, history: history, level: level, frame: frame,
                         isVisible: isVisible, errorTrigger: errorCount, width: $barWidth)
-            AppRowChip(face: face, glass: p.glass, dimmed: p.deviceDimmed, isOpen: isPickerOpen,
+            AppRowChip(face: face, width: columns.chip, glass: p.glass, dimmed: p.deviceDimmed, isOpen: isPickerOpen,
                        isFocused: focus == .chip, tint: accent.color, frame: reduceMotion ? AppRowFrame() : frame,
                        leavingFace: leavingFace, history: history, isVisible: isVisible && p.isLive,
                        accessibilityName: face.followsMac ? "Same as Mac, \(destination.name)" : destination.name,
