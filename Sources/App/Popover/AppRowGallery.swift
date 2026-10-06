@@ -244,6 +244,7 @@ struct AppRowGallery: View {
         .glassVisibilityTracking()
         .onAppear {
             if AppRowGalleryLaunch.flag("--gallery-demo") { model.runDemo() }
+            AppRowGalleryScript.requested?.run(on: model)   // `--gallery-script=follow|stress` (AppRowGalleryScript.swift)
         }
     }
 
