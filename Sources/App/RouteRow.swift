@@ -33,14 +33,7 @@ struct RouteRow: View {
                     Text("\(draft.outputName) (disconnected)").tag(draft.outputUID)
                 }
             }
-            HStack {
-                Text("Volume")
-                Slider(value: $draft.volume, in: 0...1)
-                    .accessibilityLabel("\(route.appName) routed volume")
-                Text(draft.volume, format: .percent.precision(.fractionLength(0)))
-                    .monospacedDigit()
-            }
-            .accessibilityElement(children: .contain)
+            RouteVolumeControl(appName: route.appName, volume: $draft.volume)
             if let message = store.messages[route.id], draft.enabled {
                 Text(message).foregroundStyle(.secondary).textSelection(.enabled)
                 if !message.hasPrefix("Waiting for") {

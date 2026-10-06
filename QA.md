@@ -22,3 +22,7 @@ Refresh SplitSound under System Settings > Privacy & Security > Screen & System 
 ## Explicit-selection update
 
 Removed all generated demo routes from local preferences and verified an empty configuration after relaunch. App and output selectors display their placeholders; Add route stays disabled until both choices refer to available items. Detection menus showed the actual running applications and connected outputs without selecting any of them. Missing/closed items have open/connect guidance, and invalid pending selections clear. Native screenshot inspection confirmed setup controls and the Add button fit in the initial window after removing the large empty-state panel. Final build and signature validation pass. The app is left with zero configured routes.
+
+## Exact per-app volume entry
+
+Added whole-percent numeric entry beside each route slider, with 1% slider steps. Native UI verification set Chrome to 10% and Klack to 35% independently, then Chrome to 75%; changing either preserved the other. Entering 101 clamped to 100 and -1 clamped to 0. A slider accessibility increment/decrement synchronized the numeric field by 1%. Relaunch restored Chrome at 10% and Klack at 35%, also confirmed in persisted route data. Temporary verification routes stayed paused and were removed afterward; no examples are preconfigured. App-level scope includes all browser tabs. Actual playback/gain verification for the development-signed build still awaits refreshed audio authorization, as noted above.

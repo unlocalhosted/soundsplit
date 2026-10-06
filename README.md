@@ -10,6 +10,8 @@ Use System default to adjust an app’s volume while following the Mac’s chose
 
 Routes persist by app bundle ID and destination intent (system default or device UID), rather than transient process/device numbers. A missing output pauses that route and retries when the output returns. Missing apps reconnect through Core Audio's process restoration. Quit, pause, removal, and sleep release routes and restore original playback. After wake, saved enabled routes restart. A capture failure stays visible and requires Retry, avoiding repeated permission prompts.
 
+Set each app’s level with its slider or type an exact percentage beside it: 10, 75, 35, or any whole number from 0 to 100. Changes apply independently while routes are on and persist across relaunches. Zero mutes the routed app; Pause restores its ordinary audio. Chrome’s level covers all Chrome audio, including YouTube and meetings in Chrome. Use a separate meeting app or browser when those need independent levels.
+
 ## Build
 
 Requires Xcode command-line tools with the macOS 26 SDK. No external packages, audio drivers, server, or developer account.
