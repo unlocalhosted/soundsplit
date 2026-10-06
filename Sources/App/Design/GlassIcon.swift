@@ -107,6 +107,8 @@ struct GlassIconView: View {
     var heroEffects: Bool
     /// A pose supplied by the caller (a control that owns its own physics, e.g. the volume knob).
     var pose: GlassPose?
+    /// Draw only these parts (a control that moves some parts with a cheap transform, e.g. the knob's pointer).
+    var parts: Set<String>?
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -114,9 +116,10 @@ struct GlassIconView: View {
     @Environment(\.displayScale) private var displayScale
 
     init(_ icon: Icon, size: CGFloat, tint: Color = .accentColor, secondaryTint: Color = Color(red: 0.06, green: 0.62, blue: 0.56),
-         isTinted: Bool = false, motion: GlassMotion? = nil, label: String? = nil, heroEffects: Bool = false, pose: GlassPose? = nil) {
+         isTinted: Bool = false, motion: GlassMotion? = nil, label: String? = nil, heroEffects: Bool = false, pose: GlassPose? = nil, parts: Set<String>? = nil) {
         self.icon = icon; self.size = size; self.tint = tint; self.secondaryTint = secondaryTint
         self.isTinted = isTinted; self.motion = motion; self.label = label; self.heroEffects = heroEffects; self.pose = pose
+        self.parts = parts
     }
 
     var body: some View {
@@ -156,7 +159,8 @@ struct GlassIconView: View {
         let mapper = GlassPoseMapper(icon: icon, pose: pose)
         let style = GlassLayerStyle(icon: icon, size: size, dark: scheme == .dark, tint: tint, secondary: secondaryTint)
         let frost = reduceTransparency ? max(pose.frost, 0.7) : pose.frost
-        let parts = (icon.glass?.parts ?? []).map { ($0, mapper.state(for: $0, frost: frost, k: k)) }
+        let only = self.parts
+        let parts = (icon.glass?.parts ?? []).filter { only?.contains($0.id) ?? true }.map { ($0, mapper.state(for: $0, frost: frost, k: k)) }
         let images = GlassLayerCache.images(for: style, scale: displayScale, shaders: shaders)
         let canvas = Canvas(opaque: false, rendersAsynchronously: false) { context, area in
             for (part, state) in parts {
