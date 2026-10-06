@@ -1,12 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// Entry point. `--icon-gallery` launches a gallery-only app that never builds a RouteStore, so a
-/// verification run can't start audio taps next to a running SoundSplit.
+/// Entry point. `--icon-gallery` and `--component-gallery` launch gallery-only apps that never build a
+/// RouteStore, so a verification run can't start audio taps next to a running SoundSplit.
 @main
 enum SoundSplitMain {
     @MainActor static func main() {
-        if IconGallery.isRequested { IconGalleryApp.main() } else { SoundSplitApp.main() }
+        if IconGallery.isRequested {
+            IconGalleryApp.main()
+        } else if AppRowGalleryLaunch.isRequested {
+            AppRowGalleryApp.main()   // `--component-gallery`: fixtures only, no RouteStore (Sources/App/Popover)
+        } else {
+            SoundSplitApp.main()
+        }
     }
 }
 
