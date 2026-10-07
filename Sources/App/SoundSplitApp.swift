@@ -15,6 +15,7 @@ enum SoundSplitMain {
         } else if OnboardingPreviewLaunch.isRequested {
             OnboardingPreviewApp.main()   // `--onboarding-preview`: simulated adapters, no RouteStore/TCC (Sources/App/Onboarding)
         } else {
+            SingleInstance.ensure()   // a second copy hands over to the running one and exits
             SoundSplitApp.main()
         }
     }
