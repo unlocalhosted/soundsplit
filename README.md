@@ -8,7 +8,7 @@
 
 macOS makes you pick a single output: your earphones *or* your laptop. SoundSplit lets you use both at once, and every other speaker you own, per app, each with its own volume. Set it once, and it's remembered.
 
-[![Download](https://img.shields.io/badge/Download-v1.0.0-5b5bf0?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/unlocalhosted/soundsplit/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v0.9.0%20beta-5b5bf0?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/unlocalhosted/soundsplit/releases/latest)
 
 ![macOS 26](https://img.shields.io/badge/macOS-26%20Tahoe-1f1f24?style=flat-square)
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-M1%20and%20newer-1f1f24?style=flat-square)
@@ -162,7 +162,7 @@ Requires Xcode with the macOS 26 SDK and the Metal toolchain.
 ```sh
 zsh scripts/build.sh            # debug build → build/SoundSplit.app
 zsh scripts/build.sh --release  # release build (hardened runtime)
-zsh scripts/release.sh 1.0.0    # release build + DMG + signed update feed in dist/
+zsh scripts/release.sh 0.9.0    # release build + DMG + signed update feed in dist/
 ```
 
 - [Releasing](docs/RELEASING.md): versioning, update signing keys, the Developer ID path.
