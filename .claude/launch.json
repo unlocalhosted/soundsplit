@@ -12,6 +12,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "5179", "--directory", "prototype/onboarding"],
       "port": 5179
+    },
+    {
+      "name": "onboarding-v2-prototype",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5180", "--directory", "prototype/onboarding-v2"],
+      "port": 5180
     }
   ]
 }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Display</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="42.4" rx="12" ry="2"/></g>
+  <g id="stand"><path data-layer="tube" stroke-width="3.4" d="M24 32.5V39"/><path data-layer="tube" stroke-width="3.4" d="M17 40.4H31"/></g>
+  <g id="screen" data-anchor="24 20"><path data-layer="body" d="M10.42 8H37.58C41.25 8 42 8.75 42 12.42V27.58C42 31.25 41.25 32 37.58 32H10.42C6.75 32 6 31.25 6 27.58V12.42C6 8.75 6.75 8 10.42 8Z"/><path data-layer="detail" data-tone="ink" d="M10.75 10.8H37.25C38.87 10.8 39.2 11.13 39.2 12.75V27.25C39.2 28.87 38.87 29.2 37.25 29.2H10.75C9.13 29.2 8.8 28.87 8.8 27.25V12.75C8.8 11.13 9.13 10.8 10.75 10.8Z"/><path data-layer="highlight" stroke-width="0.9" d="M7.4 11.8Q7.4 9.4 9.8 9.4"/></g>
+</svg>
