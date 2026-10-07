@@ -57,7 +57,14 @@ final class AppRowGalleryModel {
         let id: String, name: String, short: String, transport: DeviceTransport
     }
 
-    static let devices: [Device] = [
+    static let devices: [Device] = AppRowGalleryLaunch.showcase ? showcaseDevices : galleryDevices
+    /// The showcase uses this Mac's real outputs, not stand-ins.
+    static let showcaseDevices: [Device] = [
+        Device(id: "mbp", name: "MacBook Pro Speakers", short: "MacBook", transport: .builtIn),
+        Device(id: "airpods", name: "AirPods Pro", short: "AirPods", transport: .bluetooth),
+        Device(id: "lg", name: "LG HDR 4K", short: "LG HDR 4K", transport: .display),
+    ]
+    static let galleryDevices: [Device] = [
         Device(id: "mbp", name: "MacBook Pro Speakers", short: "MacBook", transport: .builtIn),
         Device(id: "desk", name: "Desk Speakers", short: "Desk", transport: .usb),
         Device(id: "airpods", name: "AirPods Pro", short: "AirPods", transport: .bluetooth),
@@ -76,6 +83,16 @@ final class AppRowGalleryModel {
     private var jumpCounter = 0
 
     init() {
+        if AppRowGalleryLaunch.showcase {
+            // Everything starts on the Mac — the way macOS leaves it.
+            entries = [
+                entry("zoom", "", "us.zoom.xos", "Zoom", .live, nil, 1, playing: true, tint: 0x0B5CFF),
+                entry("music", "", "com.apple.Music", "Music", .live, nil, 0.8, playing: true, tint: 0xFA2D48),
+                entry("chrome", "", "com.google.Chrome", "Chrome", .live, nil, 1, playing: true, tint: 0x1A73E8),
+                entry("safari", "", "com.apple.Safari", "Safari", nil, nil, 1, playing: true, tint: 0x3A9BF7),
+            ]
+            return
+        }
         entries = [
             entry("music", "Live · Desk", "com.apple.Music", "Music", .live, "desk", 0.8, playing: true, tint: 0xFA2D48),
             entry("podcasts", "Live · AirPods", "com.apple.podcasts", "Podcasts", .live, "airpods", 1, playing: true, tint: 0x9B4DE0),
@@ -102,7 +119,7 @@ final class AppRowGalleryModel {
 
     var visibleEntries: [Entry] {
         if AppRowGalleryLaunch.flag("--gallery-empty") { return [] }   // CPU baseline: app + window, no rows
-        if AppRowGalleryLaunch.showcase { return ["music", "podcasts", "tv", "safari"].compactMap { id in entries.first { $0.id == id } } }
+        if AppRowGalleryLaunch.showcase { return entries }
         if liveOnly { return entries.filter { ["music", "podcasts", "tv"].contains($0.id) } }
         switch page {
         case 1: return Array(entries.prefix(8))
@@ -159,6 +176,14 @@ final class AppRowGalleryModel {
         }
     }
 
+    func choose(_ id: String, device: String?) {
+        update(id) { e in
+            jumpCounter += 1
+            rebuild(&e, device: .some(device))
+            e.jump = AppRowJump(id: jumpCounter, userCaused: true)
+        }
+    }
+
     /// Read at poll time (the fake level is post-volume, like LevelFeed), not captured at render.
     func volume(of id: String) -> Float { entries.first { $0.id == id }?.row.volume ?? 1 }
 
@@ -182,11 +207,9 @@ final class AppRowGalleryModel {
 
     /// `--gallery-script=volume`: Music's number is dragged 80 → 50 (detent, held) → 100 → 35 at 30 Hz,
     /// the way a pointer would scrub it, then released.
-    func scrubVolume() async {
-        let id = "music"
+    func scrubVolume(id: String = "music", legs: [(Float, Int)] = [(0.5, 30), (0.5, 8), (1.0, 40), (1.0, 8), (0.35, 50)]) async {
         volumeSimulation[id] = .drag
         var v = entries.first { $0.id == id }?.row.volume ?? 0.8
-        let legs: [(Float, Int)] = [(0.5, 30), (0.5, 8), (1.0, 40), (1.0, 8), (0.35, 50)]
         for (target, frames) in legs {
             let start = v
             for f in 1...frames {
@@ -201,14 +224,14 @@ final class AppRowGalleryModel {
 
     func toggleMacOutput() { macOutput = macOutput == "mbp" ? "airpods" : "mbp" }
 
-    /// README showcase: jump, volume scrub, the Plays-on list, then the Mac's output moving.
+    /// README showcase: the call goes to your earphones, music to the monitor, the browser turned down.
     func runShowcase() {
         Task {
-            try? await Task.sleep(for: .seconds(1.5)); chooseNext("music")
-            try? await Task.sleep(for: .seconds(2.2)); await scrubVolume()
-            try? await Task.sleep(for: .seconds(0.8)); openPicker = "podcasts"
-            try? await Task.sleep(for: .seconds(1.8)); openPicker = nil; chooseNext("podcasts")
-            try? await Task.sleep(for: .seconds(2.2)); toggleMacOutput()
+            try? await Task.sleep(for: .seconds(1.4)); openPicker = "zoom"
+            try? await Task.sleep(for: .seconds(1.4)); openPicker = nil; choose("zoom", device: "airpods")
+            try? await Task.sleep(for: .seconds(2.0)); openPicker = "music"
+            try? await Task.sleep(for: .seconds(1.3)); openPicker = nil; choose("music", device: "lg")
+            try? await Task.sleep(for: .seconds(2.0)); await scrubVolume(id: "chrome", legs: [(0.6, 24), (0.3, 30)])
         }
     }
 
