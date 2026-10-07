@@ -53,8 +53,8 @@
     --wall-a: #6B3E58; --wall-b: #3C3770; --wall-c: #1F3A66; --wall-d: #0B0F1E;
     --menubar: rgba(20,22,30,.45); --menubar-ink: #F2F2F7;
     --dot: rgba(220,226,240,.30);
-    --g-body-0: rgba(255,255,255,.32); --g-body-1: rgba(255,255,255,.14);
-    --g-tube-0: rgba(255,255,255,.55); --g-tube-1: rgba(220,225,235,.3); --g-tube-2: rgba(120,128,145,.45);
+    --g-body-0: rgba(255,255,255,.46); --g-body-1: rgba(255,255,255,.22);
+    --g-tube-0: rgba(255,255,255,.7); --g-tube-1: rgba(220,225,235,.42); --g-tube-2: rgba(120,128,145,.45);
     --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shadow: rgba(0,0,0,.62);
     --g-ink: rgb(10,13,18); --g-amber: #F59E0B;
     --orb-core: #FFFFFF; --orb-mid: #A3A9FF; --orb-edge: #5B5FF5; --orb-caustic: rgba(129,140,248,.6);
@@ -69,8 +69,8 @@
   --wall-a: #6B3E58; --wall-b: #3C3770; --wall-c: #1F3A66; --wall-d: #0B0F1E;
   --menubar: rgba(20,22,30,.45); --menubar-ink: #F2F2F7;
   --dot: rgba(220,226,240,.30);
-  --g-body-0: rgba(255,255,255,.32); --g-body-1: rgba(255,255,255,.14);
-  --g-tube-0: rgba(255,255,255,.55); --g-tube-1: rgba(220,225,235,.3); --g-tube-2: rgba(120,128,145,.45);
+  --g-body-0: rgba(255,255,255,.46); --g-body-1: rgba(255,255,255,.22);
+  --g-tube-0: rgba(255,255,255,.7); --g-tube-1: rgba(220,225,235,.42); --g-tube-2: rgba(120,128,145,.45);
   --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shadow: rgba(0,0,0,.62);
   --g-ink: rgb(10,13,18); --g-amber: #F59E0B;
   --orb-core: #FFFFFF; --orb-mid: #A3A9FF; --orb-edge: #5B5FF5; --orb-caustic: rgba(129,140,248,.6);
@@ -170,14 +170,15 @@ svg [data-part] { transform-box: view-box; }
 .ghost .name { font-size: 11.5px; color: var(--ink-2); line-height: 1.3; }
 
 /* ── The orb: a glass bead with a light inside (motion owned by OrbEngine) ── */
-.orb { position: absolute; left: 0; top: 0; width: var(--orb, 46px); height: var(--orb, 46px); border-radius: 50%; z-index: 5;
+.orb { position: absolute; left: 0; top: 0; width: var(--orb, 64px); height: var(--orb, 64px); border-radius: 50%; z-index: 5;
   cursor: grab; touch-action: none; border: 0; padding: 0; background: none; will-change: transform; outline: none;
   opacity: var(--o, 1); }
 .orb.held { cursor: grabbing; }
+.orb:not(.held):hover { filter: brightness(1.12) drop-shadow(0 6px 14px var(--orb-caustic)); }   /* hover: it lifts toward the hand */
 .orb .glass { position: absolute; inset: 0; border-radius: 50%;
   background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--orb-mid) calc(30% + var(--wake, 1) * 70%), #A9B0C0) 0%, color-mix(in srgb, var(--orb-edge) calc(15% + var(--wake, 1) * 85%), #6E7A90) 92%); }
 .orb .light { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, var(--orb-core) 0%, color-mix(in srgb, var(--orb-core) 55%, transparent) 40%, transparent 72%);
-  filter: blur(2px); opacity: calc(var(--wake, 1) * (.3 + var(--lvl, 0) * .7)); transform: scale(calc(.85 + var(--lvl, 0) * .35)); }
+  filter: blur(2px); opacity: calc(var(--wake, 1) * (.55 + var(--lvl, 0) * .45)); transform: scale(calc(.85 + var(--lvl, 0) * .35)); }
 /* the frosted shell: milky at the rim, thinner in the middle, lit from the top left like every Glass icon */
 .orb .shell { position: absolute; inset: 0; border-radius: 50%;
   background: radial-gradient(circle at 36% 30%, rgba(255,255,255,.34) 0%, rgba(255,255,255,.10) 42%, rgba(255,255,255,.06) 62%, rgba(255,255,255,.30) 100%);
@@ -321,7 +322,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
  * ═════════════════════════════════════════════════════════════════════════ */
 const WIN = { w: 640, h: 480 };
 const STAGE = {
-  deviceY: 330,        // centre row of the device objects
+  deviceY: 300,        // centre row of the device objects (closer to the title: one group)
   arc: 26,             // edges float higher than the centre: devices around the sound
   orbAbove: 80,        // orb rest point above a device's centre
   ghostX: 500,         // "Connect AirPods" slot, one-device world
@@ -352,8 +353,8 @@ const DEVICES = {
 const DEVICE_SETS = { 1: ['mac'], 2: ['mac', 'airpods'], 3: ['mac', 'airpods', 'display'], 4: ['mac', 'airpods', 'display', 'homepod'] };
 /* Scene 4: each app orb carries one voice of the melody to its own device. */
 const APPS = [
-  { id: 'music',  name: 'Music',  icon: 'icons/apps/music.png',  hi: '#FF7A8C', lo: '#E0193A', role: 'melody' },
-  { id: 'zoom',   name: 'Zoom',   icon: 'icons/apps/zoom.png',   hi: '#7DB4FF', lo: '#0B5CFF', role: 'bass' },
+  { id: 'music',  name: 'Music',  icon: 'icons/apps/music.png',  hi: '#FF7A8C', lo: '#E0193A', role: 'bass' },
+  { id: 'zoom',   name: 'Zoom',   icon: 'icons/apps/zoom.png',   hi: '#7DB4FF', lo: '#0B5CFF', role: 'melody' },   // the call stays in the earphones you chose
   { id: 'chrome', name: 'Chrome', icon: 'icons/apps/chrome.png', hi: '#8AB4F8', lo: '#1A73E8', role: 'sparkle' },
 ];
 
@@ -372,11 +373,15 @@ const APPS = [
  * ═════════════════════════════════════════════════════════════════════════ */
 const MIDI = { D3: 50, A3: 57, B3: 59, D4: 62, E4: 64, Fs4: 66, A4: 69, B4: 71, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, Fs6: 90, A6: 93, D7: 98 };
 const hz = (n) => 440 * Math.pow(2, (MIDI[n] - 69) / 12);
-/* One 16-step loop of eighth notes, D major pentatonic. 4.8 s at 100 bpm. */
+/* Two 16-step phrases of eighth notes, D major pentatonic. 9.6 s at 100 bpm. */
 const MELODY = {
-  melody:  [['D5', .9], null, ['Fs5', .6], ['A4', .55], ['E5', .7], null, ['A5', .6], ['Fs5', .55], ['B4', .85], null, ['D5', .6], ['E5', .6], ['A4', .7], null, ['E5', .55], null],
-  bass:    [['D3', 1], null, null, null, null, null, null, null, ['B3', .9], null, null, null, ['A3', .8], null, null, null],
-  sparkle: [null, null, null, null, null, null, ['D6', .8], null, null, null, null, null, null, null, ['A5', .7], ['Fs6', .45]],
+  // Phrase A, then A′ (same opening, answering ending) — a 9.6 s loop that doesn't grate on the third pass.
+  melody:  [['D5', .9], null, ['Fs5', .6], ['A4', .55], ['E5', .7], null, ['A5', .6], ['Fs5', .55], ['B4', .85], null, ['D5', .6], ['E5', .6], ['A4', .7], null, ['E5', .55], null,
+            ['D5', .85], null, ['Fs5', .6], ['A4', .5], ['E5', .65], null, ['B5', .55], ['A5', .5], ['Fs5', .75], null, ['E5', .55], ['D5', .6], ['D5', .7], null, null, null],
+  bass:    [['D3', 1], null, null, null, null, null, null, null, ['B3', .9], null, null, null, ['A3', .8], null, null, null,
+            ['D3', 1], null, null, null, null, null, null, null, ['B3', .85], null, null, null, ['A3', .75], null, ['D3', .6], null],
+  sparkle: [null, null, null, null, null, null, ['D6', .8], null, null, null, null, null, null, null, ['A5', .7], ['Fs6', .45],
+            null, null, null, null, null, null, ['A5', .7], null, null, null, null, null, ['D6', .6], null, null, null],
 };
 /* Glass voice (SoundPalette.glass): inharmonic 1:3.5 FM whose brightness fades in ~10 ms, plus a
    kalimba tine partial for the pluck. Long, warm tails so the loop never feels like an alarm. */
@@ -399,7 +404,7 @@ const Audio = (() => {
   let ctx = null, master = null, timer = null, step = 0, nextTime = 0;
   const roleIn = {}, analyser = {}, lp = {}, lift = {}, mat = {}, chains = {}, buffers = {};
   const levelBuf = new Float32Array(1024);
-  const st = { running: false, wanted: false, volume: 0.35, muted: false, duck: 1, tempo: 100, current: 'mac', assign: null, carrying: false };
+  const st = { running: false, wanted: false, volume: 0.18, muted: false, duck: 1, tempo: 100, current: 'mac', assign: null, carrying: false };
 
   function makeIR(room) {
     const len = Math.floor(ctx.sampleRate * room.len), buf = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -477,7 +482,7 @@ const Audio = (() => {
     if (!ctx || ctx.state !== 'running') return;
     while (nextTime < ctx.currentTime + SOUND.lookahead) {
       for (const r of ROLES) { const n = MELODY[r][step]; if (n) strike(r, hz(n[0]), nextTime, n[1]); }
-      nextTime += stepDur(); step = (step + 1) % 16;
+      nextTime += stepDur(); step = (step + 1) % MELODY.melody.length;
     }
   }
   function startLoop(delay = 0.3) {
@@ -527,7 +532,7 @@ const Audio = (() => {
       if (!ctx) build();
       st.wanted = true;
       ctx.resume();
-      ramp(master.gain, masterTarget(), 0.05);
+      ramp(master.gain, masterTarget(), 0.6);   // swell in, never a jolt
       strike('melody', hz('D6'), ctx.currentTime + 0.01, 1.1);
       startLoop(0.3);
       st.running = true;
@@ -627,9 +632,9 @@ const slotOf = (uid) => layout().find((s) => s.uid === uid);
 
 /* Live tuning values (DialKit writes, the engine reads every frame). */
 const P = {
-  orb: 46, breath: 0.07, carry: { stiffness: 320, damping: 24, mass: 1.25 }, squash: 0.16, stretch: 0.14, liftPx: 10,
+  orb: 64, breath: 0.07, carry: { stiffness: 320, damping: 24, mass: 1.25 }, squash: 0.16, stretch: 0.14, liftPx: 10,
   snapRadius: 104, pull: 0.55, leanDeg: 7, glow: 0.45,
-  liftCutoff: 2200, liftDip: 0.82, crossfadeMs: 80, haptic: true,
+  liftCutoff: 2200, liftDip: 0.82, crossfadeMs: 80, haptic: false,   // the Mac gets a real haptic; no extra sound
 };
 
 /* ═════════════════════════════════════════════════════════════════════════
@@ -949,7 +954,7 @@ const UNLOCK_TIMING = { shackle: 60, dissolve: 380, handoff: 700 };
  *    0ms   app orbs gather into one orb at centre (settle); all
  *          voices crossfade back together (300ms)
  *  450ms   the orb flies up-right into the menu bar along an arc
- *          (700ms, ease in-out), shrinking 46 → 8pt; the loop
+ *          (700ms, ease in-out), shrinking 64 → 8pt; the loop
  *          fades out over the flight (1.2s)
  * 1150ms   it lands: the status item appears as the forking-wave
  *          mark, scale .6 → 1 (bounce); one pulse runs along the
@@ -1490,8 +1495,8 @@ function Titles({ s, meetStage, everyStage, askStage, wakeStage, livesStage }) {
     ? { key: 'home', text: 'This is a sound.', sub: 'Pick it up.' }
     : { key: `hear-${ob.current}`, text: ui.drop.title ? 'Hear that?' : '', sub: ui.drop.title ? `Now it plays on ${cur.name}.` : '' };
   else if (step === 'everyApp') t = sys.outputs.length > 1
-    ? { key: 'every', text: 'Not one or the other. Both.', sub: everyStage >= 4 ? 'macOS plays everything in one place. SoundSplit lets each app choose its own — and remembers it next time.' : '' }
-    : { key: 'every', text: 'Every app can choose.', sub: everyStage >= 4 ? 'Set a device per app and SoundSplit remembers it. Connect AirPods and they’ll join in.' : '' };
+    ? { key: 'every', text: 'Not one or the other. Both.', sub: everyStage >= 4 ? 'Each app picks its own — and it’s remembered.' : '' }
+    : { key: 'every', text: 'Every app gets its own volume.', sub: everyStage >= 4 ? 'Connect headphones and each one can choose where it plays.' : '' };
   else if (step === 'askPermission') t = { key: 'ask', text: askStage >= 2 || ob.resumed ? 'One permission.' : '', sub: askStage >= 2 || ob.resumed ? 'To move other apps’ sound the way you just moved this one, macOS asks once.' : '' };
   else if (step === 'awaitingPermission') t = { key: 'wait', text: '', sub: '' };
   else if (step === 'permissionDenied') t = ob.permission === 'granted' ? { key: 'granted', text: 'Allowed.', sub: '' } : { key: 'denied', text: 'macOS said no — easy to fix.', sub: '' };
@@ -1749,8 +1754,8 @@ function FlyerOrb({ rm, winBox, statusPt }) {
   const pos = statusPt;
   return html`
     <${M.div} className="orb" aria-hidden="true" style=${{ position: 'absolute', zIndex: 60, pointerEvents: 'none', left: 0, top: 0 }}
-      initial=${{ x: from.x - 23, y: from.y - 23, width: 46, height: 46, opacity: rm ? 0 : 1 }}
-      animate=${rm ? { x: from.x - 23, y: from.y - 23, opacity: [1, 0] } : { x: [from.x - 23, lerp(from.x, pos.x, 0.55) - size / 2, pos.x - size / 2], y: [from.y - 23, from.y - 120, pos.y - size / 2], width: size, height: size, opacity: 1 }}
+      initial=${{ x: from.x - 32, y: from.y - 32, width: 64, height: 64, opacity: rm ? 0 : 1 }}
+      animate=${rm ? { x: from.x - 32, y: from.y - 32, opacity: [1, 0] } : { x: [from.x - 32, lerp(from.x, pos.x, 0.55) - size / 2, pos.x - size / 2], y: [from.y - 32, from.y - 120, pos.y - size / 2], width: size, height: size, opacity: 1 }}
       transition=${rm ? TOKENS.rmFade : { duration: LIVES.flightMs / 1000, ease: [0.45, 0, 0.25, 1], times: [0, 0.45, 1] }}>
       <span className="glass"></span><span className="light" style=${{ opacity: 0.8 }}></span><span className="shell"></span><span className="spec"></span>
     <//>`;
