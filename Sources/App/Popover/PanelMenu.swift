@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// SoundSplit's app menu: Open at Login (✓ when on), Pause All / Resume All, Replay Onboarding…,
-/// Quit SoundSplit ⌘Q. One native NSMenu, shown from the panel's ⋯ button (dropping down,
+/// Check for Updates…, Quit SoundSplit ⌘Q. One native NSMenu, shown from the panel's ⋯ button (dropping down,
 /// trailing-aligned so it stays over the panel) and on right-click / Control-click of the
 /// menu-bar item (the menu-bar utility convention: Quit is always one click away).
 @MainActor
@@ -38,6 +38,9 @@ final class PanelMenu: NSObject {
         menu.addItem(restore)
         menu.addItem(item("Replay Onboarding…", #selector(replay)))
         menu.addItem(.separator())
+        let updates = item("Check for Updates…", #selector(checkForUpdates))
+        updates.isEnabled = SoftwareUpdater.shared.canCheckForUpdates   // off while a check runs
+        menu.addItem(updates)
         menu.addItem(item("Quit SoundSplit", #selector(quit), key: "q"))
         return menu
     }
@@ -59,6 +62,7 @@ final class PanelMenu: NSObject {
     @objc private func pauseAll() { store?.pauseAll() }
     @objc private func resumeAll() { store?.resumeAll() }
     @objc private func replay() { replayOnboarding?() }
+    @objc private func checkForUpdates() { SoftwareUpdater.shared.checkForUpdates() }
     @objc private func restoreAll() {
         guard let store else { return }
         let alert = NSAlert()

@@ -17,4 +17,8 @@
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>SUFeedURL</key><string>https://soundsplit.unlocalhosted.com/appcast.xml</string>
+<key>SUPublicEDKey</key><string>lZh/RNlpVQaQsFKdTiQXB2dIYEo+//7Z8k4r+vqVgDc=</string>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUScheduledCheckInterval</key><integer>86400</integer>
 </dict></plist>
