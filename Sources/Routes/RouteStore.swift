@@ -12,6 +12,12 @@ final class RouteStore {
     static let heardHold: TimeInterval = 10
     /// Startup that blocks this long is assumed to be waiting on the macOS permission prompt.
     static let permissionWait: TimeInterval = 8
+    /// With access already granted, a startup that blocks this long is a device that won't start
+    /// (an HDMI display asleep can take ~10 s; this is well past that).
+    static let startTimeout: TimeInterval = 30
+    /// A stalled or reconfigured route is rebuilt at most this many times in a row before it shows
+    /// an error; any tick where its output is calling back again resets the count.
+    static let maxRecoveries = 3
 
     var routes: [AudioRoute] = []
     var devices: [AudioDevice] = []
@@ -61,6 +67,15 @@ final class RouteStore {
     static let diagnosticsDelay: Duration = .milliseconds(500)
     @ObservationIgnored private var catalogRefreshPending = false
     @ObservationIgnored private var hardwareListener: AudioObjectPropertyListenerBlock?
+    @ObservationIgnored private var serviceListener: AudioObjectPropertyListenerBlock?
+    /// Consecutive automatic rebuilds per route (stall, format change); survives `stopEngine`.
+    @ObservationIgnored private var recoveries: [UUID: Int] = [:]
+    /// Playback-callback counter at the previous tick, per running route.
+    @ObservationIgnored private var lastCallbacks: [UUID: UInt64] = [:]
+    /// System Audio Recording as last read off the main thread (TCC preflight); nil = unknown.
+    @ObservationIgnored private var permissionGranted: Bool?
+    @ObservationIgnored private var permissionCheck: Task<Void, Never>?
+    @ObservationIgnored private let logger = Logger(subsystem: "dev.local.SplitSound", category: "Routes")
 
     init() {
         refreshCatalog()
@@ -103,6 +118,41 @@ final class RouteStore {
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
         }
         hardwareListener = listener
+        // coreaudiod restarted (crash, `killall coreaudiod`, some driver installs): every tap,
+        // aggregate, device ID and process object we hold is dead. Rebuild from scratch.
+        let restart: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.audioServiceRestarted() }
+        }
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyServiceRestarted,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        if AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, restart) == noErr {
+            serviceListener = restart
+        }
+        if Fault.isActive(.coreaudiodRestart) {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                self?.logger.notice("Fault: simulating coreaudiod restart")
+                self?.audioServiceRestarted()
+            }
+        }
+    }
+
+    /// Tears every engine down (their HAL objects died with the daemon), forgets per-route
+    /// problems that the restart may have caused, re-arms the playing-now listeners, and rebuilds
+    /// once the daemon has had a moment to publish its devices again.
+    private func audioServiceRestarted() {
+        logger.notice("Core Audio service restarted; rebuilding \(self.engines.count) route(s)")
+        // Suspended like sleep, so the burst of device notifications during the restart doesn't
+        // start engines against a half-published HAL and leave them stuck in error.
+        suspend()
+        recoveries.removeAll()
+        appAudio.activity.stop()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self else { return }
+            self.appAudio.activity.start()
+            self.resume() // clears failures and permission waits, refreshes the catalog, reconciles
+        }
     }
 
     /// Coalesces a burst of system notifications (a device arriving fires several) into one refresh
@@ -123,12 +173,14 @@ final class RouteStore {
     /// scheduled and the process sleeps between system events.
     private func ensureMonitor() {
         guard monitor == nil, !suspended, !(engines.isEmpty && startups.isEmpty) else { return }
+        checkPermission() // early, so a slow start isn't mistaken for the permission prompt
         monitor = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled, let self else { return }
                 self.reconcile()
                 self.sampleMetrics()
+                self.checkPermission()
                 if self.engines.isEmpty && self.startups.isEmpty {
                     self.monitor = nil
                     self.writeDiagnosticsIfNeeded()
@@ -343,6 +395,7 @@ final class RouteStore {
     private func clearProblems(_ id: UUID) {
         failures.removeValue(forKey: id)
         permissionWaitIDs.remove(id)
+        recoveries.removeValue(forKey: id)
     }
 
     private func stopEngine(_ id: UUID) {
@@ -352,6 +405,7 @@ final class RouteStore {
         activeIDs.remove(id)
         heardIDs.remove(id)
         lastHeard.removeValue(forKey: id)
+        lastCallbacks.removeValue(forKey: id)
         deviceIDs.removeValue(forKey: id)
         frameCounts.removeValue(forKey: id)
         renderedFrameCounts.removeValue(forKey: id)
@@ -409,9 +463,20 @@ final class RouteStore {
                     }
                 }
             }
-            if let began = startTimes[route.id], Date().timeIntervalSince(began) > Self.permissionWait,
-               !permissionWaitIDs.contains(route.id) {
-                permissionWaitIDs.insert(route.id)
+            if let began = startTimes[route.id] {
+                let waited = Date().timeIntervalSince(began)
+                if permissionGranted == true {
+                    // Access is known to be granted, so a long start is the device, not macOS asking.
+                    // It stays "starting" until the device answers or the timeout calls it.
+                    if waited > Self.startTimeout {
+                        logger.error("Route for \(route.appBundleID, privacy: .public) didn't start within \(Self.startTimeout) s")
+                        stopEngine(route.id)
+                        failures[route.id] = RouteFailure(AudioRouteError.deviceUnavailable(
+                            deviceUID: device.uid, stage: "Start speaker playback", status: kAudioHardwareNotReadyError))
+                    }
+                } else if waited > Self.permissionWait, !permissionWaitIDs.contains(route.id) {
+                    permissionWaitIDs.insert(route.id)
+                }
             }
         }
     }
@@ -433,6 +498,18 @@ final class RouteStore {
                 self.renderedFrameCounts[route.id] = metrics.renderedFrames
                 self.outputPeaks[route.id] = metrics.outputPeak
                 self.inputPeaks[route.id] = metrics.peak
+                let previous = self.lastCallbacks.updateValue(metrics.outputCallbacks, forKey: route.id)
+                if metrics.health != .OK {
+                    self.recover(route, because: "health \(metrics.health.rawValue)")
+                    return
+                }
+                if let previous {
+                    guard metrics.outputCallbacks != previous else {
+                        self.recover(route, because: "output stopped calling back")
+                        return
+                    }
+                    self.recoveries.removeValue(forKey: route.id)
+                }
                 if metrics.peak > Self.heardThreshold {
                     self.lastHeard[route.id] = Date()
                     if !self.heardIDs.contains(route.id) {
@@ -441,6 +518,46 @@ final class RouteStore {
                     }
                 }
             }
+        }
+    }
+
+    /// A running route whose output stalled (device asleep, hogged by another app, reconfigured
+    /// under us) or whose sample rate changed (the resampling ratio is fixed at start) is rebuilt.
+    /// After `maxRecoveries` rebuilds in a row without the output coming back, it shows the
+    /// device error instead of looping; the tap is already gone, so the app plays normally.
+    private func recover(_ route: AudioRoute, because reason: String) {
+        let attempt = (recoveries[route.id] ?? 0) + 1
+        recoveries[route.id] = attempt
+        let uid = deviceIDs[route.id].flatMap { id in devices.first { $0.id == id }?.uid } ?? route.outputUID
+        logger.notice("Rebuilding route for \(route.appBundleID, privacy: .public) (\(reason, privacy: .public)), attempt \(attempt)")
+        stopEngine(route.id)
+        if attempt > Self.maxRecoveries {
+            failures[route.id] = RouteFailure(AudioRouteError.deviceUnavailable(
+                deviceUID: uid, stage: "Play to output", status: kAudioHardwareNotRunningError))
+        }
+        reconcile()
+    }
+
+    /// Reads System Audio Recording off the main thread (TCC preflight is an XPC round trip).
+    /// Revoked while routes run: the taps would deliver silence and keep the apps muted, so every
+    /// engine stops (apps play normally again) and the routes show the permission error.
+    private func checkPermission() {
+        guard permissionCheck == nil else { return }
+        permissionCheck = Task { [weak self] in
+            let result = await Task.detached(priority: .utility) { AudioCapturePermission.tccPreflight() }.value
+            guard let self else { return }
+            self.permissionCheck = nil
+            guard let result else { return } // SPI unavailable: nothing reliable to act on
+            self.permissionGranted = result == 0
+            guard result == 1 else { return }
+            let affected = self.routes.filter { self.engines[$0.id] != nil }
+            guard !affected.isEmpty else { return }
+            self.logger.error("System Audio Recording revoked; stopping \(affected.count) route(s)")
+            for route in affected {
+                self.stopEngine(route.id)
+                self.failures[route.id] = RouteFailure(AudioRouteError.permissionDenied(stage: "System Audio Recording", status: 0))
+            }
+            self.writeDiagnosticsIfNeeded()
         }
     }
 

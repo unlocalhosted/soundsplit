@@ -28,6 +28,11 @@ struct SSRoute {
     // "heard" detection or status.json. Written by the playback callback, taken (reset) by
     // exactly one reader, the LevelFeed sampler: max sample peak, and max per-callback RMS.
     std::atomic<float> meterPeak{0}, meterRMS{0};
+    // Liveness: every playback callback counts, audible or not, so a stalled device (asleep,
+    // hogged, reconfigured under us) shows as a counter that stops moving.
+    std::atomic<uint64_t> outputCallbacks{0};
+    // Rates the resampling ratio was built from; a change means the route must be rebuilt.
+    double inputRate = 0, outputRate = 0;
     double ratio = 1, fraction = 0;
     bool primed = false;
     NSString *__strong bundleID = nil;
@@ -154,6 +159,7 @@ static OSStatus capture(AudioObjectID, const AudioTimeStamp *, const AudioBuffer
 static OSStatus playback(AudioObjectID, const AudioTimeStamp *, const AudioBufferList *,
                          const AudioTimeStamp *, AudioBufferList *output, const AudioTimeStamp *, void *context) {
     auto *route = static_cast<SSRoute *>(context);
+    route->outputCallbacks.fetch_add(1, std::memory_order_relaxed);
     if (!output || !output->mNumberBuffers) return noErr;
     UInt32 count = UINT32_MAX;
     for (UInt32 b = 0; b < output->mNumberBuffers; ++b) {
@@ -272,7 +278,11 @@ SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t
                 stage = SSRouteStageValidateOutputFormat;
                 status = floatFormat(route->output, kAudioObjectPropertyScopeOutput, output);
             }
-            if (status == noErr) route->ratio = input.mSampleRate / output.mSampleRate;
+            if (status == noErr) {
+                route->inputRate = input.mSampleRate;
+                route->outputRate = output.mSampleRate;
+                route->ratio = input.mSampleRate / output.mSampleRate; // both > 0 (floatFormat)
+            }
         }
         if (status == noErr) {
             stage = SSRouteStageConnectOutput;
@@ -301,11 +311,36 @@ SSRoute *SSRouteCreate(const char *bundleID, const char *appBundlePath, uint32_t
     return route;
 }
 
-void SSRouteSetGain(SSRoute *route, float gain) { if (route) route->gain.store(std::clamp(gain, 0.0f, 1.0f)); }
+// std::clamp passes NaN through; a NaN gain would turn every rendered sample into NaN.
+void SSRouteSetGain(SSRoute *route, float gain) { if (route) route->gain.store(std::isfinite(gain) ? std::clamp(gain, 0.0f, 1.0f) : 1.0f); }
 uint64_t SSRouteFrames(SSRoute *route) { return route ? route->frames.load() : 0; }
 float SSRoutePeak(SSRoute *route) { return route ? route->peak.exchange(0) : 0; }
 uint64_t SSRouteRenderedFrames(SSRoute *route) { return route ? route->renderedFrames.load() : 0; }
 float SSRouteOutputPeak(SSRoute *route) { return route ? route->outputPeak.exchange(0) : 0; }
+uint64_t SSRouteOutputCallbacks(SSRoute *route) { return route ? route->outputCallbacks.load(std::memory_order_relaxed) : 0; }
+
+static bool deviceAlive(AudioObjectID device) {
+    AudioObjectPropertyAddress address = {kAudioDevicePropertyDeviceIsAlive, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    UInt32 alive = 0, size = sizeof(alive);
+    return AudioObjectGetPropertyData(device, &address, 0, nullptr, &size, &alive) == noErr && alive;
+}
+
+static bool sameRate(AudioObjectID device, AudioObjectPropertyScope scope, double expected) {
+    AudioStreamBasicDescription format{};
+    // A failed read (device mid-change) is not proof of a change; the next check decides.
+    if (floatFormat(device, scope, format) != noErr) return true;
+    return std::abs(format.mSampleRate - expected) < 0.5;
+}
+
+SSRouteHealth SSRouteCheckHealth(SSRoute *route) {
+    if (!route) return SSRouteHealthOK;
+    if (!deviceAlive(route->output)) return SSRouteHealthOutputGone;
+    if (!deviceAlive(route->aggregate)) return SSRouteHealthCaptureGone;
+    if (!sameRate(route->output, kAudioObjectPropertyScopeOutput, route->outputRate)
+        || !sameRate(route->aggregate, kAudioObjectPropertyScopeInput, route->inputRate)) return SSRouteHealthFormatChanged;
+    return SSRouteHealthOK;
+}
+
 void SSRouteTakeMeter(SSRoute *route, float *peak, float *rms) {
     const float p = route ? route->meterPeak.exchange(0, std::memory_order_relaxed) : 0;
     const float r = route ? route->meterRMS.exchange(0, std::memory_order_relaxed) : 0;

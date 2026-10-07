@@ -29,9 +29,19 @@ actor AudioRouteEngine {
     }
 
     func setVolume(_ volume: Float) { SSRouteSetGain(handle, volume) }
-    func metrics() -> (frames: UInt64, peak: Float, renderedFrames: UInt64, outputPeak: Float) {
+    struct Metrics: Sendable {
+        var frames: UInt64, peak: Float, renderedFrames: UInt64, outputPeak: Float
+        /// Playback callbacks so far; a value that stops moving means the output stalled.
+        var outputCallbacks: UInt64
+        var health: SSRouteHealth
+    }
+
+    func metrics() -> Metrics {
         SSRouteRefreshSources(handle)
-        return (SSRouteFrames(handle), SSRoutePeak(handle), SSRouteRenderedFrames(handle), SSRouteOutputPeak(handle))
+        return Metrics(frames: SSRouteFrames(handle), peak: SSRoutePeak(handle),
+                       renderedFrames: SSRouteRenderedFrames(handle), outputPeak: SSRouteOutputPeak(handle),
+                       outputCallbacks: Fault.isActive(.outputStall) ? 0 : SSRouteOutputCallbacks(handle),
+                       health: SSRouteCheckHealth(handle))
     }
 }
 
