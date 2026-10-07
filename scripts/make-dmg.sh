@@ -13,9 +13,9 @@ volname="SoundSplit"
 dist_dir="$project_dir/dist"
 dmg="$dist_dir/SoundSplit-$version.dmg"
 work="$(mktemp -d "${TMPDIR:-/tmp}/soundsplit-dmg.XXXXXX")"
-mount_point="$work/mount"
+mount_point=""
 cleanup() {
-    [[ -d "$mount_point" ]] && hdiutil detach "$mount_point" -quiet -force 2>/dev/null || true
+    [[ -n "$mount_point" ]] && hdiutil detach "$mount_point" -quiet -force 2>/dev/null || true
     rm -rf "$work"
 }
 trap cleanup EXIT
@@ -34,17 +34,20 @@ cp "$project_dir/Resources/AppIcon/AppIcon.icns" "$stage/.VolumeIcon.icns"
 # Writable image first (layout is written into it), then compress.
 size_mb=$(( $(du -sm "$stage" | awk '{print $1}') + 20 ))
 hdiutil create -quiet -srcfolder "$stage" -volname "$volname" -fs HFS+ -format UDRW -size "${size_mb}m" "$work/rw.dmg"
-mkdir -p "$mount_point"
-hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$mount_point" "$work/rw.dmg"
+# Hidden from Finder: never shows on the desktop or opens a window.
+mkdir -p "$work/mnt"
+mount_point="$(hdiutil attach -nobrowse -noautoopen -mountrandom "$work/mnt" "$work/rw.dmg" | awk -F'\t' '/Apple_HFS/ {print $NF}')"
+[[ -d "$mount_point" ]] || { print -u2 "Could not mount $work/rw.dmg"; exit 1; }
 python3 "$project_dir/scripts/dmg-layout.py" "$mount_point" "$volname"
 # Custom volume icon: kHasCustomIcon (0x0400) in the root folder's FinderInfo flags.
 xattr -wx com.apple.FinderInfo "0000000000000000040000000000000000000000000000000000000000000000" "$mount_point"
 rm -rf "$mount_point/.fseventsd" "$mount_point/.Trashes"
 sync
 hdiutil detach -quiet "$mount_point"
+mount_point=""
 
 mkdir -p "$dist_dir"
 rm -f "$dmg"
 hdiutil convert -quiet "$work/rw.dmg" -format ULFO -o "$dmg"
-codesign --force --sign - "$dmg"
+codesign --force --sign - --identifier com.unlocalhosted.soundsplit.dmg "$dmg"
 print "DMG: $dmg"

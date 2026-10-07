@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 import SwiftUI
 
 /// SoundSplit's app menu: Open at Login (✓ when on), Pause All / Resume All, Replay Onboarding…,
@@ -17,7 +18,19 @@ final class PanelMenu: NSObject {
         self.store = store
         self.replayOnboarding = replayOnboarding
         installStatusItemMonitor()
+        // Isolated verification runs record the menu once (after the updater has started), so a
+        // build can be checked without clicking.
+        if SupportDirectory.isOverridden, !loggedMenu {
+            loggedMenu = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self else { return }
+                let titles = self.makeMenu().items.map { $0.isSeparatorItem ? "—" : $0.title + ($0.isEnabled ? "" : " (disabled)") }
+                Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Menu")
+                    .notice("App menu: \(titles.joined(separator: " | "), privacy: .public)")
+            }
+        }
     }
+    private var loggedMenu = false
 
     /// A fresh menu reflecting current state.
     func makeMenu() -> NSMenu {
