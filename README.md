@@ -4,9 +4,9 @@
 
 # SoundSplit
 
-### Every app, on the speaker it belongs to.
+### Your Mac lets you choose one speaker. Choose all of them.
 
-Spotify on your desk speakers. Your call in your AirPods. Everything else wherever your Mac is playing, each with its own volume, from one calm panel in the menu bar.
+macOS makes you pick a single output: your earphones *or* your laptop. SoundSplit lets you use both at once, and every other speaker you own, per app, each with its own volume. Set it once, and it's remembered.
 
 [![Download](https://img.shields.io/badge/Download-v1.0.0-5b5bf0?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/unlocalhosted/soundsplit/releases/latest)
 
@@ -19,10 +19,10 @@ Spotify on your desk speakers. Your call in your AirPods. Everything else wherev
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/demo-dark.gif">
-  <img src="docs/readme/demo-light.gif" width="600" alt="SoundSplit sending Music to AirPods, turning its volume wheel, and moving Podcasts to a HomePod">
+  <img src="docs/readme/demo-light.gif" width="600" alt="Zoom moves to AirPods, Music moves to the LG monitor, Chrome's volume turns down to 30%, Safari stays on the Mac">
 </picture>
 
-<sub>Real app, recorded live: send an app somewhere new, roll its volume wheel, pick another speaker.</sub>
+<sub>Recorded live: the call goes to your AirPods, the music to your monitor, Chrome turned down, and everything else stays on the Mac.</sub>
 
 </div>
 
@@ -30,9 +30,19 @@ Spotify on your desk speakers. Your call in your AirPods. Everything else wherev
 
 ## Why SoundSplit
 
-macOS sends every sound to one place. You can't put music on the speakers while a meeting stays in your headphones, or turn a noisy browser down without touching everything else.
+**macOS gives you one output and one volume.** Choose your AirPods and *everything* goes to your AirPods: the call, the music, every notification. Turn the volume down and *everything* gets quieter.
 
-SoundSplit gives each app its own destination and its own volume, with nothing to install but the app itself. There's no audio driver, no admin password and no fiddly routing graph. Pick an app, pick where it plays, and you're done.
+**SoundSplit gives every app its own.**
+
+| | macOS | SoundSplit |
+|---|:---:|:---:|
+| Play on your earphones **and** your laptop at the same time | — | ✓ |
+| Add your monitor, desk speakers, HomePod… as many as you have | — | ✓ |
+| Choose the device **per app** | — | ✓ |
+| Set the volume **per app** | — | ✓ |
+| Remember it all for next time | — | ✓ |
+
+Nothing to install but the app itself: no audio driver, no admin password, no routing graph. Pick an app, pick where it plays, and you're done.
 
 <br>
 
@@ -40,22 +50,22 @@ SoundSplit gives each app its own destination and its own volume, with nothing t
 <tr>
 <td width="50%" valign="top">
 
-### Plays on
-Click a row's device and choose where that app plays. Pick **Same as Mac** to follow whatever your Mac is using. The sound jumps over instantly, and you hear it land.
+### One app, its own speaker
+Click a row's device and choose where that app plays: your call in your AirPods while the music stays on the laptop. **Same as Mac** follows whatever your Mac is using. The sound jumps over instantly, and you hear it land.
 
 </td>
 <td width="50%">
-<img src="docs/readme/plays-on.jpg" alt="Choosing where an app plays">
+<img src="docs/readme/plays-on.jpg" alt="Zoom landing on AirPods while the other apps stay on the Mac">
 </td>
 </tr>
 <tr>
 <td width="50%">
-<img src="docs/readme/wheel.png" alt="The volume thumbwheel">
+<img src="docs/readme/volume.jpg" alt="Chrome turned down to 30% while the other apps stay at their own volumes">
 </td>
 <td width="50%" valign="top">
 
-### A volume wheel you can feel
-Each app gets its own thumbwheel, sunk into the panel. Drag it, scroll it, or type a number. On a Force Touch trackpad it clicks like a real stepped knob.
+### One app, its own volume
+macOS has one volume for everything. SoundSplit gives every app its own wheel: turn a noisy browser down to 30% without touching your call or your music. Drag it, scroll it, or type a number. On a Force Touch trackpad it clicks like a real stepped knob.
 
 </td>
 </tr>
@@ -67,15 +77,16 @@ Live level bars carry each app's colour toward the device it plays on. When you 
 
 </td>
 <td width="50%">
-<img src="docs/readme/jump.jpg" alt="Sound jumping to a new device">
+<img src="docs/readme/jump.jpg" alt="Music arriving on the LG monitor">
 </td>
 </tr>
 </table>
 
 <br>
 
-### Built to disappear
+### Set it once. It remembers.
 
+- **Saved per app:** Zoom on your AirPods, Music on the monitor, Chrome at 30%. SoundSplit keeps each app's device and volume and applies them every time that app plays, even after a restart.
 - **It just works:** your choices come back after sleep, when an app relaunches, or when headphones reconnect.
 - **Your AirPods walked away?** That app plays on your Mac and moves back when they return. No silence, no surprises.
 - **It costs nothing:** about 0% CPU sitting in the menu bar, and nothing is captured until you redirect an app.
