@@ -135,9 +135,39 @@ enum VolumeWheelCache {
         let key: Key
 
         var body: some View {
+            if ShaderSupport.isAvailable { shaded } else { plain }
+        }
+
+        /// Without shaders: the same slot, cavity and lit cylinder from flat fills and a vertical
+        /// gradient (the shader's albedo and cavity colours), so the wheel still reads as a wheel.
+        private var plain: some View {
+            let s = AppRowVolumeWheel.slot, p = parameters
+            let tint = Color(key.tint)
+            let albedo = key.dark ? Color(white: 0.42) : Color(white: 0.87)
+            let shade = key.dark ? Color(white: 0.06) : Color(white: 0.40)
+            let r = VolumeWheelCache.cornerRadius, gap = VolumeWheelCache.gap
+            return ZStack {
+                RoundedRectangle(cornerRadius: r, style: .continuous)
+                    .fill(key.dark ? Color(white: 0.04) : Color(white: 0.46))
+                    .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).fill(tint.opacity(Double(p.glow) * 0.75)))
+                RoundedRectangle(cornerRadius: max(0, r - gap), style: .continuous)
+                    .fill(LinearGradient(stops: [.init(color: shade, location: 0), .init(color: albedo, location: 0.35),
+                                                 .init(color: albedo, location: 0.6), .init(color: shade, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: max(0, r - gap), style: .continuous)
+                        .fill(tint.opacity(Double(p.glow) * 0.55)))
+                    .padding(gap)
+            }
+            .frame(width: s.width, height: s.height)
+            .saturation(key.mode == .disabled ? 0 : 1)
+            .opacity(key.mode == .disabled ? 0.55 : 1)
+            .frame(width: canvas.width, height: canvas.height)
+        }
+
+        private var shaded: some View {
             let c = canvas, s = AppRowVolumeWheel.slot
             let p = parameters
-            Rectangle()
+            return Rectangle()
                 .fill(.white)
                 .frame(width: c.width, height: c.height)
                 .colorEffect(ShaderLibrary.volumeWheel(

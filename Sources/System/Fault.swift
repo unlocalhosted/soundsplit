@@ -9,6 +9,9 @@ enum Fault: String, CaseIterable, Sendable {
     case coreaudiodRestart = "coreaudiod-restart"
     /// Engines report a frozen playback-callback counter, as a device that stopped calling back.
     case outputStall = "output-stall"
+    /// SwiftUI shaders are treated as unavailable (as with a missing default.metallib or no Metal
+    /// device): every shader effect takes its plain fallback.
+    case noMetal = "no-metal"
 
     static let active: Set<Fault> = {
         var faults = Set<Fault>()

@@ -148,7 +148,7 @@ struct GlassIconView: View, @MainActor Equatable {
         .accessibilityLabel(Text(label ?? icon.title))
     }
 
-    private var shadersAllowed: Bool { !reduceTransparency && !ProcessInfo.processInfo.isLowPowerModeEnabled }
+    private var shadersAllowed: Bool { ShaderSupport.isAvailable && !reduceTransparency && !ProcessInfo.processInfo.isLowPowerModeEnabled }
 
     @ViewBuilder
     private func composed(_ pose: GlassPose) -> some View {
@@ -430,7 +430,7 @@ enum GlassLayerCache {
     private static var store: [Key: [String: [GlassStage: CGImage]]] = [:]
     private static let maxEntries = 256
 
-    static func images(for style: GlassLayerStyle, scale: CGFloat, shaders: Bool = true) -> [String: [GlassStage: CGImage]] {
+    static func images(for style: GlassLayerStyle, scale: CGFloat, shaders: Bool = ShaderSupport.isAvailable) -> [String: [GlassStage: CGImage]] {
         let key = Key(style: style, scale: max(1, scale), shaders: shaders)
         if let hit = store[key] { return hit }
         // Bounded by icons × sizes × appearances × tints in practice; the cap is a backstop so an
