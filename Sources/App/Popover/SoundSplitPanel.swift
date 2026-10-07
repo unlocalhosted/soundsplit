@@ -92,6 +92,23 @@ struct SoundSplitPanel: View {
             }
         }
         .playsOnTray(isOpen: open)
+        .contextMenu {
+            Button("Restore Default") { restoreDefault(row) }
+                .disabled(!row.isCustomised && row.routeState == nil)
+        }
+    }
+
+    /// Back to Same as Mac at 100 %; animates like a user pick (chip lands on the Mac).
+    private func restoreDefault(_ row: AppAudioRow) {
+        withMotion(.settle, reduceMotion: reduceMotion) {
+            let moves = row.playsOn != .sameAsMac
+            store.appAudio.reset(row.id)
+            if moves {
+                jumpCounter += 1
+                jumps[row.id] = AppRowJump(id: jumpCounter, userCaused: true)
+            }
+            openID = nil
+        }
     }
 
     private var offeredDevices: [PlaysOnDevice] {

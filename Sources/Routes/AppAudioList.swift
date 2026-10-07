@@ -148,6 +148,11 @@ final class AppAudioList {
         refresh()
     }
 
+    /// Every app back to Same as Mac at 100 %: removes all routes. Pins are kept.
+    func resetAll() {
+        for bundleID in store.routes.map(\.appBundleID) { reset(bundleID) }
+    }
+
     func pin(_ bundleID: String) {
         guard !pinned.contains(bundleID) else { return }
         pinned.append(bundleID)

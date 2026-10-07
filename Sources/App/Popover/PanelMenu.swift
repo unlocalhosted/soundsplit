@@ -33,6 +33,9 @@ final class PanelMenu: NSObject {
         } else {
             menu.addItem(item("Pause All", #selector(pauseAll)))
         }
+        let restore = item("Restore All Defaults…", #selector(restoreAll))
+        restore.isEnabled = !(store?.routes.isEmpty ?? true)
+        menu.addItem(restore)
         menu.addItem(item("Replay Onboarding…", #selector(replay)))
         menu.addItem(.separator())
         menu.addItem(item("Quit SoundSplit", #selector(quit), key: "q"))
@@ -56,6 +59,17 @@ final class PanelMenu: NSObject {
     @objc private func pauseAll() { store?.pauseAll() }
     @objc private func resumeAll() { store?.resumeAll() }
     @objc private func replay() { replayOnboarding?() }
+    @objc private func restoreAll() {
+        guard let store else { return }
+        let alert = NSAlert()
+        alert.messageText = "Restore all apps to default?"
+        alert.informativeText = "Every app goes back to Same as Mac at 100% volume."
+        alert.addButton(withTitle: "Restore")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        store.appAudio.resetAll()
+    }
     @objc private func quit() {
         store?.shutdown()
         NSApplication.shared.terminate(nil)
