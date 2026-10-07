@@ -300,8 +300,11 @@ final class SoundPlayer {
         // The engine can stop between the caller's check and here (device change); play() on a
         // stopped engine raises an ObjC exception, so re-check at the last moment.
         guard engine.isRunning else { return }
-        player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
-        if !player.isPlaying { player.play() }
+        // The check above can go stale before play() (the engine stops on another thread).
+        catchingObjCException("Sound cue schedule") {
+            player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+            if !player.isPlaying { player.play() }
+        }
         lastActivity = clock.now
     }
 
@@ -461,14 +464,16 @@ extension SoundPlayer {
         /// May block for as long as the device takes to start; nil on failure.
         static func make(masterGain: Float, start: (AVAudioEngine) throws -> Void) -> Engine? {
             let engine = AVAudioEngine()
-            let players = SoundCue.allCases.map { cue in
-                let player = AVAudioPlayerNode()
-                engine.attach(player)
-                engine.connect(player, to: engine.mainMixerNode, format: format(channels: cue == .whoosh ? 2 : 1))
-                return player
-            }
-            engine.mainMixerNode.outputVolume = masterGain
-            engine.prepare()
+            let players = SoundCue.allCases.map { _ in AVAudioPlayerNode() }
+            // Graph setup raises (not throws) when the output can't take the format or vanished.
+            guard catchingObjCException("Sound engine graph setup", {
+                for (cue, player) in zip(SoundCue.allCases, players) {
+                    engine.attach(player)
+                    engine.connect(player, to: engine.mainMixerNode, format: format(channels: cue == .whoosh ? 2 : 1))
+                }
+                engine.mainMixerNode.outputVolume = masterGain
+                engine.prepare()
+            }) else { return nil }
             do {
                 try start(engine)
             } catch {

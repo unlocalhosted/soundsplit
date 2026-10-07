@@ -43,6 +43,12 @@ final class ArrivalCuePlayer {
 
     private var bound: (device: AudioDeviceID, engine: Engine)?
     private var fallback: Engine?
+    /// The system-default engine starts on its own queue so a slow bind can't delay it.
+    private let fallbackQueue = DispatchQueue(label: "dev.local.SplitSound.arrival-fallback", qos: .userInitiated)
+    private var fallbackStarting = false
+    private var pendingFallback: (cue: LandingCue, playedBack: (@Sendable () -> Void)?, at: ContinuousClock.Instant)?
+    /// A ping that couldn't play within this long is dropped: late, it would land out of sync.
+    static let fallbackStaleness: Duration = .seconds(1)
     private var binding: AudioDeviceID?
     private var failedAt: [AudioDeviceID: ContinuousClock.Instant] = [:]
     private var pending: Pending?
@@ -126,6 +132,7 @@ final class ArrivalCuePlayer {
         idleTask?.cancel()
         idleTask = nil
         pending = nil
+        pendingFallback = nil
         if let bound { retire(bound.engine) }
         if let fallback { retire(fallback) }
         bound = nil
@@ -163,23 +170,52 @@ final class ArrivalCuePlayer {
         touch()
     }
 
+    /// Plays on the system default output. Starting that engine can block as long as any device
+    /// start (an HDMI sink asleep: ~10 s), so it is built on `fallbackQueue`, never on the main
+    /// actor; the cue plays once it's up, unless it is older than `fallbackStaleness` by then.
     @discardableResult
     private func playOnFallback(_ cue: LandingCue, playedBack: (@Sendable () -> Void)?) -> Output? {
-        if fallback?.isRunning != true {
-            if let fallback { retire(fallback) }
-            fallback = Engine.make(boundTo: nil, masterGain: masterGain)
-            fallback?.onConfigurationChange { [weak self] in
-                MainActor.assumeIsolated {
-                    guard let self, let fallback = self.fallback else { return }
-                    self.retire(fallback)
-                    self.fallback = nil
-                }
+        if let fallback, fallback.isRunning {
+            fallback.schedule(buffers[cue]!, playedBack: playedBack)
+            lastPlayed = .systemDefault
+            return .systemDefault
+        }
+        if let fallback { retire(fallback) }
+        fallback = nil
+        pendingFallback = (cue, playedBack, clock.now)
+        guard !fallbackStarting else { return .systemDefault }
+        fallbackStarting = true
+        let gain = masterGain
+        fallbackQueue.async { [weak self] in
+            let engine = Engine.make(boundTo: nil, masterGain: gain)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.finishFallback(engine) }
             }
         }
-        guard let fallback else { return nil }
-        fallback.schedule(buffers[cue]!, playedBack: playedBack)
-        lastPlayed = .systemDefault
         return .systemDefault
+    }
+
+    private func finishFallback(_ engine: Engine?) {
+        fallbackStarting = false
+        let request = pendingFallback
+        pendingFallback = nil
+        guard let engine else {
+            logger.error("Arrival cue: the system default output couldn't start; cue skipped")
+            return
+        }
+        fallback = engine
+        engine.onConfigurationChange { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let fallback = self.fallback, fallback === engine else { return }
+                self.retire(fallback)
+                self.fallback = nil
+            }
+        }
+        if let request, clock.now - request.at < Self.fallbackStaleness {
+            engine.schedule(buffers[request.cue]!, playedBack: request.playedBack)
+            lastPlayed = .systemDefault
+        }
+        touch()
     }
 
     /// `kAudioDevicePropertyDeviceIsAlive`: a cheap check so a vanished device
@@ -273,10 +309,13 @@ extension ArrivalCuePlayer {
                 }
             }
             let player = AVAudioPlayerNode()
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: monoFormat)
-            engine.mainMixerNode.outputVolume = masterGain
-            engine.prepare()
+            // Graph setup raises (not throws) when the output can't take the format or vanished.
+            guard catchingObjCException("Arrival cue graph setup", {
+                engine.attach(player)
+                engine.connect(player, to: engine.mainMixerNode, format: monoFormat)
+                engine.mainMixerNode.outputVolume = masterGain
+                engine.prepare()
+            }) else { return nil }
             do {
                 try engine.start()
             } catch {
@@ -293,15 +332,21 @@ extension ArrivalCuePlayer {
                 logger.error("Arrival cue engine stopped right after starting")
                 return nil
             }
-            player.play()
+            // isRunning above can still go stale before play() (the stop happens on another thread).
+            guard catchingObjCException("Arrival cue play", { player.play() }) else {
+                engine.stop()
+                return nil
+            }
             return Engine(engine: engine, player: player)
         }
 
         func schedule(_ buffer: AVAudioPCMBuffer, playedBack: (@Sendable () -> Void)?) {
-            player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionCallbackType: .dataPlayedBack) { _ in
-                playedBack?()
+            catchingObjCException("Arrival cue schedule") {
+                player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionCallbackType: .dataPlayedBack) { _ in
+                    playedBack?()
+                }
+                if !player.isPlaying, engine.isRunning { player.play() }
             }
-            if !player.isPlaying, engine.isRunning { player.play() }
         }
 
         /// Device gone, sample rate changed, …: the engine has stopped itself.

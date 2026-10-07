@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 
 // TEMPORARY adapters so the onboarding skeleton runs today. Each one is replaced
 // when its owning layer lands (docs/UX_REVIEW.md §6):
@@ -58,6 +59,14 @@ struct SystemPermissionProbe: AudioPermissionProbe {
             if let failure = store.failures[id] {
                 return failure.reason == .permissionDenied ? .permissionDenied : .failed(failure.detail)
             }
+            // States in which the store will never start this route on its own: answer now
+            // instead of leaving the onboarding spinner running.
+            guard let current = store.routes.first(where: { $0.id == id }), current.enabled else {
+                return .failed("That route was turned off. Try again.")
+            }
+            if store.devices.isEmpty {
+                return .failed("No speakers or headphones are available. Connect one and try again.")
+            }
             try? await Task.sleep(for: .milliseconds(250))
         }
         return .failed("Cancelled.")
@@ -71,6 +80,19 @@ struct SystemOnboardingActions: OnboardingSystemActions {
     }
 
     func relaunch() {
-        Task { @MainActor in try? await AppRelauncher.relaunch() }
+        Task { @MainActor in
+            do {
+                try await AppRelauncher.relaunch()
+            } catch {
+                // The new copy couldn't be opened; this one keeps running. Say so instead of a
+                // button that silently does nothing.
+                Logger(subsystem: "dev.local.SplitSound", category: "Launch")
+                    .error("Relaunch failed: \(error.localizedDescription, privacy: .public)")
+                let alert = NSAlert()
+                alert.messageText = "SoundSplit couldn’t relaunch itself"
+                alert.informativeText = "Quit SoundSplit from its menu, then open it again. Your routes are saved."
+                alert.runModal()
+            }
+        }
     }
 }

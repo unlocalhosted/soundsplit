@@ -39,10 +39,28 @@ float SSRouteOutputPeak(SSRoute *route);
 // loudest per-callback RMS (~5-10 ms blocks). Single reader only (LevelFeed). Either out may be null.
 void SSRouteTakeMeter(SSRoute *route, float *peak, float *rms);
 
+// Playback callbacks run so far, audible or not. A running device calls it every few ms, so a
+// counter that stops moving means the output stalled (asleep, hogged, reconfigured).
+uint64_t SSRouteOutputCallbacks(SSRoute *route);
+
+typedef CF_ENUM(int32_t, SSRouteHealth) {
+    SSRouteHealthOK = 0,
+    SSRouteHealthOutputGone,     // output device no longer alive
+    SSRouteHealthCaptureGone,    // private capture device no longer alive (e.g. coreaudiod restarted)
+    SSRouteHealthFormatChanged,  // a sample rate the route was built for changed: rebuild it
+};
+// Cheap HAL reads (alive + stream format); call off the main thread, never from a callback.
+SSRouteHealth SSRouteCheckHealth(SSRoute *route);
+
 // Creates a private, unmuted process tap over zero processes and destroys it at
 // once. No aggregate device and no IOProc are created, so no capture stream runs.
 // Returns the OSStatus of AudioHardwareCreateProcessTap.
 int32_t SSProbeProcessTap(void);
+
+// Runs `block`, catching any Objective-C exception (AVFoundation raises them, e.g. play() on an
+// engine that stopped a moment ago, which Swift cannot catch and would abort the app). Returns
+// the exception's name and reason, or NULL when the block finished normally.
+CFStringRef _Nullable SSCatchObjCException(CF_NOESCAPE void (^ _Nonnull block)(void)) CF_RETURNS_RETAINED;
 
 #ifdef __cplusplus
 }

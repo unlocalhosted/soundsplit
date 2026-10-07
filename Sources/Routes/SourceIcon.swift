@@ -36,9 +36,8 @@ struct SourceAppBundle: Sendable {
 /// Survives an app being quit or uninstalled, so rows keep their real icon and colour.
 enum SourceIdentityCache {
     /// Overridable for harnesses; the app uses the default.
-    nonisolated(unsafe) static var root: URL = FileManager.default
-        .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("SplitSound/SourceIdentity", isDirectory: true)
+    nonisolated(unsafe) static var root: URL = SupportDirectory.url
+        .appendingPathComponent("SourceIdentity", isDirectory: true)
 
     static var iconDirectory: URL { root.appendingPathComponent("Icons", isDirectory: true) }
     static var accentsFile: URL { root.appendingPathComponent("accents.json") }

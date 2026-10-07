@@ -1,6 +1,7 @@
 import AppKit
 import CoreAudio
 import Observation
+import OSLog
 import ServiceManagement
 
 @MainActor @Observable
@@ -11,6 +12,12 @@ final class RouteStore {
     static let heardHold: TimeInterval = 10
     /// Startup that blocks this long is assumed to be waiting on the macOS permission prompt.
     static let permissionWait: TimeInterval = 8
+    /// With access already granted, a startup that blocks this long is a device that won't start
+    /// (an HDMI display asleep can take ~10 s; this is well past that).
+    static let startTimeout: TimeInterval = 30
+    /// A stalled or reconfigured route is rebuilt at most this many times in a row before it shows
+    /// an error; any tick where its output is calling back again resets the count.
+    static let maxRecoveries = 3
 
     var routes: [AudioRoute] = []
     var devices: [AudioDevice] = []
@@ -42,10 +49,10 @@ final class RouteStore {
     /// The per-app list the UI shows (one row per app, "Plays on" + volume).
     /// Built on this store's routes; started at launch so status.json carries its rows.
     @ObservationIgnored private(set) lazy var appAudio = AppAudioList(store: self)
-    @ObservationIgnored private var storage: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("SplitSound", isDirectory: true)
-    }
+    @ObservationIgnored private var storage: URL { SupportDirectory.url }
+    @ObservationIgnored private var routesFile: RoutesFile { RoutesFile(directory: storage) }
+    /// False when routes.json exists but couldn't be read or set aside: saving would destroy it.
+    @ObservationIgnored private var canSave = true
 
     /// Diagnostics (status.json) are written on every tick only when asked for
     /// (`--diagnostics`, or `defaults write dev.local.SplitSound diagnostics.statusFile -bool YES`);
@@ -55,18 +62,28 @@ final class RouteStore {
     @ObservationIgnored private var lastDiagnosticsKey = ""
     @ObservationIgnored private var pendingDiagnostics: Task<Void, Never>?
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    static let saveFailure = "Couldn’t save your routes (the disk may be full or read-only). They keep working until SoundSplit quits."
     static let saveDelay: Duration = .milliseconds(300)
     static let diagnosticsDelay: Duration = .milliseconds(500)
     @ObservationIgnored private var catalogRefreshPending = false
     @ObservationIgnored private var hardwareListener: AudioObjectPropertyListenerBlock?
+    @ObservationIgnored private var serviceListener: AudioObjectPropertyListenerBlock?
+    /// Consecutive automatic rebuilds per route (stall, format change); survives `stopEngine`.
+    @ObservationIgnored private var recoveries: [UUID: Int] = [:]
+    /// Playback-callback counter at the previous tick, per running route.
+    @ObservationIgnored private var lastCallbacks: [UUID: UInt64] = [:]
+    /// System Audio Recording as last read off the main thread (TCC preflight); nil = unknown.
+    @ObservationIgnored private var permissionGranted: Bool?
+    @ObservationIgnored private var permissionCheck: Task<Void, Never>?
+    @ObservationIgnored private let logger = Logger(subsystem: "dev.local.SplitSound", category: "Routes")
 
     init() {
         refreshCatalog()
         launchAtLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
-        let file = storage.appendingPathComponent("routes.json")
-        if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([AudioRoute].self, from: data) {
-            routes = saved
-        }
+        let loaded = routesFile.load()
+        routes = loaded.routes
+        canSave = loaded.canSave
+        notice = loaded.notice
         reconcile()
         installSystemListeners()
         appAudio.start()
@@ -101,6 +118,41 @@ final class RouteStore {
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
         }
         hardwareListener = listener
+        // coreaudiod restarted (crash, `killall coreaudiod`, some driver installs): every tap,
+        // aggregate, device ID and process object we hold is dead. Rebuild from scratch.
+        let restart: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.audioServiceRestarted() }
+        }
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyServiceRestarted,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        if AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, restart) == noErr {
+            serviceListener = restart
+        }
+        if Fault.isActive(.coreaudiodRestart) {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                self?.logger.notice("Fault: simulating coreaudiod restart")
+                self?.audioServiceRestarted()
+            }
+        }
+    }
+
+    /// Tears every engine down (their HAL objects died with the daemon), forgets per-route
+    /// problems that the restart may have caused, re-arms the playing-now listeners, and rebuilds
+    /// once the daemon has had a moment to publish its devices again.
+    private func audioServiceRestarted() {
+        logger.notice("Core Audio service restarted; rebuilding \(self.engines.count) route(s)")
+        // Suspended like sleep, so the burst of device notifications during the restart doesn't
+        // start engines against a half-published HAL and leave them stuck in error.
+        suspend()
+        recoveries.removeAll()
+        appAudio.activity.stop()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self else { return }
+            self.appAudio.activity.start()
+            self.resume() // clears failures and permission waits, refreshes the catalog, reconciles
+        }
     }
 
     /// Coalesces a burst of system notifications (a device arriving fires several) into one refresh
@@ -111,7 +163,17 @@ final class RouteStore {
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.catalogRefreshPending = false
+            let before = self.devices
             self.refreshCatalog()
+            // A device arriving or leaving is a natural retry: a route that failed against a device
+            // that wasn't ready (login launch, a display waking, Bluetooth switching profiles) gets
+            // another start. Permission failures still wait for the user.
+            if self.devices != before {
+                for (id, failure) in self.failures where failure.reason != .permissionDenied {
+                    self.failures.removeValue(forKey: id)
+                    self.recoveries.removeValue(forKey: id)
+                }
+            }
             self.reconcile()
         }
     }
@@ -121,12 +183,14 @@ final class RouteStore {
     /// scheduled and the process sleeps between system events.
     private func ensureMonitor() {
         guard monitor == nil, !suspended, !(engines.isEmpty && startups.isEmpty) else { return }
+        checkPermission() // early, so a slow start isn't mistaken for the permission prompt
         monitor = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled, let self else { return }
                 self.reconcile()
                 self.sampleMetrics()
+                self.checkPermission()
                 if self.engines.isEmpty && self.startups.isEmpty {
                     self.monitor = nil
                     self.writeDiagnosticsIfNeeded()
@@ -195,6 +259,8 @@ final class RouteStore {
     }
 
     func update(_ route: AudioRoute) {
+        var route = route
+        route.volume = AudioRoute.sanitized(route.volume)
         guard let index = routes.firstIndex(where: { $0.id == route.id }) else { return }
         let previous = routes[index]
         routes[index] = route
@@ -218,6 +284,7 @@ final class RouteStore {
     /// Creates or changes the one route for an app and turns it on. Used by
     /// `AppAudioList`. Output changes restart the engine; volume changes only set its gain.
     func setRoute(appBundleID: String, appName: String, outputUID: String, outputName: String, volume: Float) {
+        let volume = AudioRoute.sanitized(volume)
         guard let existing = routes.first(where: { $0.appBundleID == appBundleID }) else {
             routes.append(AudioRoute(appBundleID: appBundleID, appName: appName, outputUID: outputUID,
                                      outputName: outputName, enabled: true, volume: volume))
@@ -338,6 +405,7 @@ final class RouteStore {
     private func clearProblems(_ id: UUID) {
         failures.removeValue(forKey: id)
         permissionWaitIDs.remove(id)
+        recoveries.removeValue(forKey: id)
     }
 
     private func stopEngine(_ id: UUID) {
@@ -347,6 +415,7 @@ final class RouteStore {
         activeIDs.remove(id)
         heardIDs.remove(id)
         lastHeard.removeValue(forKey: id)
+        lastCallbacks.removeValue(forKey: id)
         deviceIDs.removeValue(forKey: id)
         frameCounts.removeValue(forKey: id)
         renderedFrameCounts.removeValue(forKey: id)
@@ -404,9 +473,20 @@ final class RouteStore {
                     }
                 }
             }
-            if let began = startTimes[route.id], Date().timeIntervalSince(began) > Self.permissionWait,
-               !permissionWaitIDs.contains(route.id) {
-                permissionWaitIDs.insert(route.id)
+            if let began = startTimes[route.id] {
+                let waited = Date().timeIntervalSince(began)
+                if permissionGranted == true {
+                    // Access is known to be granted, so a long start is the device, not macOS asking.
+                    // It stays "starting" until the device answers or the timeout calls it.
+                    if waited > Self.startTimeout {
+                        logger.error("Route for \(route.appBundleID, privacy: .public) didn't start within \(Self.startTimeout) s")
+                        stopEngine(route.id)
+                        failures[route.id] = RouteFailure(AudioRouteError.deviceUnavailable(
+                            deviceUID: device.uid, stage: "Start speaker playback", status: kAudioHardwareNotReadyError))
+                    }
+                } else if waited > Self.permissionWait, !permissionWaitIDs.contains(route.id) {
+                    permissionWaitIDs.insert(route.id)
+                }
             }
         }
     }
@@ -428,6 +508,18 @@ final class RouteStore {
                 self.renderedFrameCounts[route.id] = metrics.renderedFrames
                 self.outputPeaks[route.id] = metrics.outputPeak
                 self.inputPeaks[route.id] = metrics.peak
+                let previous = self.lastCallbacks.updateValue(metrics.outputCallbacks, forKey: route.id)
+                if metrics.health != .OK {
+                    self.recover(route, because: "health \(metrics.health.rawValue)")
+                    return
+                }
+                if let previous {
+                    guard metrics.outputCallbacks != previous else {
+                        self.recover(route, because: "output stopped calling back")
+                        return
+                    }
+                    self.recoveries.removeValue(forKey: route.id)
+                }
                 if metrics.peak > Self.heardThreshold {
                     self.lastHeard[route.id] = Date()
                     if !self.heardIDs.contains(route.id) {
@@ -436,6 +528,46 @@ final class RouteStore {
                     }
                 }
             }
+        }
+    }
+
+    /// A running route whose output stalled (device asleep, hogged by another app, reconfigured
+    /// under us) or whose sample rate changed (the resampling ratio is fixed at start) is rebuilt.
+    /// After `maxRecoveries` rebuilds in a row without the output coming back, it shows the
+    /// device error instead of looping; the tap is already gone, so the app plays normally.
+    private func recover(_ route: AudioRoute, because reason: String) {
+        let attempt = (recoveries[route.id] ?? 0) + 1
+        recoveries[route.id] = attempt
+        let uid = deviceIDs[route.id].flatMap { id in devices.first { $0.id == id }?.uid } ?? route.outputUID
+        logger.notice("Rebuilding route for \(route.appBundleID, privacy: .public) (\(reason, privacy: .public)), attempt \(attempt)")
+        stopEngine(route.id)
+        if attempt > Self.maxRecoveries {
+            failures[route.id] = RouteFailure(AudioRouteError.deviceUnavailable(
+                deviceUID: uid, stage: "Play to output", status: kAudioHardwareNotRunningError))
+        }
+        reconcile()
+    }
+
+    /// Reads System Audio Recording off the main thread (TCC preflight is an XPC round trip).
+    /// Revoked while routes run: the taps would deliver silence and keep the apps muted, so every
+    /// engine stops (apps play normally again) and the routes show the permission error.
+    private func checkPermission() {
+        guard permissionCheck == nil else { return }
+        permissionCheck = Task { [weak self] in
+            let result = await Task.detached(priority: .utility) { AudioCapturePermission.tccPreflight() }.value
+            guard let self else { return }
+            self.permissionCheck = nil
+            guard let result else { return } // SPI unavailable: nothing reliable to act on
+            self.permissionGranted = result == 0
+            guard result == 1 else { return }
+            let affected = self.routes.filter { self.engines[$0.id] != nil }
+            guard !affected.isEmpty else { return }
+            self.logger.error("System Audio Recording revoked; stopping \(affected.count) route(s)")
+            for route in affected {
+                self.stopEngine(route.id)
+                self.failures[route.id] = RouteFailure(AudioRouteError.permissionDenied(stage: "System Audio Recording", status: 0))
+            }
+            self.writeDiagnosticsIfNeeded()
         }
     }
 
@@ -454,10 +586,15 @@ final class RouteStore {
     private func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
+        guard canSave else { return } // the unreadable file stays as it is; the notice already says so
         do {
-            try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
-            try JSONEncoder().encode(routes).write(to: storage.appendingPathComponent("routes.json"), options: .atomic)
-        } catch { notice = "Could not save routes: \(error.localizedDescription)" }
+            try routesFile.save(routes)
+            if notice == Self.saveFailure { notice = nil }
+        } catch {
+            Logger(subsystem: "dev.local.SplitSound", category: "Routes")
+                .error("Saving routes failed: \(error.localizedDescription, privacy: .public)")
+            notice = Self.saveFailure
+        }
     }
 
     /// `AppAudioList` reports a change in its rows (an app started or stopped playing, a pin).
@@ -501,8 +638,11 @@ final class RouteStore {
         }
         let snapshot: [String: Any] = ["defaultOutput": defaultOutputName, "routes": snapshots,
             "rows": appAudio.diagnostics(now: now), "updated": now.ISO8601Format()]
-        if let data = try? JSONSerialization.data(withJSONObject: snapshot, options: .prettyPrinted) {
-            try? data.write(to: storage.appendingPathComponent("status.json"), options: .atomic)
-        }
+        // isValidJSONObject first: JSONSerialization raises an ObjC exception (not a Swift error)
+        // on a NaN or infinite number, which would abort the app.
+        guard JSONSerialization.isValidJSONObject(snapshot),
+              let data = try? JSONSerialization.data(withJSONObject: snapshot, options: .prettyPrinted) else { return }
+        try? FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+        try? data.write(to: storage.appendingPathComponent("status.json"), options: .atomic)
     }
 }
