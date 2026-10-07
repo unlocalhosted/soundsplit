@@ -17,7 +17,12 @@ Spotify on your desk speakers. Your call in your AirPods. Everything else wherev
 
 <br>
 
-<img src="docs/readme/panel.png" width="560" alt="The SoundSplit panel in the menu bar">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/demo-dark.gif">
+  <img src="docs/readme/demo-light.gif" width="600" alt="SoundSplit sending Music to AirPods, turning its volume wheel, and moving Podcasts to a HomePod">
+</picture>
+
+<sub>Real app, recorded live: send an app somewhere new, roll its volume wheel, pick another speaker.</sub>
 
 </div>
 

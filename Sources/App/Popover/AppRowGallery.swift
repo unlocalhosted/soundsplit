@@ -36,6 +36,9 @@ enum AppRowGalleryLaunch {
     static let argument = "--component-gallery"
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(argument) }
     static func flag(_ name: String) -> Bool { ProcessInfo.processInfo.arguments.contains(name) }
+    /// `--gallery-showcase`: README recordings — four realistic rows, no toolbar or captions, one column
+    /// (`--gallery-dark` for dark), and a scripted jump → volume scrub → picker → follow sequence.
+    static var showcase: Bool { flag("--gallery-showcase") }
 }
 
 @MainActor @Observable
@@ -99,6 +102,7 @@ final class AppRowGalleryModel {
 
     var visibleEntries: [Entry] {
         if AppRowGalleryLaunch.flag("--gallery-empty") { return [] }   // CPU baseline: app + window, no rows
+        if AppRowGalleryLaunch.showcase { return ["music", "podcasts", "tv", "safari"].compactMap { id in entries.first { $0.id == id } } }
         if liveOnly { return entries.filter { ["music", "podcasts", "tv"].contains($0.id) } }
         switch page {
         case 1: return Array(entries.prefix(8))
@@ -197,6 +201,17 @@ final class AppRowGalleryModel {
 
     func toggleMacOutput() { macOutput = macOutput == "mbp" ? "airpods" : "mbp" }
 
+    /// README showcase: jump, volume scrub, the Plays-on list, then the Mac's output moving.
+    func runShowcase() {
+        Task {
+            try? await Task.sleep(for: .seconds(1.5)); chooseNext("music")
+            try? await Task.sleep(for: .seconds(2.2)); await scrubVolume()
+            try? await Task.sleep(for: .seconds(0.8)); openPicker = "podcasts"
+            try? await Task.sleep(for: .seconds(1.8)); openPicker = nil; chooseNext("podcasts")
+            try? await Task.sleep(for: .seconds(2.2)); toggleMacOutput()
+        }
+    }
+
     func startFaceTime() {
         update("facetime") { rebuild(&$0, state: .some(.starting)) }
         Task { try? await Task.sleep(for: .milliseconds(600)); update("facetime") { rebuild(&$0, state: .some(.live)) } }
@@ -260,23 +275,31 @@ struct AppRowGallery: View {
     @State private var model = AppRowGalleryModel()
 
     var body: some View {
-        VStack(spacing: 0) {
-            controls
-            Divider()
-            ScrollView {
-                HStack(alignment: .top, spacing: Spacing.l) {
-                    column(.light)
-                    if !AppRowGalleryLaunch.flag("--gallery-one-column") { column(.dark) }
+        Group {
+            if AppRowGalleryLaunch.showcase {
+                column(AppRowGalleryLaunch.flag("--gallery-dark") ? .dark : .light)
+                    .fixedSize()
+            } else {
+                VStack(spacing: 0) {
+                    controls
+                    Divider()
+                    ScrollView {
+                        HStack(alignment: .top, spacing: Spacing.l) {
+                            column(.light)
+                            if !AppRowGalleryLaunch.flag("--gallery-one-column") { column(.dark) }
+                        }
+                        .padding(Spacing.l)
+                    }
                 }
-                .padding(Spacing.l)
+                .frame(minWidth: 820, minHeight: 640)
             }
         }
-        .frame(minWidth: 820, minHeight: 640)
         .environment(\.motionPreference, model.motion)
         .resolvesMotionPreference()
         .glassVisibilityTracking()
         .onAppear {
             if AppRowGalleryLaunch.flag("--gallery-demo") { model.runDemo() }
+            if AppRowGalleryLaunch.showcase { model.runShowcase() }
             AppRowGalleryScript.requested?.run(on: model)   // `--gallery-script=follow|stress` (AppRowGalleryScript.swift)
         }
     }
@@ -308,11 +331,13 @@ struct AppRowGallery: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(model.visibleEntries) { entry in
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(entry.caption)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .padding(.leading, Spacing.s)
-                        .padding(.top, 4)
+                    if !AppRowGalleryLaunch.showcase {
+                        Text(entry.caption)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                            .padding(.leading, Spacing.s)
+                            .padding(.top, 4)
+                    }
                     AppRow(row: entry.row, destination: model.destination(for: entry),
                            level: { [model] in AppRowFakeLevels.level(for: entry.id, at: Date().timeIntervalSinceReferenceDate) * model.volume(of: entry.id) },
                            accent: entry.accent, isPickerOpen: model.openPicker == entry.id, jump: entry.jump,
