@@ -1,6 +1,7 @@
 import AppKit
 import CoreAudio
 import Observation
+import OSLog
 import ServiceManagement
 
 @MainActor @Observable
@@ -42,10 +43,10 @@ final class RouteStore {
     /// The per-app list the UI shows (one row per app, "Plays on" + volume).
     /// Built on this store's routes; started at launch so status.json carries its rows.
     @ObservationIgnored private(set) lazy var appAudio = AppAudioList(store: self)
-    @ObservationIgnored private var storage: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("SplitSound", isDirectory: true)
-    }
+    @ObservationIgnored private var storage: URL { SupportDirectory.url }
+    @ObservationIgnored private var routesFile: RoutesFile { RoutesFile(directory: storage) }
+    /// False when routes.json exists but couldn't be read or set aside: saving would destroy it.
+    @ObservationIgnored private var canSave = true
 
     /// Diagnostics (status.json) are written on every tick only when asked for
     /// (`--diagnostics`, or `defaults write dev.local.SplitSound diagnostics.statusFile -bool YES`);
@@ -55,6 +56,7 @@ final class RouteStore {
     @ObservationIgnored private var lastDiagnosticsKey = ""
     @ObservationIgnored private var pendingDiagnostics: Task<Void, Never>?
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    static let saveFailure = "Couldn’t save your routes (the disk may be full or read-only). They keep working until SoundSplit quits."
     static let saveDelay: Duration = .milliseconds(300)
     static let diagnosticsDelay: Duration = .milliseconds(500)
     @ObservationIgnored private var catalogRefreshPending = false
@@ -63,10 +65,10 @@ final class RouteStore {
     init() {
         refreshCatalog()
         launchAtLogin = [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
-        let file = storage.appendingPathComponent("routes.json")
-        if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([AudioRoute].self, from: data) {
-            routes = saved
-        }
+        let loaded = routesFile.load()
+        routes = loaded.routes
+        canSave = loaded.canSave
+        notice = loaded.notice
         reconcile()
         installSystemListeners()
         appAudio.start()
@@ -195,6 +197,8 @@ final class RouteStore {
     }
 
     func update(_ route: AudioRoute) {
+        var route = route
+        route.volume = AudioRoute.sanitized(route.volume)
         guard let index = routes.firstIndex(where: { $0.id == route.id }) else { return }
         let previous = routes[index]
         routes[index] = route
@@ -218,6 +222,7 @@ final class RouteStore {
     /// Creates or changes the one route for an app and turns it on. Used by
     /// `AppAudioList`. Output changes restart the engine; volume changes only set its gain.
     func setRoute(appBundleID: String, appName: String, outputUID: String, outputName: String, volume: Float) {
+        let volume = AudioRoute.sanitized(volume)
         guard let existing = routes.first(where: { $0.appBundleID == appBundleID }) else {
             routes.append(AudioRoute(appBundleID: appBundleID, appName: appName, outputUID: outputUID,
                                      outputName: outputName, enabled: true, volume: volume))
@@ -454,10 +459,15 @@ final class RouteStore {
     private func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
+        guard canSave else { return } // the unreadable file stays as it is; the notice already says so
         do {
-            try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
-            try JSONEncoder().encode(routes).write(to: storage.appendingPathComponent("routes.json"), options: .atomic)
-        } catch { notice = "Could not save routes: \(error.localizedDescription)" }
+            try routesFile.save(routes)
+            if notice == Self.saveFailure { notice = nil }
+        } catch {
+            Logger(subsystem: "dev.local.SplitSound", category: "Routes")
+                .error("Saving routes failed: \(error.localizedDescription, privacy: .public)")
+            notice = Self.saveFailure
+        }
     }
 
     /// `AppAudioList` reports a change in its rows (an app started or stopped playing, a pin).
@@ -501,8 +511,11 @@ final class RouteStore {
         }
         let snapshot: [String: Any] = ["defaultOutput": defaultOutputName, "routes": snapshots,
             "rows": appAudio.diagnostics(now: now), "updated": now.ISO8601Format()]
-        if let data = try? JSONSerialization.data(withJSONObject: snapshot, options: .prettyPrinted) {
-            try? data.write(to: storage.appendingPathComponent("status.json"), options: .atomic)
-        }
+        // isValidJSONObject first: JSONSerialization raises an ObjC exception (not a Swift error)
+        // on a NaN or infinite number, which would abort the app.
+        guard JSONSerialization.isValidJSONObject(snapshot),
+              let data = try? JSONSerialization.data(withJSONObject: snapshot, options: .prettyPrinted) else { return }
+        try? FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+        try? data.write(to: storage.appendingPathComponent("status.json"), options: .atomic)
     }
 }
