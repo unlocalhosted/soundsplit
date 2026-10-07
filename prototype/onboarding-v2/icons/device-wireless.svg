@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Wireless speaker</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="11" ry="2"/></g>
+  <g id="arc-1" data-anchor="24 24"><path data-layer="tube" stroke-width="3.2" d="M18.43 18.98A7.5 7.5 0 0 1 29.57 18.98"/></g>
+  <g id="arc-2" data-anchor="24 24"><path data-layer="tube" stroke-width="3.2" d="M14.97 13.97A13.5 13.5 0 0 1 33.03 13.97"/></g>
+  <g id="body" data-anchor="24 42"><path data-layer="body" d="M23.3 21H24.7C31.18 21 32.5 22.32 32.5 28.8V34.8C32.5 41.28 31.18 42.6 24.7 42.6H23.3C16.82 42.6 15.5 41.28 15.5 34.8V28.8C15.5 22.32 16.82 21 23.3 21Z"/><path data-layer="detail" data-tone="ink" d="M20.4 33.4a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M17.2 25.8Q17.2 22.8 20.2 22.8"/></g>
+</svg>

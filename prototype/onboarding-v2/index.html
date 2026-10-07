@@ -1,0 +1,2021 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold a Sound</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dialkit@1.4.3/dist/styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@19.2.0",
+    "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@19.2.0?external=react",
+    "react-dom/client": "https://esm.sh/react-dom@19.2.0/client?external=react",
+    "motion/react": "https://esm.sh/motion@12.43.0/react?external=react,react-dom",
+    "dialkit": "https://esm.sh/dialkit@1.4.3?external=react,react-dom,motion",
+    "htm": "https://esm.sh/htm@3.1.1"
+  }
+}
+</script>
+<style>
+/* ── Primitives (mirror Sources/App/Design/Tokens.swift + GlassIcon.swift GlassMaterial) ── */
+:root {
+  --sp-xxs: 4px; --sp-xs: 8px; --sp-s: 12px; --sp-m: 16px; --sp-l: 24px; --sp-xl: 32px; --sp-xxl: 48px;
+  --r-control: 6px; --r-row: 10px; --r-card: 14px; --r-float: 20px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-round: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+
+  --page: #ECEDF1; --panel: #FFFFFF; --panel-ink: #1D1D1F; --panel-muted: #6E6E73; --panel-line: rgba(0,0,0,.08);
+  --ink: #1D1D1F; --ink-2: rgba(29,29,31,.62); --ink-3: rgba(29,29,31,.38);
+  --accent: #0A64F0; --accent-ink: #fff;
+  --win-tint: 246,247,251; --win-alpha: .66; --win-blur: 30px; --win-line: rgba(255,255,255,.7); --win-edge: rgba(0,0,0,.10);
+  --wall-a: #F4B9A3; --wall-b: #B9B2E8; --wall-c: #8FB3E6; --wall-d: #2E3A66;
+  --menubar: rgba(255,255,255,.42); --menubar-ink: #111;
+  --dot: rgba(60,66,84,.36);
+
+  /* GlassMaterial.frosted(.light) */
+  --g-body-0: rgba(255,255,255,.88); --g-body-1: rgba(236,239,246,.66);
+  --g-tube-0: rgba(255,255,255,.95); --g-tube-1: rgba(226,230,240,.8); --g-tube-2: rgba(150,160,182,.7);
+  --g-spec: rgba(255,255,255,.96); --g-line: rgba(16,20,40,.16); --g-shadow: rgba(16,20,44,.30);
+  --g-ink: rgb(43,51,64); --g-amber: #E08A00;
+
+  /* The orb: SoundSplit's own sound, Night-glass indigo (app mark palette) */
+  --orb-core: #F4F3FF; --orb-mid: #B7BBFF; --orb-edge: #5B5FF5; --orb-caustic: rgba(99,102,241,.55);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #111113; --panel: #1A1A1D; --panel-ink: #F2F2F7; --panel-muted: #98989D; --panel-line: rgba(255,255,255,.08);
+    --ink: #F5F5F7; --ink-2: rgba(245,245,247,.66); --ink-3: rgba(245,245,247,.38);
+    --accent: #3D8BFF;
+    --win-tint: 24,26,34; --win-alpha: .62; --win-line: rgba(255,255,255,.14); --win-edge: rgba(0,0,0,.5);
+    --wall-a: #6B3E58; --wall-b: #3C3770; --wall-c: #1F3A66; --wall-d: #0B0F1E;
+    --menubar: rgba(20,22,30,.45); --menubar-ink: #F2F2F7;
+    --dot: rgba(220,226,240,.30);
+    --g-body-0: rgba(255,255,255,.32); --g-body-1: rgba(255,255,255,.14);
+    --g-tube-0: rgba(255,255,255,.55); --g-tube-1: rgba(220,225,235,.3); --g-tube-2: rgba(120,128,145,.45);
+    --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shadow: rgba(0,0,0,.62);
+    --g-ink: rgb(10,13,18); --g-amber: #F59E0B;
+    --orb-core: #FFFFFF; --orb-mid: #A3A9FF; --orb-edge: #5B5FF5; --orb-caustic: rgba(129,140,248,.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #111113; --panel: #1A1A1D; --panel-ink: #F2F2F7; --panel-muted: #98989D; --panel-line: rgba(255,255,255,.08);
+  --ink: #F5F5F7; --ink-2: rgba(245,245,247,.66); --ink-3: rgba(245,245,247,.38);
+  --accent: #3D8BFF;
+  --win-tint: 24,26,34; --win-alpha: .62; --win-line: rgba(255,255,255,.14); --win-edge: rgba(0,0,0,.5);
+  --wall-a: #6B3E58; --wall-b: #3C3770; --wall-c: #1F3A66; --wall-d: #0B0F1E;
+  --menubar: rgba(20,22,30,.45); --menubar-ink: #F2F2F7;
+  --dot: rgba(220,226,240,.30);
+  --g-body-0: rgba(255,255,255,.32); --g-body-1: rgba(255,255,255,.14);
+  --g-tube-0: rgba(255,255,255,.55); --g-tube-1: rgba(220,225,235,.3); --g-tube-2: rgba(120,128,145,.45);
+  --g-spec: rgba(255,255,255,.86); --g-line: rgba(255,255,255,.2); --g-shadow: rgba(0,0,0,.62);
+  --g-ink: rgb(10,13,18); --g-amber: #F59E0B;
+  --orb-core: #FFFFFF; --orb-mid: #A3A9FF; --orb-edge: #5B5FF5; --orb-caustic: rgba(129,140,248,.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--page); color: var(--panel-ink); font: 13px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+#root { min-height: 100%; }
+.boot { padding: 40px; color: var(--panel-muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Page layout ──────────────────────────────────────────────────────── */
+.page { display: grid; grid-template-columns: 272px 1fr; gap: 16px; padding: 16px 16px 120px; min-height: 100vh; }
+@media (max-width: 960px) { .page { grid-template-columns: 1fr; } }
+
+/* ── Scenario panel (prototype chrome, deliberately plain) ───────────── */
+.side { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 14px; padding: 14px; align-self: start; position: sticky; top: 16px; max-height: calc(100vh - 140px); overflow: auto; }
+.side h1 { font-size: 13px; margin: 0 0 2px; }
+.side .sub { color: var(--panel-muted); font-size: 11.5px; margin: 0 0 12px; }
+.side fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+.side legend { font-size: 11px; font-weight: 600; color: var(--panel-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button, .side .btn { border: 1px solid var(--panel-line); background: transparent; border-radius: 7px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel-ink); color: var(--panel); border-color: transparent; }
+.side .btn:hover, .seg button:hover { border-color: var(--panel-muted); }
+.side .btn:disabled { opacity: .4; cursor: default; }
+.side label.chk { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 3px 0; cursor: pointer; }
+.readout { font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--panel-ink) 5%, transparent); border-radius: 8px; padding: 8px; }
+.readout b { font-weight: 600; }
+.aha { font: 600 22px/1 var(--font-round); font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.aha small { font: 11px var(--font); color: var(--panel-muted); font-weight: 400; }
+
+/* ── Simulated Mac desktop ────────────────────────────────────────────── */
+.desk { position: relative; border-radius: 14px; overflow: hidden; min-height: 680px; isolation: isolate;
+  background:
+    radial-gradient(60% 70% at 15% 20%, var(--wall-a), transparent 70%),
+    radial-gradient(55% 60% at 85% 25%, var(--wall-b), transparent 70%),
+    radial-gradient(70% 70% at 60% 95%, var(--wall-c), transparent 70%),
+    var(--wall-d); }
+.menubar { position: absolute; inset: 0 0 auto 0; height: 26px; display: flex; align-items: center; gap: 14px; padding: 0 12px; z-index: 50;
+  background: var(--menubar); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6); color: var(--menubar-ink); font-size: 13px; }
+.menubar .app { font-weight: 600; }
+.menubar .spacer { flex: 1; }
+.menubar .item { display: grid; place-items: center; width: 28px; height: 22px; border-radius: 5px; position: relative; }
+.menubar .item.on { background: rgba(127,127,127,.22); }
+.menubar .item svg { width: 18px; height: 18px; overflow: visible; }
+.menubar .clock { font-variant-numeric: tabular-nums; }
+
+/* ── Onboarding window: frosted glass (Elevation.float) ──────────────── */
+.win { position: absolute; border-radius: var(--r-float); overflow: hidden; z-index: 20;
+  background: rgba(var(--win-tint), var(--win-alpha));
+  backdrop-filter: blur(var(--win-blur)) saturate(1.7); -webkit-backdrop-filter: blur(var(--win-blur)) saturate(1.7);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 24px 60px -18px rgba(10,14,40,.35);
+  color: var(--ink); }
+.win .close { position: absolute; top: 14px; left: 14px; width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; border: .5px solid rgba(0,0,0,.15); padding: 0; cursor: pointer; z-index: 8; }
+.win .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.win .corner { position: absolute; top: 9px; right: 10px; z-index: 8; }
+.iconbtn { width: 28px; height: 22px; border: 0; background: transparent; border-radius: 6px; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
+.iconbtn:hover { background: rgba(127,127,127,.14); color: var(--ink); }
+.iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stage { position: absolute; inset: 0; }
+
+.titles { position: absolute; left: 0; right: 0; top: 46px; text-align: center; padding: 0 56px; z-index: 6; pointer-events: none; transition: opacity .6s ease-in-out; }
+.titles.dim { opacity: .35; }
+.title { font: 600 26px/1.2 var(--font); letter-spacing: -.015em; margin: 0; }
+.subtitle { font-size: 14px; color: var(--ink-2); margin: 8px auto 0; max-width: 420px; text-wrap: balance; }
+
+.actions { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 8px; z-index: 7; min-height: 30px; }
+.actions .grow { flex: 1; }
+.link { border: 0; background: none; color: var(--ink-2); padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.link:hover { color: var(--ink); }
+.link:focus-visible { outline: 2px solid var(--accent); }
+.pill { border: 0; height: 30px; padding: 0 16px; border-radius: 999px; font-weight: 500; cursor: pointer; font-size: 13px;
+  background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge); color: var(--ink); }
+.pill.primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme="dark"] .pill:not(.primary) { background: rgba(255,255,255,.10); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill:not(.primary) { background: rgba(255,255,255,.10); } }
+.hint { font-size: 12px; color: var(--ink-2); }
+.asking { display: flex; flex-direction: column; gap: 2px; padding-left: 6px; }
+.asking b { font-size: 15px; font-weight: 600; }
+.asking span { font-size: 12px; color: var(--ink-2); }
+
+/* ── Devices: frosted glass objects (Resources/Icons/Glass, GlassMaterial) ── */
+.dev { position: absolute; width: 112px; margin-left: -56px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.dev .obj { position: relative; width: 96px; height: 96px; transform-origin: 50% 92%;
+  transform: rotate(calc(var(--lean, 0) * 1deg)) translateY(calc(var(--lift, 0) * -3px)) scale(calc(1 + var(--jelly, 0) * .06), calc(1 - var(--jelly, 0) * .05)); }
+.dev .obj svg { width: 96px; height: 96px; overflow: visible; display: block; }
+.dev .name { font-size: 12.5px; font-weight: 500; color: var(--ink); text-align: center; line-height: 1.2; white-space: nowrap; opacity: calc(.62 + var(--prox, 0) * .38); }
+.dev .cap { font-size: 11px; color: var(--ink-2); height: 14px; white-space: nowrap; }
+svg [data-part] { transform-box: view-box; }
+.ghost { position: absolute; width: 132px; margin-left: -66px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.ghost .slot { width: 96px; height: 96px; border-radius: 24px; border: 1.5px dashed var(--dot); }
+.ghost .name { font-size: 11.5px; color: var(--ink-2); line-height: 1.3; }
+
+/* ── The orb: a glass bead with a light inside (motion owned by OrbEngine) ── */
+.orb { position: absolute; left: 0; top: 0; width: var(--orb, 46px); height: var(--orb, 46px); border-radius: 50%; z-index: 5;
+  cursor: grab; touch-action: none; border: 0; padding: 0; background: none; will-change: transform; outline: none;
+  opacity: var(--o, 1); }
+.orb.held { cursor: grabbing; }
+.orb .glass { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--orb-mid) calc(30% + var(--wake, 1) * 70%), #A9B0C0) 0%, color-mix(in srgb, var(--orb-edge) calc(15% + var(--wake, 1) * 85%), #6E7A90) 92%); }
+.orb .light { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, var(--orb-core) 0%, color-mix(in srgb, var(--orb-core) 55%, transparent) 40%, transparent 72%);
+  filter: blur(2px); opacity: calc(var(--wake, 1) * (.3 + var(--lvl, 0) * .7)); transform: scale(calc(.85 + var(--lvl, 0) * .35)); }
+/* the frosted shell: milky at the rim, thinner in the middle, lit from the top left like every Glass icon */
+.orb .shell { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, rgba(255,255,255,.34) 0%, rgba(255,255,255,.10) 42%, rgba(255,255,255,.06) 62%, rgba(255,255,255,.30) 100%);
+  box-shadow: inset 1px 1.5px 0 rgba(255,255,255,.7), inset -1.5px -2.5px 4px rgba(18,14,64,.28), 0 0 0 .5px var(--g-line); }
+.orb .spec { position: absolute; left: 17%; top: 15%; width: 40%; height: 40%; border-radius: 50%; border-top: 1.6px solid rgba(255,255,255,.92); border-left: 1.6px solid rgba(255,255,255,.55); border-right: 0; border-bottom: 0; transform: rotate(-12deg); filter: blur(.25px); }
+.orb .frost { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 38% 32%, rgba(246,247,251,.9), rgba(170,177,194,.82) 70%, rgba(120,128,146,.85)); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.6); opacity: calc(1 - var(--wake, 1)); }
+.orb .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--orb-mid); opacity: 0; pointer-events: none; }
+.orb .focus { position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); opacity: 0; }
+.orb:focus-visible .focus { opacity: 1; }
+.caustic { position: absolute; left: 0; top: 0; width: 60px; height: 14px; border-radius: 50%; z-index: 4; pointer-events: none;
+  background: radial-gradient(closest-side, var(--orb-caustic), transparent); filter: blur(2px); will-change: transform, opacity; opacity: 0; }
+.orbhint { position: absolute; z-index: 6; transform: translateX(-50%); font-size: 12px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+
+/* App orbs (scene 4): small coloured orbs labelled with apps */
+.minorb { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 5; pointer-events: none; }
+.minorb .glass { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.9) 0 8%, rgba(255,255,255,.3) 18%, transparent 36%), radial-gradient(circle at 50% 60%, var(--hi) 0%, var(--lo) 85%);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.6), inset -3px -4px 8px rgba(0,0,0,.28);
+  transform: scale(calc(1 + var(--lvl, 0) * .08)); }
+.minorb .glass { transition: opacity .3s ease-out, filter .6s ease-in-out; }
+.minorb .app { position: absolute; inset: -2px; width: 34px; height: 34px; opacity: 0; transform: scale(calc(.6 + var(--lvl, 0) * .06)); transition: opacity .3s ease-out, transform .32s cubic-bezier(.3,1.25,.5,1); filter: drop-shadow(0 2px 3px rgba(0,0,0,.22)); }
+.minorb.arrived .glass { opacity: 0; }
+.minorb.arrived .app { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * .06)); }
+.minorb.idle .app { filter: saturate(.35) brightness(1.05); }
+/* waiting on macOS: the app orbs frost over (blocked = denser frost, cooler) */
+.minorb.waiting .app { filter: saturate(.45) brightness(1.04) drop-shadow(0 2px 3px rgba(0,0,0,.22)); }
+.minorb .label { position: absolute; top: 36px; left: 50%; transform: translateX(-50%); font-size: 11.5px; font-weight: 500; white-space: nowrap; color: var(--ink); }
+.minorb .label i { font-style: normal; color: var(--ink-2); font-weight: 400; }
+
+/* Lock (scene 4b) */
+.lock { position: absolute; z-index: 6; width: 76px; height: 76px; margin: -38px 0 0 -38px; pointer-events: none; }
+.lock svg { width: 76px; height: 76px; overflow: visible; }
+.denied { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r-row);
+  background: rgba(255,255,255,.35); box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge); font-size: 12.5px; }
+:root[data-theme="dark"] .denied { background: rgba(255,255,255,.08); }
+.switch { width: 32px; height: 19px; border-radius: 999px; background: rgba(120,120,128,.32); position: relative; transition: background .18s; flex: none; }
+.switch i { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s cubic-bezier(.3,1.4,.5,1); }
+.switch.on { background: #34C759; }
+.switch.on i { transform: translateX(13px); }
+.markchip { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(160deg,#7d86ff,#4f46e5); display: grid; place-items: center; flex: none; }
+.markchip svg { width: 15px; height: 15px; }
+
+/* ── Popover (livesHere) ─────────────────────────────────────────────── */
+.pop { position: absolute; inset: 0; padding: 12px; z-index: 5; }
+.pop h3 { font-size: 12px; margin: 2px 4px 10px; color: var(--ink-2); font-weight: 600; }
+.poprow { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--r-row); }
+.poprow + .poprow { margin-top: 2px; }
+.poprow .appicon { width: 30px; height: 30px; flex: none; margin: -1px; }
+.poprow .nm { font-weight: 600; font-size: 13px; }
+.poprow .chip { margin-left: auto; display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 5px; border-radius: 999px; background: rgba(127,127,127,.14); font-size: 12px; font-weight: 500; }
+.poprow .chip svg { width: 18px; height: 18px; overflow: visible; }
+.popfoot { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: .5px solid var(--panel-line); font-size: 12px; color: var(--ink-2); }
+.popfoot b { color: var(--ink); font-weight: 600; }
+
+/* ── Simulated system UI (not ours) ──────────────────────────────────── */
+.sys-tag { position: absolute; top: -20px; left: 0; font: 600 10px/1 var(--font); letter-spacing: .05em; text-transform: uppercase; color: rgba(255,255,255,.85); background: rgba(0,0,0,.45); padding: 3px 6px; border-radius: 4px; }
+.alert { position: absolute; z-index: 40; width: 270px; padding: 18px 16px 14px; border-radius: 18px; text-align: center; color: var(--ink);
+  background: rgba(var(--win-tint), .88); backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 30px 60px -12px rgba(0,0,0,.45); }
+.alert .ico { width: 54px; height: 54px; margin: 0 auto 8px; border-radius: 12px; background: linear-gradient(160deg,#8a92ff,#4f46e5); display: grid; place-items: center; }
+.alert .ico svg { width: 34px; height: 34px; }
+.alert b { display: block; font-size: 13px; margin-bottom: 4px; }
+.alert p { font-size: 11.5px; color: var(--ink-2); margin: 0 0 12px; }
+.alert .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.alert .btns button { height: 28px; border-radius: 999px; border: 0; cursor: pointer; background: rgba(127,127,127,.18); font-weight: 500; }
+.alert .btns button.def { background: var(--accent); color: #fff; }
+.settings { position: absolute; z-index: 35; width: 330px; border-radius: 14px; overflow: hidden; color: var(--ink);
+  background: rgba(var(--win-tint), .94); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  box-shadow: inset 0 0 0 .5px var(--win-line), 0 0 0 .5px var(--win-edge), 0 24px 50px -14px rgba(0,0,0,.45); }
+.settings header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-weight: 600; font-size: 12.5px; border-bottom: .5px solid var(--panel-line); }
+.settings header .dots { display: flex; gap: 6px; margin-right: 6px; }
+.settings header .dots i { width: 11px; height: 11px; border-radius: 50%; background: rgba(127,127,127,.35); }
+.settings header .dots i:first-child { background: #FF5F57; cursor: pointer; }
+.settings .body { padding: 12px; }
+.settings .grp { font-size: 11px; color: var(--ink-2); margin: 0 4px 6px; }
+.settings .rowx { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.10); font-size: 12.5px; }
+.settings .rowx .grow { flex: 1; }
+.settings .rowx button { border: 0; padding: 0; background: none; cursor: pointer; }
+.relaunching { position: absolute; inset: 0; display: grid; place-items: center; z-index: 30; color: rgba(255,255,255,.8); font-size: 12px; pointer-events: none; }
+.done-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 10; padding: 14px 16px; border-radius: 14px; text-align: center; color: rgba(255,255,255,.9);
+  background: rgba(0,0,0,.28); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); font-size: 12.5px; }
+.done-card button { margin-top: 8px; }
+
+.solo .page { grid-template-columns: 1fr; padding: 0; }
+.solo .side { position: fixed; left: -9999px; }
+.solo .desk { border-radius: 0; min-height: 100vh; }
+.solo .dialkit-root, .solo [class*="dialkit-timeline"] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="root"><p class="boot">Loading the prototype (React, Motion and DialKit from esm.sh)…</p></div>
+
+<!--ICONS:BEGIN-->
+<template id="svg-app-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass"><title>SoundSplit</title><g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="19" ry="2"/></g><g id="path-lower" data-tint="secondary"><path data-layer="tube" stroke-width="4.4" d="M23.6 24C29.2 24 29 35.4 35 35.4H44"/></g><g id="path-upper"><path data-layer="tube" stroke-width="4.4" d="M23.6 24C29.2 24 29 12.6 35 12.6H44"/></g><g id="wave" data-tint="none"><path data-layer="tube" stroke-width="4.6" d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24"/></g></svg></template>
+<template id="svg-device-builtin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass"><title>Built-in speakers</title><g id="shadow"><ellipse data-layer="shadow" cx="25" cy="40.6" rx="21" ry="2"/></g><g id="screen" data-anchor="24 32"><path data-layer="body" d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z"/><path data-layer="detail" data-tone="ink" d="M13.75 12.8H34.25C35.87 12.8 36.2 13.13 36.2 14.75V27.25C36.2 28.87 35.87 29.2 34.25 29.2H13.75C12.13 29.2 11.8 28.87 11.8 27.25V14.75C11.8 13.13 12.13 12.8 13.75 12.8Z"/><path data-layer="highlight" stroke-width="0.9" d="M10.4 13.8Q10.4 11.4 12.8 11.4"/></g><g id="base" data-anchor="24 36"><path data-layer="body" d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z"/><path data-layer="detail" data-tone="ink" d="M20.5 33.8h7c-.4 1-1.1 1.4-2 1.4h-3c-.9 0-1.6-.4-2-1.4Z"/></g></svg></template>
+<template id="svg-device-display"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass"><title>Display</title><g id="shadow"><ellipse data-layer="shadow" cx="25" cy="42.4" rx="12" ry="2"/></g><g id="stand"><path data-layer="tube" stroke-width="3.4" d="M24 32.5V39"/><path data-layer="tube" stroke-width="3.4" d="M17 40.4H31"/></g><g id="screen" data-anchor="24 20"><path data-layer="body" d="M10.42 8H37.58C41.25 8 42 8.75 42 12.42V27.58C42 31.25 41.25 32 37.58 32H10.42C6.75 32 6 31.25 6 27.58V12.42C6 8.75 6.75 8 10.42 8Z"/><path data-layer="detail" data-tone="ink" d="M10.75 10.8H37.25C38.87 10.8 39.2 11.13 39.2 12.75V27.25C39.2 28.87 38.87 29.2 37.25 29.2H10.75C9.13 29.2 8.8 28.87 8.8 27.25V12.75C8.8 11.13 9.13 10.8 10.75 10.8Z"/><path data-layer="highlight" stroke-width="0.9" d="M7.4 11.8Q7.4 9.4 9.8 9.4"/></g></svg></template>
+<template id="svg-device-headphones"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass"><title>Headphones</title><g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="19" ry="2"/></g><g id="band" data-anchor="24 25"><path data-layer="tube" stroke-width="4.4" d="M11 25A13 13 0 0 1 37 25"/></g><g id="cup-l" data-anchor="11 42" data-sees="band"><path data-layer="body" d="M16.5 25.5H16.5C19.03 25.5 19.6 26.07 19.6 28.6V36.4C19.6 38.93 19.03 39.5 16.5 39.5H16.5C13.97 39.5 13.4 38.93 13.4 36.4V28.6C13.4 26.07 13.97 25.5 16.5 25.5Z"/><path data-layer="body" d="M11 22H11C15.77 22 17 23.23 17 28V36C17 40.77 15.77 42 11 42H11C6.23 42 5 40.77 5 36V28C5 23.23 6.23 22 11 22Z"/><path data-layer="highlight" stroke-width="0.9" d="M6.9 26.5Q6.9 23.9 9.5 23.9"/></g><g id="cup-r" data-anchor="37 42" data-sees="band"><path data-layer="body" d="M31.5 25.5H31.5C34.03 25.5 34.6 26.07 34.6 28.6V36.4C34.6 38.93 34.03 39.5 31.5 39.5H31.5C28.97 39.5 28.4 38.93 28.4 36.4V28.6C28.4 26.07 28.97 25.5 31.5 25.5Z"/><path data-layer="body" d="M37 22H37C41.77 22 43 23.23 43 28V36C43 40.77 41.77 42 37 42H37C32.23 42 31 40.77 31 36V28C31 23.23 32.23 22 37 22Z"/><path data-layer="highlight" stroke-width="0.9" d="M32.9 26.5Q32.9 23.9 35.5 23.9"/></g></svg></template>
+<template id="svg-device-wireless"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass"><title>Wireless speaker</title><g id="shadow"><ellipse data-layer="shadow" cx="25" cy="43.6" rx="11" ry="2"/></g><g id="arc-1" data-anchor="24 24"><path data-layer="tube" stroke-width="3.2" d="M18.43 18.98A7.5 7.5 0 0 1 29.57 18.98"/></g><g id="arc-2" data-anchor="24 24"><path data-layer="tube" stroke-width="3.2" d="M14.97 13.97A13.5 13.5 0 0 1 33.03 13.97"/></g><g id="body" data-anchor="24 42"><path data-layer="body" d="M23.3 21H24.7C31.18 21 32.5 22.32 32.5 28.8V34.8C32.5 41.28 31.18 42.6 24.7 42.6H23.3C16.82 42.6 15.5 41.28 15.5 34.8V28.8C15.5 22.32 16.82 21 23.3 21Z"/><path data-layer="detail" data-tone="ink" d="M20.4 33.4a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z"/><path data-layer="highlight" stroke-width="0.9" d="M17.2 25.8Q17.2 22.8 20.2 22.8"/></g></svg></template>
+<template id="svg-lock"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass"><title>Blocked by macOS</title><g id="path" data-tint="none"><path data-layer="tube" stroke-width="3.4" d="M3 30H45"/></g><g id="shadow"><ellipse data-layer="shadow" cx="25" cy="41.4" rx="12" ry="2"/></g><g id="shackle" data-anchor="18.6 24" data-tint="none"><path data-layer="tube" stroke-width="3.4" d="M18.6 24V16.4A5.4 5.4 0 0 1 29.4 16.4V24"/></g><g id="body" data-sees="path" data-tint="none"><path data-layer="body" d="M19.48 21.5H28.52C33.49 21.5 34.5 22.51 34.5 27.48V32.52C34.5 37.49 33.49 38.5 28.52 38.5H19.48C14.51 38.5 13.5 37.49 13.5 32.52V27.48C13.5 22.51 14.51 21.5 19.48 21.5Z"/><path data-layer="highlight" stroke-width="0.9" d="M15.2 26Q15.2 23.2 18 23.2"/></g><g id="keyhole"><path data-layer="detail" data-tone="amber" d="M22.78 30.35A2.3 2.3 0 1 1 25.22 30.35L25.7 34.2H22.3Z"/></g></svg></template>
+<template id="svg-menubar-idle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><title>All paused</title><circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/><path id="bar-1" d="M10.5 8.25 V15.75"/><path id="bar-2" d="M13.5 8.25 V15.75"/><path id="path" d="M16.5 12 H19.5"/><path id="receiver" d="M19.5 6.75 V17.25"/></svg></template>
+<template id="svg-menubar-live"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><title>Sound is playing</title><circle id="source" cx="5.25" cy="12" r="2.25" fill="currentColor" stroke="none"/><path id="wave-1" d="M8.9623 8.2877 A5.25 5.25 0 0 1 8.9623 15.7123"/><path id="wave-2" d="M11.614 5.636 A9 9 0 0 1 11.614 18.364"/><path id="wave-3" d="M14.2656 2.9844 A12.75 12.75 0 0 1 14.2656 21.0156"/></svg></template>
+<!--ICONS:END-->
+
+<script type="module">
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore } from 'react';
+import { createRoot } from 'react-dom/client';
+import htm from 'htm';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
+import { DialRoot, DialTimeline, useDialKit, useDialTimeline } from 'dialkit';
+
+const html = htm.bind(React.createElement);
+const M = motion;
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 1. MOTION TOKENS — exact conversions of Sources/App/Design/Motion.swift
+ *    SwiftUI .spring(response, dampingFraction), mass 1:
+ *    stiffness = (2π / response)²,  damping = 2 · ζ · (2π / response)
+ * ═════════════════════════════════════════════════════════════════════════ */
+const swiftSpring = (response, dampingFraction) => {
+  const w = (2 * Math.PI) / response;
+  return { type: 'spring', stiffness: +(w * w).toFixed(1), damping: +(2 * dampingFraction * w).toFixed(2), mass: 1 };
+};
+const TOKENS = {
+  snap:   swiftSpring(0.18, 0.90),   // toggles, presses, checks
+  settle: swiftSpring(0.32, 0.82),   // layout, insert, remove
+  bounce: swiftSpring(0.45, 0.65),   // arrivals; at most one overshoot
+  fade:   { type: 'tween', duration: 0.12, ease: 'easeOut' },
+  drift:  { type: 'tween', duration: 0.60, ease: 'easeInOut' },
+  rmFade: { type: 'tween', duration: 0.20, ease: 'easeOut' },   // Reduce Motion crossfade (onboarding)
+};
+const ease = {
+  out: (t) => 1 - Math.pow(1 - t, 3),
+  inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+};
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 2. GEOMETRY — one stage. Window coordinates (pt).
+ *    The stage is also the stereo field: left of the window sounds left.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const WIN = { w: 640, h: 480 };
+const STAGE = {
+  deviceY: 330,        // centre row of the device objects
+  arc: 26,             // edges float higher than the centre: devices around the sound
+  orbAbove: 80,        // orb rest point above a device's centre
+  ghostX: 500,         // "Connect AirPods" slot, one-device world
+  lockY: 170,          // where the lock sits (scene 4b)
+};
+const VISUAL_ORDER = ['display', 'mac', 'airpods', 'homepod'];
+const LAYOUT_X = { 1: [320], 2: [210, 430], 3: [130, 320, 510], 4: [110, 250, 390, 530] };
+const devY = (x) => STAGE.deviceY - Math.pow((x - 320) / 220, 2) * STAGE.arc;
+function layoutOf(outputs, gathered = true) {
+  // Before the devices float in, the Mac holds the sound alone, centre stage.
+  if (!gathered) return [{ uid: 'mac', x: 320, y: devY(320) }];
+  const vis = VISUAL_ORDER.filter((u) => outputs.includes(u));
+  const xs = LAYOUT_X[vis.length] || LAYOUT_X[4];
+  return vis.map((uid, i) => ({ uid, x: xs[i], y: devY(xs[i]) }));
+}
+const anchorOf = (slot) => ({ x: slot.x, y: slot.y - STAGE.orbAbove });
+const panOf = (x) => clamp((x / WIN.w) * 2 - 1, -1, 1);
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 3. DOMAIN (simulated catalog). Brand colours only; glyphs are placeholders.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const DEVICES = {
+  mac:      { uid: 'mac',      name: 'MacBook Pro Speakers', short: 'MacBook Pro', icon: 'device-builtin',    kind: 'builtIn',    chime: 'builtIn',    accent: ['#6B7280', '#9CA3AF'] },
+  airpods:  { uid: 'airpods',  name: 'AirPods Pro',          short: 'AirPods Pro', icon: 'device-headphones', kind: 'headphones', chime: 'headphones', accent: ['#4F46E5', '#818CF8'] },
+  display:  { uid: 'display',  name: 'LG HDR 4K',            short: 'LG HDR 4K',   icon: 'device-display',    kind: 'display',    chime: 'display',    accent: ['#7C3AED', '#A78BFA'] },
+  homepod:  { uid: 'homepod',  name: 'HomePod (example)',    short: 'HomePod',     icon: 'device-wireless',   kind: 'airPlay',    chime: 'airPlay',    accent: ['#2563EB', '#60A5FA'] },
+};
+const DEVICE_SETS = { 1: ['mac'], 2: ['mac', 'airpods'], 3: ['mac', 'airpods', 'display'], 4: ['mac', 'airpods', 'display', 'homepod'] };
+/* Scene 4: each app orb carries one voice of the melody to its own device. */
+const APPS = [
+  { id: 'music',  name: 'Music',  icon: 'icons/apps/music.png',  hi: '#FF7A8C', lo: '#E0193A', role: 'melody' },
+  { id: 'zoom',   name: 'Zoom',   icon: 'icons/apps/zoom.png',   hi: '#7DB4FF', lo: '#0B5CFF', role: 'bass' },
+  { id: 'chrome', name: 'Chrome', icon: 'icons/apps/chrome.png', hi: '#8AB4F8', lo: '#1A73E8', role: 'sparkle' },
+];
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 4. SOUND — Web Audio. Everything the user hears is synthesized here or is a
+ *    Glass palette WAV (whoosh, landing chimes). Audio starts only on the first
+ *    click (browser autoplay rule); in the Mac app it starts with the window.
+ *
+ *    voice → role bus (melody|bass|sparkle) → analyser (the orb's breath)
+ *          → carry low-pass → lift gain → matrix[role][device]
+ *          → device chain (pan · EQ · room) → master → speakers
+ *
+ *    Moving the sound = crossfading matrix gains from one device chain to
+ *    another. Each simulated device colours the sound differently so the move
+ *    is audible in headphones (VISUAL_LANGUAGE §8: same instrument, one scale).
+ * ═════════════════════════════════════════════════════════════════════════ */
+const MIDI = { D3: 50, A3: 57, B3: 59, D4: 62, E4: 64, Fs4: 66, A4: 69, B4: 71, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, Fs6: 90, A6: 93, D7: 98 };
+const hz = (n) => 440 * Math.pow(2, (MIDI[n] - 69) / 12);
+/* One 16-step loop of eighth notes, D major pentatonic. 4.8 s at 100 bpm. */
+const MELODY = {
+  melody:  [['D5', .9], null, ['Fs5', .6], ['A4', .55], ['E5', .7], null, ['A5', .6], ['Fs5', .55], ['B4', .85], null, ['D5', .6], ['E5', .6], ['A4', .7], null, ['E5', .55], null],
+  bass:    [['D3', 1], null, null, null, null, null, null, null, ['B3', .9], null, null, null, ['A3', .8], null, null, null],
+  sparkle: [null, null, null, null, null, null, ['D6', .8], null, null, null, null, null, null, null, ['A5', .7], ['Fs6', .45]],
+};
+/* Glass voice (SoundPalette.glass): inharmonic 1:3.5 FM whose brightness fades in ~10 ms, plus a
+   kalimba tine partial for the pluck. Long, warm tails so the loop never feels like an alarm. */
+const VOICE = {
+  melody:  { gain: .20, attack: .004, decay: .55, ratio: 3.5, index: 1.0,  floor: .06, indexDecay: .012, tine: { ratio: 5.4, gain: .05, decay: .045 } },
+  bass:    { gain: .20, attack: .030, decay: 1.10, ratio: 1.0, index: .35, floor: .10, indexDecay: .20 },
+  sparkle: { gain: .065, attack: .002, decay: .38, ratio: 3.5, index: .7,  floor: .05, indexDecay: .008 },
+};
+const ROLES = ['melody', 'bass', 'sparkle'];
+/* Device colouring: what "playing on" each device sounds like through headphones. */
+const COLOUR = {
+  mac:      { width: .35, gain: .85, wet: 0, filters: [{ type: 'highpass', f: 300, q: .7 }, { type: 'peaking', f: 1600, q: 1, g: 3 }, { type: 'lowpass', f: 6500, q: .7 }] },   // small, mid-focused
+  airpods:  { width: .45, gain: 1.15, wet: 0, filters: [{ type: 'lowshelf', f: 180, g: 3.5 }, { type: 'highshelf', f: 7000, g: 1.5 }] },                                     // close, dry, centred
+  display:  { width: .8, gain: 1.0, wet: .22, room: { len: .45, decay: 3.4, tone: .4 }, filters: [{ type: 'highpass', f: 220, q: .7 }, { type: 'peaking', f: 2800, q: .9, g: 2 }] }, // monitor speakers: wide-ish, thin, a short room
+  homepod:  { width: .7, gain: 1.0, wet: .24, room: { len: 1.3, decay: 2.2, tone: .85 }, filters: [{ type: 'lowshelf', f: 140, g: 5 }, { type: 'lowpass', f: 8500, q: .5 }] }, // round + shimmer
+};
+const SOUND = { pingOffset: 0.30, chimeGain: 0.55, whooshGain: 0.5, tickGain: 0.05, lookahead: 0.15, schedulerMs: 40 };
+
+const Audio = (() => {
+  let ctx = null, master = null, timer = null, step = 0, nextTime = 0;
+  const roleIn = {}, analyser = {}, lp = {}, lift = {}, mat = {}, chains = {}, buffers = {};
+  const levelBuf = new Float32Array(1024);
+  const st = { running: false, wanted: false, volume: 0.35, muted: false, duck: 1, tempo: 100, current: 'mac', assign: null, carrying: false };
+
+  function makeIR(room) {
+    const len = Math.floor(ctx.sampleRate * room.len), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let f = 0;
+      for (let i = 0; i < len; i++) { f += ((Math.random() * 2 - 1) - f) * room.tone; d[i] = f * Math.pow(1 - i / len, room.decay); }
+    }
+    return buf;
+  }
+  function makeChain(uid) {
+    const spec = COLOUR[uid];
+    const input = ctx.createGain(), pan = ctx.createStereoPanner(), out = ctx.createGain();
+    input.connect(pan);
+    let node = pan;
+    for (const f of spec.filters) {
+      const b = ctx.createBiquadFilter(); b.type = f.type; b.frequency.value = f.f;
+      if (f.q != null) b.Q.value = f.q; if (f.g != null) b.gain.value = f.g;
+      node.connect(b); node = b;
+    }
+    const dry = ctx.createGain(); dry.gain.value = 1 - spec.wet * 0.4; node.connect(dry); dry.connect(out);
+    if (spec.wet) { const conv = ctx.createConvolver(); conv.buffer = makeIR(spec.room); const wg = ctx.createGain(); wg.gain.value = spec.wet; node.connect(conv); conv.connect(wg); wg.connect(out); }
+    out.gain.value = spec.gain;
+    out.connect(master);
+    chains[uid] = { input, pan, out, spec };
+  }
+  function build() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    Object.keys(COLOUR).forEach(makeChain);
+    for (const r of ROLES) {
+      roleIn[r] = ctx.createGain();
+      analyser[r] = ctx.createAnalyser(); analyser[r].fftSize = 1024; analyser[r].smoothingTimeConstant = 0;
+      lp[r] = ctx.createBiquadFilter(); lp[r].type = 'lowpass'; lp[r].frequency.value = 18000; lp[r].Q.value = 0.5;
+      lift[r] = ctx.createGain();
+      roleIn[r].connect(analyser[r]); analyser[r].connect(lp[r]); lp[r].connect(lift[r]);
+      mat[r] = {};
+      for (const uid of Object.keys(COLOUR)) { const g = ctx.createGain(); g.gain.value = uid === st.current ? 1 : 0; lift[r].connect(g); g.connect(chains[uid].input); mat[r][uid] = g; }
+    }
+    loadBuffers();
+  }
+  async function loadBuffers() {
+    const files = { whoosh: 'sounds/whoosh.wav', arrive: 'sounds/arrive.wav', 'latch.on': 'sounds/latch.on.wav',
+      builtIn: 'sounds/landing/builtIn.wav', headphones: 'sounds/landing/headphones.wav', display: 'sounds/landing/display.wav', airPlay: 'sounds/landing/airPlay.wav' };
+    await Promise.all(Object.entries(files).map(async ([k, url]) => {
+      try { const r = await fetch(url); buffers[k] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch { /* file:// or offline: synthesized fallback */ }
+    }));
+  }
+  const ramp = (param, v, sec) => { const t = ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + Math.max(0.005, sec)); };
+  const glide = (param, v, tau = 0.03) => { param.setTargetAtTime(v, ctx.currentTime, tau); };
+  const masterTarget = () => (st.muted ? 0 : st.volume * st.duck);
+
+  function strike(role, freq, t, vel, dest) {
+    const P = VOICE[role];
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(vel * P.gain, t + P.attack);
+    env.gain.setTargetAtTime(0, t + P.attack, P.decay);
+    const car = ctx.createOscillator(); car.frequency.value = freq;
+    const mod = ctx.createOscillator(); mod.frequency.value = freq * P.ratio;
+    const mg = ctx.createGain();
+    mg.gain.setValueAtTime(freq * P.index, t); mg.gain.setTargetAtTime(freq * P.index * P.floor, t, P.indexDecay);
+    mod.connect(mg); mg.connect(car.frequency); car.connect(env); env.connect(dest || roleIn[role]);
+    const end = t + P.attack + P.decay * 7;
+    car.start(t); mod.start(t); car.stop(end); mod.stop(end);
+    car.onended = () => { env.disconnect(); mg.disconnect(); };
+    if (P.tine) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = freq * P.tine.ratio;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * P.gain * P.tine.gain, t + 0.002); g.gain.setTargetAtTime(0, t + 0.002, P.tine.decay);
+      o.connect(g); g.connect(dest || roleIn[role]); o.start(t); o.stop(t + P.tine.decay * 9);
+      o.onended = () => g.disconnect();
+    }
+  }
+  const stepDur = () => 60 / st.tempo / 2;
+  function tick() {
+    if (!ctx || ctx.state !== 'running') return;
+    while (nextTime < ctx.currentTime + SOUND.lookahead) {
+      for (const r of ROLES) { const n = MELODY[r][step]; if (n) strike(r, hz(n[0]), nextTime, n[1]); }
+      nextTime += stepDur(); step = (step + 1) % 16;
+    }
+  }
+  function startLoop(delay = 0.3) {
+    if (timer) return;
+    step = 0; nextTime = ctx.currentTime + delay;
+    timer = setInterval(tick, SOUND.schedulerMs); tick();
+  }
+  function stopLoop() { clearInterval(timer); timer = null; }
+  function oneShot(name, { dest, gain = 0.5, panFrom, panTo, dur = 0.3, at = 0 } = {}) {
+    if (!ctx || st.duck < 1) return false;   // never over a system alert
+    const t = ctx.currentTime + at;
+    const buf = buffers[name];
+    if (!buf) {   // fallback ping (file:// or offline): a soft glass bell
+      strike('sparkle', hz(name === 'whoosh' ? 'D6' : 'A5'), t + (name === 'whoosh' ? SOUND.pingOffset : 0), 1.4, dest ? dest.input : master);
+      return true;
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const g = ctx.createGain(); g.gain.value = gain;
+    let tail = g;
+    if (panFrom != null) {
+      // The whoosh WAV is pre-panned L→R: swap channels for a right-to-left move, then steer it.
+      let head = src;
+      if (panTo < panFrom && buf.numberOfChannels === 2) {
+        const split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
+        src.connect(split); split.connect(merge, 0, 1); split.connect(merge, 1, 0); head = merge;
+      }
+      const p = ctx.createStereoPanner();
+      p.pan.setValueAtTime(panFrom * 0.6, t); p.pan.linearRampToValueAtTime(panTo * 0.6, t + dur);
+      head.connect(g); g.connect(p); tail = p;
+      tail.connect(master);
+    } else {
+      src.connect(g); g.connect(dest ? dest.input : master);
+    }
+    src.start(t);
+    return true;
+  }
+  function restingPans(layout) {
+    for (const s of layout) { const c = chains[s.uid]; if (c) glide(c.pan.pan, panOf(s.x) * c.spec.width * 0.8, 0.12); }
+  }
+
+  const api = {
+    st,
+    get ctx() { return ctx; },
+    get ready() { return !!ctx; },
+    /** First click: build the graph inside the gesture, strike the first bell, start the loop. */
+    wake() {
+      if (!ctx) build();
+      st.wanted = true;
+      ctx.resume();
+      ramp(master.gain, masterTarget(), 0.05);
+      strike('melody', hz('D6'), ctx.currentTime + 0.01, 1.1);
+      startLoop(0.3);
+      st.running = true;
+    },
+    /** Skip, close, finish: silence at once and never leave the graph running. */
+    stop(fade = 0.04) {
+      st.wanted = false; st.running = false;
+      if (!ctx) return;
+      ramp(master.gain, 0, fade);
+      setTimeout(() => { if (!st.wanted) { stopLoop(); ctx.suspend(); } }, fade * 1000 + 40);
+    },
+    resumeIfWanted() { if (ctx && st.wanted) { ctx.resume().then(() => { nextTime = Math.max(nextTime, ctx.currentTime + 0.05); }); } },
+    suspendForHidden() { if (ctx && st.wanted) ctx.suspend(); },
+    setVolume(v) { st.volume = v; if (ctx) glide(master.gain, masterTarget(), 0.05); },
+    setMuted(m) { st.muted = m; if (ctx) glide(master.gain, masterTarget(), 0.03); },
+    setDuck(on) { st.duck = on ? 0.45 : 1; if (ctx) glide(master.gain, masterTarget(), 0.15); },
+    setTempo(t) { st.tempo = t; },
+    /** Carry: the sound is in your hand — a little muffled and lower, panned where the hand is. */
+    carry(on, { cutoff = 2200, dip = 0.82 } = {}) {
+      st.carrying = on;
+      if (!ctx) return;
+      for (const r of ROLES) { ramp(lp[r].frequency, on ? cutoff : 18000, on ? 0.12 : 0.18); ramp(lift[r].gain, on ? dip : 1, on ? 0.12 : 0.18); }
+    },
+    pan(x) { if (!ctx) return; const p = panOf(x); for (const c of Object.values(chains)) glide(c.pan.pan, p * Math.max(0.8, c.spec.width), 0.03); },   // in the hand: full stereo width
+    rest(layout) { if (ctx) restingPans(layout); },
+    /** Drop: the whole loop moves to `uid`'s output, crossfaded so nothing clicks. */
+    moveTo(uid, ms = 80) {
+      st.current = uid; st.assign = null;
+      if (!ctx) return;
+      for (const r of ROLES) for (const [d, g] of Object.entries(mat[r])) ramp(g.gain, d === uid ? 1 : 0, ms / 1000);
+    },
+    /** Scene 4: each role (one app orb) to its own device. */
+    assign(map, ms = 300) {
+      st.assign = map;
+      if (!ctx) return;
+      for (const r of ROLES) for (const [d, g] of Object.entries(mat[r])) ramp(g.gain, d === map[r] ? 1 : 0, ms / 1000);
+    },
+    whoosh(fromX, toX) { return oneShot('whoosh', { gain: SOUND.whooshGain, panFrom: panOf(fromX), panTo: panOf(toX), dur: SOUND.pingOffset }); },
+    chime(uid) { return oneShot(DEVICES[uid].chime, { dest: chains[uid], gain: SOUND.chimeGain }); },
+    arrive(uid) { return oneShot('arrive', { dest: chains[uid], gain: 0.4 }); },
+    latch() { return oneShot('latch.on', { gain: 0.5 }); },
+    /** Haptic stand-in (the Mac uses NSHapticFeedbackManager .alignment): a tiny glass tick from the device. */
+    tick(uid) { if (!ctx || st.duck < 1) return; strike('sparkle', hz('D7'), ctx.currentTime + 0.005, SOUND.tickGain / VOICE.sparkle.gain, chains[uid].input); },
+    fadeOut(sec) { if (!ctx) return; st.wanted = false; ramp(master.gain, 0, sec); setTimeout(() => { if (!st.wanted) { stopLoop(); st.running = false; ctx.suspend(); } }, sec * 1000 + 60); },
+    /** RMS per role, 0…1 (pre-master, so the orb still breathes when muted). */
+    level(role) {
+      if (!ctx || ctx.state !== 'running') return 0;
+      const roles = role ? [role] : ROLES; let sum = 0;
+      for (const r of roles) { analyser[r].getFloatTimeDomainData(levelBuf); let s = 0; for (let i = 0; i < levelBuf.length; i++) s += levelBuf[i] * levelBuf[i]; sum += s / levelBuf.length; }
+      return clamp(Math.sqrt(sum) * 4.5);
+    },
+    debug() {
+      if (!ctx) return { state: 'not started' };
+      const m = {}; for (const r of ROLES) m[r] = Object.fromEntries(Object.entries(mat[r]).map(([d, g]) => [d, +g.gain.value.toFixed(2)]));
+      return { state: ctx.state, master: +master.gain.value.toFixed(3), lowpass: Math.round(lp.melody.frequency.value), lift: +lift.melody.gain.value.toFixed(2),
+        pans: Object.fromEntries(Object.entries(chains).map(([u, c]) => [u, +c.pan.pan.value.toFixed(2)])), matrix: m, loop: !!timer, buffers: Object.keys(buffers) };
+    },
+  };
+  return api;
+})();
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 5. STORE — scenario world, simulated macOS, and the onboarding coordinator
+ *    (steps mirror the proposed Swift OnboardingStep cases).
+ * ═════════════════════════════════════════════════════════════════════════ */
+const LS_KEY = 'soundsplit-onboarding-v2';
+const safeLoad = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch { return null; } };
+const safeSave = (v) => { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch {} };
+const prefersRM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
+const DEFAULT_SCENARIO = { devices: 2, apps: 'playing', answer: 'allow', needsRelaunch: false, reduceMotion: false, theme: 'system', muted: false };
+const STEPS = ['wake', 'meet', 'carry', 'landed', 'everyApp', 'askPermission', 'awaitingPermission', 'permissionDenied', 'livesHere', 'complete'];
+
+let S = (() => {
+  const saved = safeLoad();
+  const scenario = { ...DEFAULT_SCENARIO, reduceMotion: prefersRM(), ...(saved?.scenario || {}) };
+  // Relaunch resume, same rules as OnboardingCoordinator.init: only the permission steps resume.
+  const resumable = ['awaitingPermission', 'permissionDenied'];
+  const savedStep = saved?.step;
+  const step = savedStep === 'complete' || savedStep === 'livesHere' ? 'complete' : resumable.includes(savedStep) ? savedStep : 'wake';
+  return {
+    scenario,
+    sys: { outputs: DEVICE_SETS[scenario.devices], tcc: saved?.tcc || 'undetermined', alert: false, settingsOpen: false, relaunching: false, grantNeedsRelaunch: false },
+    ob: { step, gen: 0, gathered: step !== 'wake', current: 'mac', resumed: step !== 'wake' && step !== 'complete', permission: saved?.tcc || 'undetermined', needsRelaunch: false, completion: null, moved: false, waitHint: false },
+    run: { t0: performance.now(), firstSound: 0, aha: 0 },
+    ui: { over: null, held: false, drop: { title: false, actions: false } },
+  };
+})();
+const listeners = new Set();
+const get = () => S;
+function setS(fn) { S = fn(S); listeners.forEach((l) => l()); }
+const setPart = (k, patch) => setS((s) => ({ ...s, [k]: { ...s[k], ...patch } }));
+const useStore = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), get);
+const persist = () => { const s = get(); safeSave({ scenario: s.scenario, step: s.ob.step === 'livesHere' ? 'complete' : s.ob.step, tcc: s.sys.tcc }); };
+const layout = () => layoutOf(get().sys.outputs, get().ob.gathered);
+const slotOf = (uid) => layout().find((s) => s.uid === uid);
+
+/* Live tuning values (DialKit writes, the engine reads every frame). */
+const P = {
+  orb: 46, breath: 0.07, carry: { stiffness: 320, damping: 24, mass: 1.25 }, squash: 0.16, stretch: 0.14, liftPx: 10,
+  snapRadius: 104, pull: 0.55, leanDeg: 7, glow: 0.45,
+  liftCutoff: 2200, liftDip: 0.82, crossfadeMs: 80, haptic: true,
+};
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 6. COORDINATOR — scene transitions. Timed transitions live in the scene
+ *    storyboards below; this owns the persisted step and side effects.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const PERMISSION = { timeout: 10000, poll: 2000, slowAnswer: 3000 };
+const Ctl = (() => {
+  let timers = [];
+  const after = (ms, fn) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  function go(step, patch = {}) {
+    const s = get();
+    if (s.ob.step === step && !Object.keys(patch).length) return;
+    clear();
+    setPart('ob', { step, resumed: false, waitHint: false, ...patch });
+    persist();
+    effects(step);
+  }
+  function effects(step) {
+    const s = get();
+    switch (step) {
+      case 'awaitingPermission': {
+        setPart('sys', { alert: true });
+        Audio.setDuck(true);
+        after(5000, () => setPart('ob', { waitHint: true }));
+        after(PERMISSION.timeout, () => { if (get().ob.step === 'awaitingPermission' && get().ob.permission !== 'granted') { closeAlert(); go('permissionDenied'); } });
+        if (s.scenario.answer === 'slow') after(PERMISSION.slowAnswer + PERMISSION.timeout, () => answer('allow'));
+        break;
+      }
+      case 'permissionDenied':
+        if (s.sys.tcc === 'granted' && !s.sys.grantNeedsRelaunch) { after(600, () => granted()); break; }   // resumed after a relaunch
+        pollPermission();
+        break;
+      case 'complete':
+        Audio.stop();
+        Engine.stop();
+        break;
+    }
+  }
+  function pollPermission() {
+    after(PERMISSION.poll, () => {
+      const s = get();
+      if (s.ob.step !== 'permissionDenied') return;
+      if (s.sys.tcc === 'granted' && !s.ob.unlocking) {
+        // The switch flips itself; the flow continues, or asks for a relaunch when macOS needs one.
+        setPart('ob', { permission: 'granted', needsRelaunch: s.sys.grantNeedsRelaunch });
+        if (!s.sys.grantNeedsRelaunch) { after(900, () => granted()); return; }
+      }
+      pollPermission();
+    });
+  }
+  function closeAlert() { setPart('sys', { alert: false }); Audio.setDuck(false); }
+  function answer(a) {
+    const s = get();
+    if (!s.sys.alert) return;
+    closeAlert();
+    if (a === 'allow') { setPart('sys', { tcc: 'granted' }); granted(); }
+    else { setPart('sys', { tcc: 'denied' }); go('permissionDenied'); }
+  }
+  function granted() {
+    clear();   // the wait's timeout must never overtake a grant
+    setPart('ob', { permission: 'granted', unlocking: Date.now() });
+    setPart('sys', { settingsOpen: false });
+    persist();
+    after(UNLOCK_TIMING.handoff, () => go('livesHere'));
+  }
+  const api = {
+    after, go,
+    get step() { return get().ob.step; },
+    /** wake → meet: the first click is the strike that wakes the sound. */
+    wake() {
+      if (get().ob.step !== 'wake') return;
+      Audio.wake();
+      setPart('run', { firstSound: performance.now() });
+      go('meet');
+      Audio.rest(layout());
+      Engine.start();
+      const gen = get().ob.gen;
+      setTimeout(() => { const s = get(); if (s.ob.gen === gen && ['meet', 'carry'].includes(s.ob.step) && !s.ui.held) Engine.nudge(); }, MEET_TIMING.nudge);
+    },
+    devicesIn() {
+      if (!get().ob.gathered) { setPart('ob', { gathered: true }); Audio.rest(layout()); }
+      if (get().ob.step === 'meet') go('carry');
+    },
+    /** The drop has landed on a different device: the aha. */
+    landed(uid) {
+      const s = get();
+      setPart('ob', { current: uid, moved: true });
+      if (!s.run.aha) setPart('run', { aha: performance.now() });
+      if (['meet', 'carry', 'landed'].includes(s.ob.step)) go('landed');
+    },
+    toEveryApp() { if (['carry', 'landed'].includes(get().ob.step)) go('everyApp'); },
+    requestPermission() {
+      const s = get();
+      if (s.ob.step !== 'askPermission') return;
+      if (s.sys.tcc === 'granted') { granted(); return; }
+      go('awaitingPermission');
+    },
+    answer,
+    openSettings() { setPart('sys', { settingsOpen: true }); },
+    closeSettings() { setPart('sys', { settingsOpen: false }); },
+    toggleSetting() {
+      const s = get();
+      const on = s.sys.tcc !== 'granted';
+      setPart('sys', { tcc: on ? 'granted' : 'denied', grantNeedsRelaunch: on && s.scenario.needsRelaunch });
+      persist();
+    },
+    relaunch() {
+      persist();
+      Audio.stop(); Engine.stop();
+      setPart('sys', { relaunching: true, settingsOpen: false });
+      setTimeout(() => {
+        setS((st) => ({ ...st, sys: { ...st.sys, relaunching: false, grantNeedsRelaunch: false },
+          ob: { ...st.ob, gen: st.ob.gen + 1, resumed: true, needsRelaunch: false, permission: st.sys.tcc } }));
+        Engine.start();
+        if (get().sys.tcc === 'granted') granted();
+      }, 1200);
+    },
+    finish() { if (get().ob.step === 'livesHere') { setPart('ob', { completion: 'finished' }); go('complete'); } },
+    skip() { setPart('ob', { completion: 'skipped' }); go('complete'); },
+    close() { setPart('ob', { completion: 'closed' }); go('complete'); },
+    restart() {
+      clear(); Audio.stop(); Engine.stop();
+      const sc = get().scenario;
+      setS((st) => ({ ...st,
+        sys: { outputs: DEVICE_SETS[sc.devices], tcc: 'undetermined', alert: false, settingsOpen: false, relaunching: false, grantNeedsRelaunch: false },
+        ob: { step: 'wake', gen: st.ob.gen + 1, gathered: false, current: 'mac', resumed: false, permission: 'undetermined', needsRelaunch: false, completion: null, moved: false, waitHint: false },
+        run: { t0: performance.now(), firstSound: 0, aha: 0 }, ui: { over: null, held: false, drop: { title: false, actions: false } } }));
+      Audio.moveTo('mac', 1);
+      persist();
+      Engine.start();
+    },
+    connect(uid = 'airpods') {
+      const s = get();
+      if (s.sys.outputs.includes(uid)) return;
+      setPart('sys', { outputs: [...s.sys.outputs, uid] });
+      Audio.rest(layout());
+      // Device appears (MOTION.md): rises 4u into place + `arrive`, from the device itself.
+      if (['carry', 'landed', 'meet'].includes(s.ob.step)) setTimeout(() => Audio.arrive(uid), 80);
+    },
+    disconnect(uid) {
+      const s = get();
+      if (uid === 'mac' || !s.sys.outputs.includes(uid)) return;
+      setPart('sys', { outputs: s.sys.outputs.filter((u) => u !== uid) });
+      if (s.ob.current === uid) { setPart('ob', { current: 'mac' }); Audio.moveTo('mac', 200); }
+      Audio.rest(layout());
+    },
+  };
+  return api;
+})();
+/* Resume effects after a relaunch-style page reload. */
+setTimeout(() => { const st = get().ob.step; Engine.start(); if (st === 'permissionDenied' || st === 'awaitingPermission') Ctl.go(st, { resumed: true }); }, 0);
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 7. ANIMATION STORYBOARDS
+ * ═════════════════════════════════════════════════════════════════════════ */
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene 0 "Wake" (browser only: autoplay rule)
+ *   0 = window shown. In the Mac app this scene is skipped and
+ *   "A sound appears" starts with the window.
+ *
+ *    0ms   window clears in, scale .97 → 1 (settle)
+ *  200ms   the Mac rises 8pt → 0 (settle)
+ *  500ms   a dormant glass bead fades in above it, frosted, unlit
+ *  900ms   "Click to listen" fades in under the bead
+ *  click   bead is struck: one ring leaves it, frost clears, light
+ *          comes on                                [D6 glass bell]
+ * ───────────────────────────────────────────────────────── */
+const WAKE_TIMING = {
+  mac:   200,   // the Mac rises in
+  bead:  500,   // dormant bead fades in
+  hint:  900,   // "Click to listen"
+};
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scenes 1–2 "A sound appears" + "Devices"
+ *   0 = the strike (click). Sound is real from 0ms.
+ *
+ *    0ms   ring expands 1 → 2.4, fades (600ms); frost → clear (fade)
+ *  300ms   the loop starts on the next beat; the orb breathes with
+ *          its own envelope (AnalyserNode RMS → scale, light)
+ *  500ms   "This is a sound." (fade, rises 4pt)
+ * 1500ms   "Pick it up." (fade)
+ * 2600ms   other devices float in: rise 16pt → 0 + fade, stagger
+ *          120ms (settle). Grabbing earlier brings them in at once
+ * 9000ms   no grab yet: the orb hops 6pt once (bounce). Never again
+ * ───────────────────────────────────────────────────────── */
+const MEET_TIMING = {
+  ring:     0,      // strike ring
+  title:    500,    // "This is a sound."
+  sub:      1500,   // "Pick it up."
+  devices:  2600,   // devices float in
+  nudge:    9000,   // one invitation hop if untouched
+};
+const MEET = { ringScale: 2.4, ringMs: 600, deviceRise: 16, deviceStagger: 0.12 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene 3 "Pick it up" (direct manipulation)
+ *
+ *  grab     orb squashes (sx 1+s, sy 1−s), lifts 10pt; caustic
+ *           drifts down and blurs; sound: low-pass 18k → 2.2k,
+ *           level ×0.82 over 120ms (it's in your hand)
+ *  carry    spring follow (k 320, c 24, m 1.25: it has mass);
+ *           stretch along velocity; pan follows x (stage = stereo)
+ *  near     devices within 104pt lean toward the orb ≤7°, frost
+ *           thins (tint ∝ proximity), name brightens
+ *  snap     inside 52pt: magnetic pull 55%, device glows   [tick]
+ *  release  off-target: settles home (settle), filter opens
+ *  drop     → "Drop" timeline (DialKit, below)
+ *  keys     ←/→ carries between devices, Return drops, Esc cancels
+ * ───────────────────────────────────────────────────────── */
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — "Drop" (the hero; DialKit timeline)
+ *   0 = pointer released over a different device.
+ *
+ *    0ms   orb leaves the hand: flight to the device's rest point,
+ *          hop 14pt up then down (300ms)          [whoosh, panned]
+ *  300ms   LAND: orb squash (bounce); device jelly + receive motion
+ *          (cups squeeze / woofer pushes / arcs light / base flexes),
+ *          glint sweeps from the side the sound came from
+ *          [ping + device landing chime + loop crossfades 80ms]
+ *  300ms   device backlight blooms (600ms)
+ *  420ms   "Hear that?" / "Now it plays on AirPods Pro."
+ * 1100ms   Continue appears (you can keep carrying it)
+ * ───────────────────────────────────────────────────────── */
+const DROP_TIMING = { land: 0.30, title: 0.42, actions: 1.10, settled: 1.20 };
+const EASE_OUT = [0.16, 1, 0.3, 1];
+const DROP_TIMELINE = {
+  duration: 1.6,
+  orb: {
+    flight: { at: 0, duration: DROP_TIMING.land, from: { p: 0 }, to: { p: 1 }, transition: { type: 'easing', duration: DROP_TIMING.land, ease: [0.3, 0, 0.2, 1] } },
+    hop:    { at: 0, from: { y: 0 }, steps: [
+              { duration: 0.14, to: { y: -14 }, transition: { type: 'easing', duration: 0.14, ease: [0, 0, 0.58, 1] } },
+              { duration: 0.16, to: { y: 0 }, transition: { type: 'easing', duration: 0.16, ease: [0.42, 0, 1, 1] } } ] },
+    squash: { at: DROP_TIMING.land, from: { s: 0 }, steps: [
+              { duration: 0.05, to: { s: 1 }, transition: { type: 'easing', duration: 0.05, ease: [0, 0, 0.58, 1] } },
+              { duration: 0.5, to: { s: 0 }, transition: TOKENS.bounce } ] },
+  },
+  device: {
+    receive: { at: DROP_TIMING.land, duration: 0.55, from: { r: 0 }, to: { r: 1 }, transition: { type: 'easing', duration: 0.55, ease: [0, 0, 1, 1] } },
+    glint:   { at: DROP_TIMING.land, duration: 0.42, from: { g: 0 }, to: { g: 1 }, transition: { type: 'easing', duration: 0.42, ease: [0, 0, 1, 1] } },
+    jelly:   { at: DROP_TIMING.land, from: { s: 0 }, steps: [
+               { duration: 0.06, to: { s: 1 }, transition: { type: 'easing', duration: 0.06, ease: [0, 0, 0.58, 1] } },
+               { duration: 0.5, to: { s: 0 }, transition: TOKENS.bounce } ] },
+    bloom:   { at: DROP_TIMING.land, duration: 0.6, from: { tint: 0 }, to: { tint: 1 }, transition: { type: 'easing', duration: 0.6, ease: [0.42, 0, 0.58, 1] } },
+  },
+  marks: {
+    cueWhoosh: { at: 0, duration: 0 },                      // sound: whoosh starts (its ping is 300ms in)
+    land:      { at: DROP_TIMING.land, duration: 0 },       // sound: ping + landing chime + loop crossfade
+    title:     { at: DROP_TIMING.title, duration: 0 },      // "Hear that?"
+    actions:   { at: DROP_TIMING.actions, duration: 0 },    // Continue
+    settled:   { at: DROP_TIMING.settled, duration: 0 },    // engine hands the orb back to physics
+  },
+};
+/* What the drop renders when it is not being played */
+const DROP_IDLE = { p: 1, hop: 0, squash: 0, receive: 1, glint: 0, jelly: 0, bloom: 1, land: true, title: true, actions: true, settled: true };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene 4 "Every app can do this"
+ *   0 = Continue.
+ *
+ *    0ms   title → "Not one or the other. Both."
+ *  120ms   the orb splits into three app orbs: they fan out
+ *          (−40/0/+40pt) from it (bounce), stagger 60ms
+ *  700ms   each flies to its own device (settle), stagger 120ms;
+ *          its voice of the melody crossfades there as it lands
+ *          (300ms). Bass, tune and sparkle now play on different
+ *          devices — audible in headphones
+ *  700ms+  each bead becomes the real app icon as it lands (Music,
+ *          Zoom, Chrome, exported from this Mac), fade 300ms
+ *  900ms   "macOS plays everything in one place. SoundSplit lets each
+ *          app choose its own — and remembers it next time."
+ * 2600ms   → One permission (same stage)
+ * ───────────────────────────────────────────────────────── */
+const EVERY_TIMING = {
+  title:   0,      // title swaps
+  split:   120,    // orb splits into app orbs
+  travel:  700,    // app orbs fly to their devices
+  sub:     900,    // second line
+  ask:     2600,   // permission framing
+};
+const EVERY = { fan: 54, stagger: 0.06, travelStagger: 0.12, voiceFade: 300 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene 4b "One permission" → Wait → Recover
+ *
+ *    0ms   app orbs dim to 70%, frost thickens (they're waiting)
+ *   60ms   frosted lock drops in from −8pt (snap)
+ *  120ms   "One permission." + one sentence + Continue (fade)
+ *  Continue → system alert; stage dims to 55% except the lock;
+ *          the loop ducks to 45%; "macOS is asking." bottom edge;
+ *          keyhole breathes (pending loop, 1.4s)
+ * 5000ms   hint "Don't see it? It may be behind this window."
+ *  deny    frost thickens, tint drains cool. No shake, no sound.
+ *          A picture of the one switch + "Open System Settings"
+ *  grant   switch flips (snap) → unlock storyboard
+ * ───────────────────────────────────────────────────────── */
+const ASK_TIMING = { lock: 60, copy: 120 };
+const WAIT = { dim: 0.55, orbDim: 0.7 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Unlock (MOTION.md lock, granted)
+ *    0ms   key turns: body dips 1pt (60ms)
+ *   60ms   shackle lifts 5u (snap), swings −22° (settle) [latch.on]
+ *  380ms   lock fades, scale .9 (fade)
+ *  700ms   → It lives here
+ * ───────────────────────────────────────────────────────── */
+const UNLOCK_TIMING = { shackle: 60, dissolve: 380, handoff: 700 };
+
+/* ─────────────────────────────────────────────────────────
+ * ANIMATION STORYBOARD — Scene 5 "It lives here"
+ *   0 = granted (or Skip-free finish).
+ *
+ *    0ms   app orbs gather into one orb at centre (settle); all
+ *          voices crossfade back together (300ms)
+ *  450ms   the orb flies up-right into the menu bar along an arc
+ *          (700ms, ease in-out), shrinking 46 → 8pt; the loop
+ *          fades out over the flight (1.2s)
+ * 1150ms   it lands: the status item appears as the forking-wave
+ *          mark, scale .6 → 1 (bounce); one pulse runs along the
+ *          wave into both branches (600ms, first launch only)
+ * 1500ms   the window folds into the popover under the item (settle)
+ * 2100ms   "SoundSplit lives here." + Done
+ * ───────────────────────────────────────────────────────── */
+const LIVES_TIMING = { gather: 0, fly: 450, land: 1150, fold: 1500, callout: 2100 };
+const LIVES = { flightMs: 700, fadeOut: 1.2, endSize: 8 };
+const POP = { w: 320, h: 214 };
+
+/* Storyboard stage hook: a single integer drives a scene's entrance. */
+function useStage(timing, trigger, skip) {
+  const keys = Object.values(timing);
+  const [stage, setStage] = useState(skip ? keys.length : 0);
+  useEffect(() => {
+    if (trigger == null) { setStage(0); return; }
+    if (skip) { setStage(keys.length); return; }
+    setStage(0);
+    const timers = keys.map((ms, i) => setTimeout(() => setStage(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [trigger, skip]);
+  return stage;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 8. GLASS ICONS — the shipped layered Glass SVGs, styled with the
+ *    GlassMaterial tokens. Tint (backlight), glint and parts are driven by
+ *    CSS variables, so the engine never re-renders React per frame.
+ * ═════════════════════════════════════════════════════════════════════════ */
+let glassSeq = 0;
+const NS = 'http://www.w3.org/2000/svg';
+function buildGlass(name) {
+  const tpl = document.getElementById(`svg-${name}`);
+  if (!tpl) return '<svg viewBox="0 0 48 48"></svg>';
+  const n = ++glassSeq, id = (s) => `gl${n}${s}`;
+  const svg = new DOMParser().parseFromString(tpl.innerHTML, 'image/svg+xml').documentElement;
+  svg.querySelector('title')?.remove();
+  svg.setAttribute('aria-hidden', 'true');
+  const defs = document.createElementNS(NS, 'defs');
+  defs.innerHTML = `
+    <linearGradient id="${id('b')}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" style="stop-color:var(--g-body-0)"/><stop offset="1" style="stop-color:var(--g-body-1)"/></linearGradient>
+    <linearGradient id="${id('t')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g-tube-0)"/><stop offset=".55" style="stop-color:var(--g-tube-1)"/><stop offset="1" style="stop-color:var(--g-tube-2)"/></linearGradient>
+    <radialGradient id="${id('k')}" cx=".5" cy=".5" r=".75"><stop offset="0" style="stop-color:var(--tint-hi)"/><stop offset="1" style="stop-color:var(--tint-lo)"/></radialGradient>
+    <linearGradient id="${id('kt')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tint-hi)"/><stop offset="1" style="stop-color:var(--tint-lo)"/></linearGradient>
+    <linearGradient id="${id('r')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-spec)"/><stop offset=".34" style="stop-color:var(--g-spec);stop-opacity:0"/><stop offset=".78" style="stop-color:var(--g-spec);stop-opacity:0"/><stop offset="1" style="stop-color:var(--g-spec);stop-opacity:.6"/></linearGradient>
+    <linearGradient id="${id('gl')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="${id('sh')}" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.1"/></filter>`;
+  const mask = document.createElementNS(NS, 'mask');
+  mask.setAttribute('id', id('m')); mask.setAttribute('maskUnits', 'userSpaceOnUse');
+  ['x', 'y'].forEach((a) => mask.setAttribute(a, '-4')); ['width', 'height'].forEach((a) => mask.setAttribute(a, '56'));
+  defs.appendChild(mask);
+  svg.insertBefore(defs, svg.firstChild);
+  const after = (el, node) => el.parentNode.insertBefore(node, el.nextSibling);
+  const clone = (el, attrs, cls) => { const c = el.cloneNode(false); c.removeAttribute('data-layer'); for (const [k, v] of Object.entries(attrs)) c.setAttribute(k, v); if (cls) c.setAttribute('class', cls); return c; };
+  for (const g of svg.querySelectorAll('g[id]')) {
+    const part = g.id; g.removeAttribute('id'); g.setAttribute('data-part', part);
+    const a = g.getAttribute('data-anchor'); if (a) { const [ax, ay] = a.split(' '); g.style.transformOrigin = `${ax}px ${ay}px`; }
+  }
+  for (const el of [...svg.querySelectorAll('[data-layer]')]) {
+    const layer = el.getAttribute('data-layer');
+    const part = el.closest('[data-part]')?.getAttribute('data-part') || 'x';
+    const tintStyle = `opacity:max(var(--tint,0), var(--pg-${part},0))`;
+    const noTint = el.closest('[data-tint="none"]');
+    if (layer === 'body') {
+      el.setAttribute('fill', `url(#${id('b')})`);
+      let last = el;
+      if (!noTint) { const t = clone(el, { fill: `url(#${id('k')})`, style: tintStyle }, 'tint'); after(last, t); last = t; }
+      const rim = clone(el, { fill: 'none', stroke: `url(#${id('r')})`, 'stroke-width': '1.3' }); after(last, rim); last = rim;
+      const line = clone(el, { fill: 'none', style: 'stroke:var(--g-line)', 'stroke-width': '.5' }); after(last, line);
+      mask.appendChild(clone(el, { fill: '#fff' }));
+    } else if (layer === 'tube') {
+      const w = +(el.getAttribute('stroke-width') || 4);
+      const base = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      el.parentNode.insertBefore(clone(el, { ...base, style: 'stroke:var(--g-line)', 'stroke-width': (w + 0.5).toFixed(2) }), el);
+      Object.entries({ ...base, stroke: `url(#${id('t')})` }).forEach(([k, v]) => el.setAttribute(k, v));
+      let last = el;
+      if (!noTint) { const t = clone(el, { ...base, stroke: `url(#${id('kt')})`, style: tintStyle }, 'tint'); after(last, t); last = t; }
+      const spec = clone(el, { ...base, style: 'stroke:var(--g-spec)', 'stroke-width': (w * 0.26).toFixed(2), transform: `translate(-.15 ${(-w * 0.24).toFixed(2)})`, opacity: '.9' });
+      after(last, spec);
+      mask.appendChild(clone(el, { ...base, stroke: '#fff' }));
+    } else if (layer === 'detail') {
+      const tone = el.getAttribute('data-tone');
+      el.setAttribute('style', tone === 'amber' ? 'fill:var(--g-amber)' : 'fill:var(--g-ink);opacity:.78');
+    } else if (layer === 'highlight') {
+      el.setAttribute('fill', 'none'); el.setAttribute('style', 'stroke:var(--g-spec)'); el.setAttribute('stroke-linecap', 'round');
+    } else if (layer === 'shadow') {
+      el.setAttribute('style', 'fill:var(--g-shadow)'); el.setAttribute('filter', `url(#${id('sh')})`);
+    }
+  }
+  // Arrival glint: a specular band sweeping across the glass only (masked by the silhouette).
+  const gg = document.createElementNS(NS, 'g'); gg.setAttribute('mask', `url(#${id('m')})`);
+  gg.innerHTML = `<rect class="glint" x="-8" y="-4" width="12" height="56" fill="url(#${id('gl')})" style="transform:translateX(calc(var(--glintx, -20) * 1px)) skewX(-14deg);opacity:var(--glinto,0)"/>`;
+  svg.appendChild(gg);
+  return svg.outerHTML;
+}
+function GlassIcon({ name, size = 84 }) {
+  const markup = useMemo(() => ({ __html: buildGlass(name) }), [name]);
+  return html`<span style=${{ display: 'block', width: size, height: size }} dangerouslySetInnerHTML=${markup} />`;
+}
+const accentOf = (dev, dark) => dev.accent[dark ? 1 : 0];
+const isDark = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 9. ORB ENGINE — one rAF loop owns the orb, its caustic, the device
+ *    lean/glow and the app orbs' breath. It writes transforms and CSS
+ *    variables directly (no React render per frame) and sleeps when the
+ *    page is hidden or nothing is moving or sounding.
+ * ═════════════════════════════════════════════════════════════════════════ */
+const Engine = (() => {
+  const el = { orb: null, caustic: null, devices: new Map(), minis: new Map() };
+  const o = { x: 320, y: 264, vx: 0, vy: 0, tx: 320, ty: 264, lift: 0, liftV: 0, sq: 0, sqV: 0, lvl: 0, wake: 0, opacity: 1 };
+  let mode = 'rest';   // rest | held | key | drop | hidden
+  let raf = 0, last = 0, running = false;
+  let pointer = { x: 0, y: 0 }, grab = { x: 0, y: 0 }, keyIndex = 0, snapped = null, release = { x: 0, y: 0 }, origin = 'mac';
+  let drop = null;        // { uid, from, dir, live }  live = latest timeline sample
+  let simulate = null;    // scripted drag path
+  const dropLive = { ...DROP_IDLE };
+  const lv = { melody: 0, bass: 0, sparkle: 0 };
+  let orbOpacity = 1;
+  const rm = () => get().scenario.reduceMotion;
+  const SNAP_CORE = 0.62;   // inside this share of the radius the orb is "over" a device
+
+  function anchorFor(uid) { const s = slotOf(uid); return s ? anchorOf(s) : { x: 320, y: STAGE.deviceY - STAGE.orbAbove }; }
+  function devicesNear(x, y) {
+    let best = null, bestD = Infinity;
+    for (const s of layout()) { const a = anchorOf(s); const d = Math.hypot(x - a.x, y - a.y); if (d < bestD) { bestD = d; best = { slot: s, a, d }; } }
+    return best;
+  }
+  const stats = { frames: 0, ms: 0, since: performance.now() };
+  // Write a style only when it changes: no style recalc for values that stand still.
+  const setVar = (node, k, v) => { const c = node.__v || (node.__v = {}); if (c[k] !== v) { c[k] = v; node.style.setProperty(k, v); } };
+  const setStyle = (node, k, v) => { const c = node.__s || (node.__s = {}); if (c[k] !== v) { c[k] = v; node.style[k] = v; } };
+  function frame(now) {
+    raf = 0;
+    const t0 = performance.now();
+    // Real elapsed time (capped), integrated in fixed 1/120 s substeps: the physics keeps real time
+    // even when frames are throttled (hidden pane, slow machine).
+    const dt = Math.min(0.1, last ? (now - last) / 1000 : 1 / 60); last = now;
+    const SUB = 1 / 120, steps = Math.max(1, Math.ceil(dt / SUB)), h = dt / steps;
+    const s = get();
+    const step = s.ob.step;
+    const reduce = rm();
+    // Level: MeterTiming (60ms attack, 300ms release) applied to the real envelope.
+    for (const r of ROLES) lv[r] = Audio.level(r);
+    const raw = clamp(Math.hypot(lv.melody, lv.bass, lv.sparkle));
+    o.lvl += (raw - o.lvl) * (1 - Math.exp(-dt / (raw > o.lvl ? 0.06 : 0.3)));
+    o.wake += ((step === 'wake' ? 0 : 1) - o.wake) * (1 - Math.exp(-dt / 0.08));
+
+    if (simulate) {
+      simulate.t += dt;
+      const u = clamp(simulate.t / simulate.dur);
+      const e = ease.inOut(u);
+      pointer = { x: lerp(simulate.from.x, simulate.to.x, e), y: lerp(simulate.from.y, simulate.to.y, e) - Math.sin(Math.PI * u) * 40 };
+      if (u >= 1) { const sim = simulate; simulate = null; setTimeout(() => api.release(), 120); }
+    }
+
+    // Targets
+    let target = anchorFor(s.ob.current);
+    let near = null;
+    if (mode === 'held' || mode === 'key') {
+      if (mode === 'held') target = { x: pointer.x - grab.x, y: pointer.y - grab.y };
+      else target = anchorOf(layout()[keyIndex] || layout()[0]);
+      near = devicesNear(target.x, target.y);
+      if (mode === 'held' && near && near.d < P.snapRadius) {
+        const pull = P.pull * Math.pow(1 - near.d / P.snapRadius, 2);
+        target = { x: lerp(target.x, near.a.x, pull), y: lerp(target.y, near.a.y, pull) };
+      }
+      const nowSnapped = near && near.d < P.snapRadius * SNAP_CORE ? near.slot.uid : null;
+      if (nowSnapped !== snapped) {
+        snapped = nowSnapped;
+        setPart('ui', { over: snapped });
+        if (snapped && P.haptic) Audio.tick(snapped);   // haptic stand-in (.alignment on the Mac)
+      }
+      Audio.pan(o.x);
+    }
+    o.tx = target.x; o.ty = target.y;
+
+    if (mode === 'drop' && drop) {
+      const L = drop.live;
+      const a = anchorFor(drop.uid);
+      if (reduce) { o.x = a.x; o.y = a.y; }
+      else { o.x = lerp(drop.from.x, a.x, L.p); o.y = lerp(drop.from.y, a.y, L.p) + L.hop; }
+      o.vx = 0; o.vy = 0;
+      o.sq = L.squash;    // landing: wide and short
+      if (L.settled) { mode = 'rest'; drop = null; }
+    } else if (reduce && mode !== 'rest') {
+      o.x = o.tx; o.y = o.ty; o.vx = o.vy = 0;
+    } else {
+      const { stiffness: k, damping: c, mass: m } = P.carry;
+      const kk = mode === 'rest' ? 240 : k, cc = mode === 'rest' ? 26 : c;
+      for (let i = 0; i < steps; i++) {
+        o.vx += ((-kk * (o.x - o.tx) - cc * o.vx) / m) * h;
+        o.vy += ((-kk * (o.y - o.ty) - cc * o.vy) / m) * h;
+        o.x += o.vx * h; o.y += o.vy * h;
+      }
+    }
+    // Lift and squash springs (bounce-like, ζ≈.55)
+    const liftTarget = mode === 'held' || mode === 'key' ? 1 : 0;
+    for (let i = 0; i < steps; i++) {
+      o.liftV += (-180 * (o.lift - liftTarget) - 18 * o.liftV) * h; o.lift += o.liftV * h;
+      if (mode !== 'drop') { o.sqV += (-420 * o.sq - 16 * o.sqV) * h; o.sq += o.sqV * h; }
+    }
+
+    // Write the orb
+    if (el.orb) {
+      const r = P.orb / 2;
+      const speed = Math.hypot(o.vx, o.vy);
+      const st = reduce ? 0 : Math.min(P.stretch, speed / 2600);
+      const ang = Math.atan2(o.vy, o.vx) * 180 / Math.PI;
+      const b = 1 + P.breath * o.lvl * o.wake;
+      const sq = reduce ? 0 : o.sq * P.squash;   // + = wide and short (grab, landing)
+      const liftPx = reduce ? 0 : o.lift * P.liftPx;
+      setStyle(el.orb, 'transform', `translate(${(o.x - r).toFixed(2)}px, ${(o.y - r - liftPx).toFixed(2)}px) rotate(${ang.toFixed(1)}deg) scale(${(1 + st).toFixed(4)}, ${(1 - st * 0.6).toFixed(4)}) rotate(${(-ang).toFixed(1)}deg) scale(${((1 + sq) * b).toFixed(3)}, ${((1 - sq) * b).toFixed(3)})`);
+      setVar(el.orb, '--lvl', o.lvl.toFixed(2));
+      setVar(el.orb, '--wake', o.wake.toFixed(2));
+      setVar(el.orb, '--orb', `${P.orb}px`);
+      if (el.caustic) {
+        // Light that passed through the glass, pooled on the device below; it lets go when lifted.
+        const k = 1 + o.lift * 0.6;
+        setStyle(el.caustic, 'transform', `translate(${(o.x - 30).toFixed(1)}px, ${(o.y + r + 2).toFixed(1)}px) scale(${k.toFixed(3)}, ${k.toFixed(3)})`);
+        setStyle(el.caustic, 'opacity', ((0.3 + o.lvl * 0.7) * o.wake * clamp(1 - o.lift * 1.3) * getComputedOpacity()).toFixed(2));
+      }
+    }
+    // Devices: lean, proximity tint, live backlight, drop receive.
+    for (const [uid, host] of el.devices) {
+      if (!host.isConnected) { el.devices.delete(uid); continue; }
+      const slot = slotOf(uid); if (!slot) continue;
+      const a = anchorOf(slot);
+      const holding = mode === 'held' || mode === 'key';
+      const d = Math.hypot(o.x - a.x, o.y - a.y);
+      const prox = holding ? clamp(1 - d / P.snapRadius) : 0;
+      const isHome = uid === (drop ? drop.uid : s.ob.current) && !s.ob.split;
+      const lean = reduce ? 0 : clamp((o.x - slot.x) / P.snapRadius, -1, 1) * P.leanDeg * prox;
+      let tint = prox * P.glow + (snapped === uid ? 0.2 : 0);
+      if (isHome && !holding) tint = Math.max(tint, (0.18 + 0.5 * o.lvl) * o.wake);
+      if (s.ob.split) tint = Math.max(tint, splitTint(uid));
+      let jelly = 0, glintx = -20, glinto = 0;
+      if (drop && drop.uid === uid) {
+        const L = drop.live;
+        tint = Math.max(tint, L.bloom * (0.18 + 0.5 * o.lvl));
+        if (!reduce) {
+          jelly = L.jelly;
+          const g = L.glint;
+          glintx = drop.dir > 0 ? lerp(-14, 52, g) : lerp(52, -14, g);
+          glinto = g > 0 && g < 1 ? Math.sin(Math.PI * g) * 0.95 : 0;
+          receive(host, DEVICES[uid].kind, L.receive);
+        }
+      }
+      setVar(host, '--lean', lean.toFixed(1));
+      setVar(host, '--lift', (prox * (reduce ? 0 : 1)).toFixed(2));
+      setVar(host, '--prox', prox.toFixed(2));
+      setVar(host, '--tint', clamp(tint).toFixed(2));
+      setVar(host, '--jelly', jelly.toFixed(3));
+      setVar(host, '--glintx', glintx.toFixed(1));
+      setVar(host, '--glinto', glinto.toFixed(2));
+    }
+    for (const [role, node] of el.minis) { if (!node.isConnected) { el.minis.delete(role); continue; } setVar(node, '--lvl', lv[role].toFixed(2)); }
+
+    const moving = mode !== 'rest' || Math.hypot(o.vx, o.vy) > 0.5 || Math.abs(o.liftV) > 0.01 || Math.abs(o.sqV) > 0.01 || Math.abs(o.x - o.tx) > 0.3;
+    stats.frames++; stats.ms += performance.now() - t0;
+    if (running && (moving || Audio.st.running || o.lvl > 0.002) && !document.hidden) raf = requestAnimationFrame(frame);
+    else last = 0;
+  }
+  function getComputedOpacity() { return orbOpacity; }
+  function splitTint(uid) {
+    const map = Audio.st.assign; if (!map) return 0;
+    let t = 0; for (const r of ROLES) if (map[r] === uid) t = Math.max(t, 0.18 + 0.5 * lv[r]);
+    return t;
+  }
+  /* "Device receives sound" (MOTION.md): the part that emits sound reacts once, the way that object would. */
+  const impulse = (r) => (r <= 0 || r >= 1 ? 0 : Math.exp(-4.2 * r) * Math.sin(2 * Math.PI * 1.5 * r));
+  function receive(host, kind, r) {
+    const i = impulse(r);
+    const part = (p) => host.querySelector(`[data-part="${p}"]`);
+    if (kind === 'headphones') { part('cup-l')?.style.setProperty('transform', `translateX(${(i * 1.4).toFixed(3)}px)`); part('cup-r')?.style.setProperty('transform', `translateX(${(-i * 1.4).toFixed(3)}px)`); }
+    if (kind === 'display') part('screen')?.style.setProperty('transform', `scale(${(1 + 0.03 * i).toFixed(4)})`);   // the most modest
+    if (kind === 'builtIn') part('base')?.style.setProperty('transform', `scaleX(${(1 + 0.04 * i).toFixed(4)})`);
+    if (kind === 'airPlay') {
+      const bump = (u) => (u <= 0 || u >= 0.5 ? 0 : Math.sin(Math.PI * u / 0.5));
+      host.style.setProperty('--pg-arc-1', bump(r).toFixed(3));
+      host.style.setProperty('--pg-arc-2', bump(r - 0.08).toFixed(3));
+    }
+  }
+  function kick() { if (running && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  const api = {
+    dropLive,
+    /** Main-thread cost of the engine: frames and ms since the last reset. */
+    stats() { const t = (performance.now() - stats.since) / 1000; const r = { fps: +(stats.frames / t).toFixed(1), msPerFrame: +(stats.ms / Math.max(1, stats.frames)).toFixed(3), busyPct: +(stats.ms / 10 / t).toFixed(2) }; stats.frames = 0; stats.ms = 0; stats.since = performance.now(); return r; },
+    get mode() { return mode; },
+    get pos() { return { x: o.x, y: o.y }; },
+    get level() { return o.lvl; },
+    attachOrb(node, caustic) { el.orb = node; el.caustic = caustic; if (node) { const a = anchorFor(get().ob.current); o.x = o.tx = a.x; o.y = o.ty = a.y; o.vx = o.vy = 0; mode = 'rest'; node.style.transform = `translate(${a.x - P.orb / 2}px, ${a.y - P.orb / 2}px)`; } running = true; kick(); },
+    /** One invitation hop if the orb is untouched (once, never looped). */
+    nudge() { if (mode === 'rest' && !rm()) { o.vy = -260; kick(); } },
+    attachDevice(uid, node) { if (node) el.devices.set(uid, node); kick(); },
+    setOrbOpacity(v) { orbOpacity = v; kick(); },
+    attachMini(role, node) { if (node) el.minis.set(role, node); },
+    start() { running = true; kick(); },
+    get running() { return running; },
+    stop() { running = false; mode = 'rest'; simulate = null; drop = null; snapped = null; },
+    kick,
+    /* Pointer carry */
+    grab(px, py) {
+      if (!['meet', 'carry', 'landed'].includes(get().ob.step)) return false;
+      if (mode === 'drop') { mode = 'rest'; drop = null; }
+      origin = get().ob.current;
+      pointer = { x: px, y: py }; grab = { x: px - o.x, y: py - o.y };
+      mode = 'held'; snapped = origin;
+      o.sq = 1; o.sqV = 0;   // grab squash
+      Audio.carry(true, { cutoff: P.liftCutoff, dip: P.liftDip });
+      setPart('ui', { held: true, over: origin });
+      Ctl.devicesIn();
+      running = true; kick();
+      return true;
+    },
+    move(px, py) { pointer = { x: px, y: py }; },
+    release() {
+      if (mode !== 'held' && mode !== 'key') return;
+      const target = snapped;
+      setPart('ui', { held: false, over: null });
+      Audio.carry(false);
+      if (target && target !== get().ob.current) { api.dropOn(target); return; }
+      // Back home: happy bounce (one overshoot), filter opens. Sound didn't move, so no cue.
+      mode = 'rest'; snapped = null;
+      o.sq = 0.9; o.sqV = 0;
+      Audio.rest(layout());
+      if (target === get().ob.current) Ctl.landedHome?.();
+      kick();
+    },
+    cancel() { if (mode === 'held' || mode === 'key') { mode = 'rest'; snapped = null; setPart('ui', { held: false, over: null }); Audio.carry(false); Audio.rest(layout()); kick(); } },
+    /* Keyboard carry: ←/→ between devices, Return drops, Esc cancels */
+    keyStep(dir) {
+      if (!['meet', 'carry', 'landed'].includes(get().ob.step)) return null;
+      Ctl.devicesIn();   // picking it up brings the devices in first, so the arrows know where they are
+      const L = layout();
+      if (mode !== 'key') {
+        if (mode === 'drop') { mode = 'rest'; drop = null; }
+        keyIndex = Math.max(0, L.findIndex((s) => s.uid === get().ob.current));
+        mode = 'key'; o.sq = 0.7;
+        Audio.carry(true, { cutoff: P.liftCutoff, dip: P.liftDip });
+        setPart('ui', { held: true });
+        Ctl.devicesIn();
+      }
+      keyIndex = (keyIndex + dir + L.length) % L.length;
+      snapped = L[keyIndex].uid;
+      setPart('ui', { over: snapped });
+      if (P.haptic) Audio.tick(snapped);
+      kick();
+      return L[keyIndex].uid;
+    },
+    /** The drop event: whoosh + landing are scheduled from the tuned timeline marks (real event, not the playhead). */
+    dropOn(uid) {
+      const from = { x: o.x, y: o.y - o.lift * P.liftPx };
+      const a = anchorFor(uid);
+      drop = { uid, from, dir: Math.sign(a.x - from.x) || 1, live: dropLive };
+      mode = 'drop'; snapped = null;
+      Director.play(uid, from);
+      kick();
+    },
+    simulateDrag(toUid) {
+      const s = get();
+      const to = slotOf(toUid); if (!to || !['meet', 'carry', 'landed'].includes(s.ob.step)) return;
+      const a = anchorOf(to);
+      api.grab(o.x, o.y);
+      simulate = { t: 0, dur: 1.5, from: { x: o.x, y: o.y }, to: { x: a.x + 6, y: a.y + 4 } };
+    },
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { Audio.suspendForHidden(); }
+    else { Audio.resumeIfWanted(); kick(); }
+  });
+  return api;
+})();
+
+/* The drop director: owns the DialKit timeline. Set by <DropDirector/>. */
+const Director = { play: () => {} };
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 10. THE WINDOW — one continuous stage.
+ * ═════════════════════════════════════════════════════════════════════════ */
+function DropDirector() {
+  // TODO(production): DialKit's clip.current values are the scrubbable authoring preview.
+  // Replace them with the equivalent SwiftUI/Core Animation choreography (orb: CASpringAnimation;
+  // device receive: GlassMotion poses) using the tuned timings, then remove useDialTimeline and <DialTimeline />.
+  const tl = useDialTimeline('Drop', DROP_TIMELINE, { id: 'soundsplit-drop-v2', autoplay: false });
+  const [armed, setArmed] = useState(false);
+  window.__drop = tl;
+  // Sample every render (DialKit re-renders this tiny component per frame while playing).
+  const L = armed ? {
+    p: tl.orb.flight.current.p, hop: tl.orb.hop.current.y, squash: tl.orb.squash.current.s,
+    receive: tl.device.receive.current.r, glint: tl.device.glint.current.g, jelly: tl.device.jelly.current.s, bloom: tl.device.bloom.current.tint,
+    land: tl.marks.land.started, title: tl.marks.title.started, actions: tl.marks.actions.started, settled: tl.marks.settled.started,
+  } : DROP_IDLE;
+  Object.assign(Engine.dropLive, L);
+  useEffect(() => {
+    const d = get().ui.drop;
+    if (d.title !== L.title || d.actions !== L.actions) setPart('ui', { drop: { title: L.title, actions: L.actions } });
+    Engine.kick();
+  });
+  Director.play = (uid, from) => {
+    const rm = get().scenario.reduceMotion;
+    const a = anchorOf(slotOf(uid));
+    if (!rm) Object.assign(Engine.dropLive, { p: 0, hop: 0, squash: 0, receive: 0, glint: 0, jelly: 0, bloom: 0, land: false, title: false, actions: false, settled: false });
+    setPart('ui', { drop: { title: rm, actions: rm } });
+    setArmed(true);
+    if (rm) tl.seek(DROP_TIMELINE.duration); else tl.replay();
+    // Sound is attached to the real drop, scheduled at the timeline's tuned marker times.
+    // Reduce Motion keeps the sound: the whoosh still plays and the move lands on its ping.
+    const at = (sec, fn) => setTimeout(fn, sec * 1000);
+    at(tl.marks.cueWhoosh.at, () => Audio.whoosh(from.x, a.x));
+    at(tl.marks.land.at, () => {
+      Audio.moveTo(uid, P.crossfadeMs);
+      Audio.rest(layout());
+      Audio.chime(uid);
+      Ctl.landed(uid);
+    });
+  };
+  return null;
+}
+
+function OnboardingWindow({ deskRef, statusRef }) {
+  const s = useStore();
+  const { ob, sys, scenario, ui } = s;
+  const step = ob.step;
+  const rm = scenario.reduceMotion;
+  const dark = isDark();
+  const L = layoutOf(sys.outputs, ob.gathered);
+  const one = sys.outputs.length === 1;
+
+  /* Entrance stages (single integers, from the TIMING tables) */
+  const wakeStage = useStage(WAKE_TIMING, step === 'wake' ? `w${ob.gen}` : null, rm || ob.resumed);
+  // Reduce Motion keeps the story's beats (they're content); only travel becomes crossfades.
+  const meetStage = useStage(MEET_TIMING, ['meet'].includes(step) ? `m${ob.gen}` : null, false);
+  const everyStage = useStage(EVERY_TIMING, step === 'everyApp' ? `e${ob.gen}` : null, false);
+  const askStage = useStage(ASK_TIMING, step === 'askPermission' ? `a${ob.gen}` : null, rm || ob.resumed);
+  const livesStage = useStage(LIVES_TIMING, step === 'livesHere' ? `l${ob.gen}` : null, false);
+
+  const devicesShown = ['carry', 'landed', 'everyApp', 'askPermission', 'awaitingPermission', 'permissionDenied', 'livesHere'].includes(step) || (step === 'meet' && meetStage >= 4);
+  const split = ['everyApp', 'askPermission', 'awaitingPermission', 'permissionDenied'].includes(step) && (everyStage >= 2 || step !== 'everyApp');
+  const permissionScene = ['askPermission', 'awaitingPermission', 'permissionDenied'].includes(step);
+
+  /* Scene transitions owned by the storyboards */
+  useEffect(() => { if (step === 'meet' && meetStage >= 4) Ctl.devicesIn(); }, [step, meetStage]);
+  useEffect(() => { if (step === 'everyApp' && everyStage >= 5) Ctl.go('askPermission'); }, [step, everyStage]);
+  useEffect(() => { setPart('ob', { split }); Engine.kick(); }, [split]);
+
+  /* Scene 4 audio: each app orb carries its voice to its own device when it lands. */
+  const assignment = useMemo(() => {
+    const vis = L.map((x) => x.uid);
+    const home = ob.current;
+    const others = vis.filter((u) => u !== home);
+    // tune stays where you put it; bass and sparkle go elsewhere when there is somewhere to go
+    return { melody: home, bass: others[0] || home, sparkle: others[1] || others[0] || home };
+  }, [sys.outputs.join(), ob.current]);
+  const travelled = split && (step !== 'everyApp' || everyStage >= 3);
+  useEffect(() => {
+    if (!travelled) return;
+    const t = setTimeout(() => { if (get().ob.split) Audio.assign(assignment, EVERY.voiceFade); }, rm ? 0 : 320);
+    return () => clearTimeout(t);
+  }, [travelled]);
+
+  /* Scene 5: gather, fly, fade. */
+  useEffect(() => {
+    if (step !== 'livesHere') return;
+    Audio.moveTo(ob.current, 300);
+    const t1 = setTimeout(() => Audio.fadeOut(LIVES.fadeOut), LIVES_TIMING.fly);
+    return () => clearTimeout(t1);
+  }, [step]);
+
+
+  /* Window geometry: the stage window, or the popover under the status item (livesHere fold). */
+  const [deskBox, setDeskBox] = useState({ w: 1000, h: 680 });
+  useLayoutEffect(() => {
+    const r = () => { const d = deskRef.current?.getBoundingClientRect(); if (d) setDeskBox({ w: d.width, h: d.height }); };
+    r(); const ro = new ResizeObserver(r); if (deskRef.current) ro.observe(deskRef.current); return () => ro.disconnect();
+  }, []);
+  const winBox = { x: Math.round((deskBox.w - WIN.w) / 2), y: Math.max(56, Math.round((deskBox.h - WIN.h) / 2) - 10) };
+  const status = statusRef.current?.getBoundingClientRect(), desk = deskRef.current?.getBoundingClientRect();
+  const statusPt = status && desk ? { x: status.left - desk.left + status.width / 2, y: status.top - desk.top + status.height / 2 } : { x: deskBox.w - 160, y: 13 };
+  const folded = step === 'livesHere' && livesStage >= 4;
+  const popBox = { x: clamp(statusPt.x - POP.w / 2, 8, deskBox.w - POP.w - 8), y: 32 };
+  const shown = !['complete'].includes(step) && !sys.relaunching;
+
+  const dim = step === 'awaitingPermission' && !ob.unlocking ? WAIT.dim : 1;
+
+  return html`
+    <${AnimatePresence}>
+    ${shown && html`
+      <${M.div} key=${`win-${ob.gen}`} className="win" role="dialog" aria-label="Welcome to SoundSplit"
+        initial=${{ opacity: 0, scale: rm ? 1 : 0.97, left: winBox.x, top: winBox.y, width: WIN.w, height: WIN.h }}
+        animate=${folded
+          ? { opacity: 1, scale: 1, left: popBox.x, top: popBox.y, width: POP.w, height: POP.h, borderRadius: 14 }
+          : { opacity: 1, scale: 1, left: winBox.x, top: winBox.y, width: WIN.w, height: WIN.h, borderRadius: 20 }}
+        exit=${{ opacity: 0, scale: rm ? 1 : 0.97, transition: TOKENS.fade }}
+        transition=${rm ? TOKENS.rmFade : TOKENS.settle}>
+        <${M.div} className="stage" animate=${{ opacity: folded ? 0 : 1 }} transition=${TOKENS.fade} style=${{ pointerEvents: folded ? 'none' : 'auto' }}>
+          <button className="close" aria-label="Close" onClick=${() => Ctl.close()}></button>
+          <div className="corner"><${SoundToggle} /></div>
+          <${Titles} s=${s} meetStage=${meetStage} everyStage=${everyStage} askStage=${askStage} wakeStage=${wakeStage} livesStage=${livesStage} />
+          <div style=${{ position: 'absolute', inset: 0, opacity: dim, transition: 'opacity .6s ease-in-out' }}>
+            ${L.map((slot, i) => html`<${Device} key=${slot.uid} slot=${slot} index=${i} shown=${slot.uid === 'mac' ? (step !== 'wake' || wakeStage >= 1) : ob.gathered} rm=${rm} dark=${dark} s=${s} />`)}
+            ${one && devicesShown && step !== 'livesHere' && html`<${Ghost} rm=${rm} />`}
+          </div>
+          <${Orb} s=${s} wakeStage=${wakeStage} meetStage=${meetStage} split=${split} livesStage=${livesStage} />
+          ${split && html`<${AppOrbs} s=${s} L=${L} assignment=${assignment} everyStage=${everyStage} dim=${permissionScene ? WAIT.orbDim : 1} />`}
+          ${(permissionScene || ob.unlocking) && step !== 'livesHere' && html`<${Lock} s=${s} askStage=${askStage} />`}
+          ${step === 'permissionDenied' && html`<${DeniedSwitch} granted=${ob.permission === 'granted'} rm=${rm} />`}
+          <${ActionBar} s=${s} meetStage=${meetStage} askStage=${askStage} />
+          <div className="sr" aria-live="polite">${liveText(s)}</div>
+        <//>
+        <${AnimatePresence}>
+          ${folded && html`<${M.div} key="pop" className="pop" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${{ ...TOKENS.fade, delay: rm ? 0 : 0.12 }}><${Popover} s=${s} livesStage=${livesStage} /><//>`}
+        <//>
+      <//>`}
+    <//>
+    ${step === 'livesHere' && html`<${Flyer} s=${s} livesStage=${livesStage} winBox=${winBox} statusPt=${statusPt} />`}`;
+}
+
+function liveText(s) {
+  const { ob, ui } = s;
+  const cur = DEVICES[ob.current]?.name;
+  if (ui.held && ui.over && ui.over !== ob.current) return `Over ${DEVICES[ui.over].name}. Press Return to move the sound here.`;
+  if (ui.held) return `Sound, playing on ${cur}. Use the arrow keys to choose a device.`;
+  if (ob.step === 'landed') return `The sound now plays on ${cur}.`;
+  return '';
+}
+
+function Titles({ s, meetStage, everyStage, askStage, wakeStage, livesStage }) {
+  const { ob, ui, sys } = s;
+  const step = ob.step;
+  const cur = DEVICES[ob.current];
+  let t = { key: 'none', text: '', sub: '' };
+  if (step === 'wake') t = { key: 'wake', text: '', sub: '' };
+  else if (step === 'meet' || step === 'carry') t = { key: 'meet', text: meetStage >= 2 || step === 'carry' ? 'This is a sound.' : '', sub: meetStage >= 3 || step === 'carry' ? 'Pick it up.' : '' };
+  else if (step === 'landed') t = ob.current === 'mac' && sys.outputs.length === 1
+    ? { key: 'home', text: 'This is a sound.', sub: 'Pick it up.' }
+    : { key: `hear-${ob.current}`, text: ui.drop.title ? 'Hear that?' : '', sub: ui.drop.title ? `Now it plays on ${cur.name}.` : '' };
+  else if (step === 'everyApp') t = sys.outputs.length > 1
+    ? { key: 'every', text: 'Not one or the other. Both.', sub: everyStage >= 4 ? 'macOS plays everything in one place. SoundSplit lets each app choose its own — and remembers it next time.' : '' }
+    : { key: 'every', text: 'Every app can choose.', sub: everyStage >= 4 ? 'Set a device per app and SoundSplit remembers it. Connect AirPods and they’ll join in.' : '' };
+  else if (step === 'askPermission') t = { key: 'ask', text: askStage >= 2 || ob.resumed ? 'One permission.' : '', sub: askStage >= 2 || ob.resumed ? 'To move other apps’ sound the way you just moved this one, macOS asks once.' : '' };
+  else if (step === 'awaitingPermission') t = { key: 'wait', text: '', sub: '' };
+  else if (step === 'permissionDenied') t = ob.permission === 'granted' ? { key: 'granted', text: 'Allowed.', sub: '' } : { key: 'denied', text: 'macOS said no — easy to fix.', sub: '' };
+  else if (step === 'livesHere') t = { key: 'lives', text: livesStage >= 2 ? 'It lives up here.' : '', sub: '' };
+  if (ob.unlocking && permissionStep(step)) t = { key: 'granted', text: 'Allowed.', sub: '' };
+  const rm = s.scenario.reduceMotion;
+  return html`
+    <div className=${`titles ${ui.held ? 'dim' : ''}`}>
+      <${AnimatePresence} mode="wait">
+        <${M.div} key=${t.key + (t.text ? '1' : '0')}
+          initial=${{ opacity: 0, y: rm ? 0 : 4 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: rm ? 0 : -4 }} transition=${TOKENS.fade}>
+          <h2 className="title">${t.text || ' '}</h2>
+          <${AnimatePresence}>
+            ${t.sub && html`<${M.p} key=${t.sub} className="subtitle" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${rm ? TOKENS.rmFade : TOKENS.drift}>${t.sub}<//>`}
+          <//>
+        <//>
+      <//>
+    </div>`;
+}
+const permissionStep = (st) => ['askPermission', 'awaitingPermission', 'permissionDenied'].includes(st);
+
+function Device({ slot, index, shown, rm, dark, s }) {
+  const dev = DEVICES[slot.uid];
+  const ref = useRef(null);
+  useLayoutEffect(() => { Engine.attachDevice(slot.uid, ref.current); }, []);
+  const acc = accentOf(dev, dark);
+  const step = s.ob.step;
+  const here = s.ob.current === slot.uid && !s.ob.split && step !== 'wake';
+  const caption = s.ui.held && s.ui.over === slot.uid && s.ui.over !== s.ob.current ? 'Drop here' : here && !s.ui.held && Audio.st.running ? 'Playing' : '';
+  const stagger = slot.uid === 'mac' ? 0 : Math.min(index, 4) * MEET.deviceStagger;
+  return html`
+    <${M.div} ref=${ref} className="dev" data-uid=${slot.uid}
+      style=${{ '--tint-hi': `color-mix(in srgb, ${acc} 65%, white)`, '--tint-lo': acc, top: slot.y - 48 }}
+      initial=${{ opacity: 0, y: rm ? 0 : MEET.deviceRise, left: slot.x }}
+      animate=${{ opacity: shown ? 1 : 0, y: shown || rm ? 0 : MEET.deviceRise, left: slot.x }}
+      transition=${rm ? TOKENS.rmFade : { ...TOKENS.settle, delay: shown ? stagger : 0, left: TOKENS.settle }}>
+      <div className="obj"><${GlassIcon} name=${dev.icon} size=${96} /></div>
+      <div className="name">${dev.name}</div>
+      <div className="cap">${caption}</div>
+    <//>`;
+}
+
+function Ghost({ rm }) {
+  const y = devY(STAGE.ghostX);
+  return html`
+    <${M.div} className="ghost" style=${{ left: STAGE.ghostX, top: y - 48 }} initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${rm ? TOKENS.rmFade : TOKENS.drift}>
+      <div className="slot"></div>
+      <div className="name">Connect AirPods or speakers.<br/>They’ll appear here.</div>
+    <//>`;
+}
+
+function Orb({ s, wakeStage, meetStage, split, livesStage }) {
+  const ref = useRef(null), caustic = useRef(null), ring = useRef(null);
+  const { ob, scenario } = s;
+  const step = ob.step;
+  const rm = scenario.reduceMotion;
+  useLayoutEffect(() => { Engine.attachOrb(ref.current, caustic.current); }, []);
+  const interactive = ['meet', 'carry', 'landed'].includes(step);
+  const visible = (step === 'wake' ? wakeStage >= 2 : true) && !split && !(step === 'livesHere' && livesStage >= 2) && step !== 'complete';
+  // Reduce Motion drop: the orb crossfades out at the source and in at the destination (200ms).
+  const [rmFade, setRmFade] = useState(1);
+  const lastCurrent = useRef(ob.current);
+  useEffect(() => {
+    if (ob.current === lastCurrent.current) return;
+    lastCurrent.current = ob.current;
+    if (!rm) return;
+    setRmFade(0); const t = setTimeout(() => setRmFade(1), 100); return () => clearTimeout(t);
+  }, [ob.current]);
+  const opacity = (visible ? 1 : 0) * rmFade;
+  useEffect(() => { Engine.setOrbOpacity(opacity); }, [opacity]);
+  const strike = () => {
+    if (step !== 'wake') return;
+    Ctl.wake();
+    if (!rm && ring.current) ring.current.animate([{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${MEET.ringScale})`, opacity: 0 }], { duration: MEET.ringMs, easing: 'cubic-bezier(.16,1,.3,1)' });
+  };
+  const toLocal = (e) => { const r = ref.current.closest('.stage').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const onPointerDown = (e) => {
+    if (step === 'wake') { strike(); return; }
+    if (!interactive) return;
+    const p = toLocal(e);
+    if (Engine.grab(p.x, p.y)) { ref.current.setPointerCapture(e.pointerId); ref.current.classList.add('held'); }
+  };
+  const onPointerMove = (e) => { if (ref.current.hasPointerCapture(e.pointerId)) { const p = toLocal(e); Engine.move(p.x, p.y); } };
+  const onPointerUp = (e) => { if (ref.current.hasPointerCapture(e.pointerId)) { ref.current.releasePointerCapture(e.pointerId); ref.current.classList.remove('held'); Engine.release(); } };
+  const onKeyDown = (e) => {
+    if (step === 'wake' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); strike(); return; }
+    if (!interactive) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); Engine.keyStep(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); Engine.keyStep(-1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); Engine.release(); }
+    else if (e.key === 'Escape') { e.preventDefault(); Engine.cancel(); }
+  };
+  const cur = DEVICES[ob.current];
+  const others = layoutOf(s.sys.outputs, ob.gathered).filter((x) => x.uid !== ob.current).map((x) => DEVICES[x.uid].short);
+  const label = step === 'wake' ? 'A sound, asleep. Press to listen.'
+    : `Sound, playing on ${cur.name}.${others.length ? ` Move to ${others[0]}? Use the arrow keys, then Return.` : ''}`;
+  const hintPos = Engine.pos;
+  return html`
+    <div ref=${caustic} className="caustic" aria-hidden="true"></div>
+    <button ref=${ref} className="orb" aria-label=${label} tabIndex=${visible ? 0 : -1}
+      style=${{ transition: step === 'livesHere' ? 'none' : rm ? 'opacity .1s ease-out' : 'opacity .3s ease-out', opacity, pointerEvents: visible ? 'auto' : 'none' }}
+      onPointerDown=${onPointerDown} onPointerMove=${onPointerMove} onPointerUp=${onPointerUp} onPointerCancel=${onPointerUp}
+      onKeyDown=${onKeyDown} onBlur=${() => Engine.cancel()}>
+      <span className="glass"></span><span className="light"></span><span className="shell"></span><span className="spec"></span><span className="frost"></span>
+      <span ref=${ring} className="ring"></span><span className="focus"></span>
+    </button>
+    <${AnimatePresence}>
+      ${step === 'wake' && wakeStage >= 3 && html`<${M.div} key="hint" className="orbhint" style=${{ left: 320, top: STAGE.deviceY - STAGE.orbAbove - 52 }}
+        initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${TOKENS.drift}>Click to listen<//>`}
+    <//>`;
+}
+
+function AppOrbs({ s, L, assignment, everyStage, dim }) {
+  const rm = s.scenario.reduceMotion;
+  const step = s.ob.step;
+  const home = anchorOf(L.find((x) => x.uid === s.ob.current) || L[0]);
+  const travelled = step !== 'everyApp' || everyStage >= 3;
+  // Several orbs on one device sit side by side above it.
+  const counts = {};
+  const placed = APPS.map((app) => {
+    const uid = assignment[app.role];
+    const k = counts[uid] = (counts[uid] || 0) + 1;
+    return { app, uid, k };
+  });
+  return html`${placed.map(({ app, uid, k }, i) => {
+    const sameDev = placed.filter((p) => p.uid === uid).length;
+    const a = anchorOf(L.find((x) => x.uid === uid) || L[0]);
+    const spread = (k - 1 - (sameDev - 1) / 2) * 58;
+    const fan = { x: home.x + (i - 1) * EVERY.fan, y: home.y - 8 - (i === 1 ? 10 : 0) };
+    const dest = { x: a.x + spread, y: a.y + (sameDev > 1 ? 6 : 0) };
+    const pos = travelled ? dest : fan;
+    const playing = s.scenario.apps === 'playing';
+    return html`
+      <${M.div} key=${app.id} className=${`minorb ${playing ? '' : 'idle'} ${dim < 1 ? 'waiting' : ''} ${travelled ? 'arrived' : ''}`} ref=${(n) => Engine.attachMini(app.role, n)}
+        style=${{ '--hi': app.hi, '--lo': app.lo }}
+        initial=${{ x: rm ? pos.x : home.x, y: rm ? pos.y : home.y, scale: rm ? 1 : 0.4, opacity: 0 }}
+        animate=${{ x: pos.x, y: pos.y, scale: 1, opacity: dim }}
+        transition=${rm ? TOKENS.rmFade : travelled
+          ? { ...TOKENS.settle, delay: step === 'everyApp' ? i * EVERY.travelStagger : 0, opacity: TOKENS.drift }
+          : { ...TOKENS.bounce, delay: i * EVERY.stagger }}>
+        <span className="glass"></span><img className="app" src=${app.icon} alt="" draggable="false" />
+        <span className="label">${app.name}</span>
+      <//>`;
+  })}`;
+}
+
+function Lock({ s, askStage }) {
+  const { ob, scenario } = s;
+  const rm = scenario.reduceMotion;
+  const step = ob.step;
+  const ref = useRef(null);
+  const markup = useMemo(() => ({ __html: buildGlass('lock') }), []);
+  const shown = askStage >= 1 || ob.resumed || step !== 'askPermission';
+  const denied = step === 'permissionDenied' && ob.permission !== 'granted';
+  const pending = step === 'awaitingPermission';
+  // Unlock (MOTION.md): key turns, shackle lifts + swings, lock dissolves.
+  const [u, setU] = useState(0);
+  useEffect(() => {
+    if (!ob.unlocking) { setU(0); return; }
+    if (rm) { setU(3); Audio.latch(); return; }
+    const t = [setTimeout(() => setU(1), 0), setTimeout(() => { setU(2); Audio.latch(); }, UNLOCK_TIMING.shackle), setTimeout(() => setU(3), UNLOCK_TIMING.dissolve)];
+    return () => t.forEach(clearTimeout);
+  }, [ob.unlocking]);
+  useLayoutEffect(() => {
+    const svg = ref.current?.querySelector('svg'); if (!svg) return;
+    const shackle = svg.querySelector('[data-part="shackle"]'), body = svg.querySelector('[data-part="body"]'), key = svg.querySelector('[data-part="keyhole"]');
+    if (shackle) { shackle.style.transition = rm ? 'none' : 'transform .32s cubic-bezier(.3,1.3,.5,1)'; shackle.style.transform = u >= 2 ? 'translateY(-2.5px) rotate(-22deg)' : 'none'; }
+    if (body) { body.style.transition = 'transform .06s ease-out'; body.style.transform = u === 1 ? 'translateY(.5px)' : 'none'; }
+    if (key) key.style.animation = pending && !rm ? 'keyhole 1.4s ease-in-out infinite' : 'none';
+    if (key) key.style.opacity = pending && rm ? '.7' : '';
+    svg.style.setProperty('--tint', '0');
+    const path = svg.querySelector('[data-part="path"]'); if (path) path.style.display = 'none';
+    svg.style.filter = denied ? 'saturate(.3) brightness(.92)' : 'none';
+  });
+  return html`
+    <style>${'@keyframes keyhole { 0%,100% { opacity: .45 } 50% { opacity: 1 } }'}</style>
+    <${M.div} ref=${ref} className="lock" style=${{ left: 320, top: STAGE.lockY }}
+      initial=${{ opacity: 0, y: rm ? 0 : -8 }}
+      animate=${{ opacity: shown ? (u >= 3 ? 0 : 1) : 0, y: shown || rm ? 0 : -8, scale: u >= 3 && !rm ? 0.9 : 1 }}
+      transition=${rm ? TOKENS.rmFade : u >= 3 ? TOKENS.fade : TOKENS.snap}
+      dangerouslySetInnerHTML=${markup} />`;
+}
+
+function DeniedSwitch({ granted, rm }) {
+  return html`
+    <${M.div} className="denied" style=${{ top: 108 }} initial=${{ opacity: 0, y: rm ? 0 : 8 }} animate=${{ opacity: 1, y: 0 }} transition=${rm ? TOKENS.rmFade : TOKENS.settle}
+      role="img" aria-label=${granted ? 'SoundSplit is allowed in System Settings' : 'In System Settings, turn on SoundSplit'}>
+      <span className="markchip"><${MarkGlyph} color="#fff" /></span>
+      <span>SoundSplit</span>
+      <span className=${`switch ${granted ? 'on' : ''}`}><i></i></span>
+    <//>`;
+}
+
+function ActionBar({ s, meetStage, askStage }) {
+  const { ob, ui, sys } = s;
+  const step = ob.step;
+  const one = sys.outputs.length === 1;
+  const btn = (label, onClick, primary = true) => html`<button className=${`pill ${primary ? 'primary' : ''}`} onClick=${onClick}>${label}</button>`;
+  let right = null, middle = null;
+  if (step === 'landed' && (ui.drop.actions || (one && ob.current === 'mac'))) right = btn('Continue', () => Ctl.toEveryApp());
+  else if (step === 'carry' && one && ob.moved === false) middle = null;
+  if (step === 'askPermission' && (askStage >= 2 || ob.resumed)) right = btn('Continue', () => Ctl.requestPermission());
+  if (step === 'awaitingPermission' && !ob.unlocking) middle = html`<div className="asking"><b>macOS is asking.</b>${ob.waitHint && html`<span>Don’t see it? It may be behind this window.</span>`}</div>`;
+  if (step === 'permissionDenied') right = ob.permission === 'granted'
+    ? (ob.needsRelaunch ? btn('Relaunch SoundSplit', () => Ctl.relaunch()) : null)
+    : btn('Open System Settings', () => Ctl.openSettings());
+  if ((step === 'carry' || step === 'landed') && one && !right) right = btn('Continue', () => Ctl.toEveryApp(), false);
+  const skippable = !['livesHere', 'complete'].includes(step);
+  return html`
+    <div className="actions">
+      ${skippable && html`<button className="link" onClick=${() => Ctl.skip()}>Skip</button>`}
+      ${middle}
+      <span className="grow"></span>
+      <${AnimatePresence}>${right && html`<${M.div} key=${step + (right ? 'r' : '')} initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${TOKENS.fade}>${right}<//>`}<//>
+    </div>`;
+}
+
+function SoundToggle() {
+  const s = useStore();
+  const muted = s.scenario.muted;
+  return html`<button className="iconbtn" aria-label=${muted ? 'Sounds off' : 'Sounds on'} title="Play sounds"
+    onClick=${() => { setPart('scenario', { muted: !muted }); Audio.setMuted(!muted); persist(); }}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/>
+      ${muted ? html`<path d="m16 9 5 6M21 9l-5 6"/>` : html`<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>`}
+    </svg></button>`;
+}
+
+/* The forking-wave mark (app-mark), drawn as a menu-bar template glyph. */
+function MarkGlyph({ color = 'currentColor', pulse = false, rm = false }) {
+  const wave = useRef(null), up = useRef(null), lo = useRef(null);
+  useEffect(() => {
+    if (!pulse || rm) return;
+    const run = (el, delay, dur) => { if (!el) return; const len = el.getTotalLength(); el.style.strokeDasharray = `6 ${len}`; el.animate([{ strokeDashoffset: 6, opacity: 1 }, { strokeDashoffset: -len, opacity: 1 }], { duration: dur, delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); };
+    run(wave.current, 0, 360); run(up.current, 300, 300); run(lo.current, 300, 300);
+  }, [pulse, rm]);
+  const base = { fill: 'none', stroke: color, strokeWidth: 4.2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+  const glow = { ...base, stroke: '#fff', strokeWidth: 4.8, strokeDasharray: '0 999', mixBlendMode: 'normal' };
+  return html`<svg viewBox="2 6 44 36" aria-hidden="true" style=${{ overflow: 'visible' }}>
+    <path d="M23.6 24C29.2 24 29 35.4 35 35.4H44" style=${base}/><path d="M23.6 24C29.2 24 29 12.6 35 12.6H44" style=${base}/>
+    <path d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" style=${base}/>
+    ${pulse && html`<path ref=${wave} d="M4 24C6 24 7 12.5 10.5 12.5S14.6 35.5 18 35.5C20.3 35.5 21 24 23.6 24" style=${glow}/>
+      <path ref=${up} d="M23.6 24C29.2 24 29 12.6 35 12.6H44" style=${glow}/><path ref=${lo} d="M23.6 24C29.2 24 29 35.4 35 35.4H44" style=${glow}/>`}
+  </svg>`;
+}
+
+/* Scene 5: the orb flies into the status item and becomes the mark. */
+function Flyer({ s, livesStage, winBox, statusPt }) {
+  if (livesStage !== 2) return null;
+  return html`<${FlyerOrb} rm=${s.scenario.reduceMotion} winBox=${winBox} statusPt=${statusPt} />`;
+}
+function FlyerOrb({ rm, winBox, statusPt }) {
+  const [from] = useState(() => ({ x: winBox.x + Engine.pos.x, y: winBox.y + Engine.pos.y }));
+  const size = LIVES.endSize;
+  const pos = statusPt;
+  return html`
+    <${M.div} className="orb" aria-hidden="true" style=${{ position: 'absolute', zIndex: 60, pointerEvents: 'none', left: 0, top: 0 }}
+      initial=${{ x: from.x - 23, y: from.y - 23, width: 46, height: 46, opacity: rm ? 0 : 1 }}
+      animate=${rm ? { x: from.x - 23, y: from.y - 23, opacity: [1, 0] } : { x: [from.x - 23, lerp(from.x, pos.x, 0.55) - size / 2, pos.x - size / 2], y: [from.y - 23, from.y - 120, pos.y - size / 2], width: size, height: size, opacity: 1 }}
+      transition=${rm ? TOKENS.rmFade : { duration: LIVES.flightMs / 1000, ease: [0.45, 0, 0.25, 1], times: [0, 0.45, 1] }}>
+      <span className="glass"></span><span className="light" style=${{ opacity: 0.8 }}></span><span className="shell"></span><span className="spec"></span>
+    <//>`;
+}
+
+function Popover({ s, livesStage }) {
+  const L = layoutOf(s.sys.outputs);
+  const home = DEVICES[s.ob.current];
+  const assignment = { melody: s.ob.current, bass: L.find((x) => x.uid !== s.ob.current)?.uid || s.ob.current, sparkle: null };
+  const rows = [
+    { app: APPS[0], dev: home },
+    { app: APPS[1], dev: DEVICES[assignment.bass] },
+    { app: APPS[2], dev: null },
+  ];
+  const dark = isDark();
+  return html`
+    <h3>Playing now</h3>
+    ${rows.map(({ app, dev }) => html`
+      <div className="poprow" key=${app.id}>
+        <img className="appicon" src=${app.icon} alt="" />
+        <span className="nm">${app.name}</span>
+        <span className="chip" style=${dev ? { background: `color-mix(in srgb, ${accentOf(dev, dark)} 16%, transparent)` } : null}>
+          ${dev ? html`<span style=${{ '--tint-hi': `color-mix(in srgb, ${accentOf(dev, dark)} 65%, white)`, '--tint-lo': accentOf(dev, dark), '--tint': 0.35 }}><${GlassIcon} name=${dev.icon} size=${18} /></span>` : null}
+          ${dev ? dev.short : 'Same as Mac'}
+        </span>
+      </div>`)}
+    <div className="popfoot">
+      <span><b>SoundSplit lives here.</b></span>
+      ${livesStage >= 5 && html`<button className="pill primary" onClick=${() => Ctl.finish()}>Done</button>`}
+    </div>`;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 11. SIMULATED macOS — menu bar, TCC alert, System Settings (not ours)
+ * ═════════════════════════════════════════════════════════════════════════ */
+function MenuBar({ s, statusRef }) {
+  const step = s.ob.step;
+  const showMark = !!s.run.markShown;
+  const rm = s.scenario.reduceMotion;
+  return html`
+    <div className="menubar">
+      <svg width="14" height="16" viewBox="0 0 14 17" fill="currentColor" aria-hidden="true"><path d="M11.6 9c0-2 1.6-3 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7C3.400 4.400 2.100 5.200 1.400 6.400c-1.400 2.400-.4 6 1 8 .7 1 1.500 2 2.500 2 1 0 1.400-.7 2.600-.7 1.200 0 1.600.7 2.600.7 1.100 0 1.800-1 2.400-2 .8-1.100 1.100-2.200 1.100-2.300 0 0-2.100-.8-2.100-3.100zM9.700 3.100c.5-.7.9-1.600.8-2.600-.8 0-1.800.5-2.300 1.200-.5.600-1 1.500-.8 2.500.9.100 1.800-.5 2.300-1.100z"/></svg>
+      <span className="app">SoundSplit</span><span>File</span><span>Edit</span><span>Window</span>
+      <span className="spacer"></span>
+      <span ref=${statusRef} className=${`item ${step === 'livesHere' && s.ob.popOpen ? 'on' : ''}`} aria-label=${showMark ? 'SoundSplit' : undefined}>
+        <${AnimatePresence}>
+          ${showMark && html`<${M.span} key="mark" style=${{ display: 'grid', placeItems: 'center' }}
+            initial=${{ scale: rm ? 1 : 0.6, opacity: 0 }} animate=${{ scale: 1, opacity: 1 }} transition=${rm ? TOKENS.rmFade : TOKENS.bounce}>
+            <${MarkGlyph} pulse=${step === 'livesHere'} rm=${rm} /><//>`}
+        <//>
+      </span>
+      <span className="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.500 9.500 0 0 1 13 0M8.500 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></span>
+      <span className="item"><svg viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1.500" width="22" height="11" rx="3"/><rect x="3" y="3.500" width="15" height="7" rx="1.500" fill="currentColor" stroke="none"/><path d="M25 5.500v3" stroke-linecap="round"/></svg></span>
+      <span className="clock">Wed 9:41</span>
+    </div>`;
+}
+
+function MacAlert({ s, deskW }) {
+  if (!s.sys.alert) return null;
+  return html`
+    <${M.div} className="alert" role="alertdialog" aria-label="Simulated macOS permission alert" style=${{ left: deskW / 2 - 135, top: 60 }}
+      initial=${{ opacity: 0, scale: 0.96 }} animate=${{ opacity: 1, scale: 1 }} transition=${TOKENS.settle}>
+      <span className="sys-tag">Simulated macOS</span>
+      <div className="ico"><${MarkGlyph} color="#fff" /></div>
+      <b>“SoundSplit” would like to record this computer’s audio.</b>
+      <p>Allow in Privacy & Security → System Audio Recording.</p>
+      <div className="btns">
+        <button onClick=${() => Ctl.answer('deny')}>Don’t Allow</button>
+        <button className="def" onClick=${() => Ctl.answer('allow')}>Allow</button>
+      </div>
+    <//>`;
+}
+
+function SettingsWindow({ s, deskW }) {
+  if (!s.sys.settingsOpen) return null;
+  const on = s.sys.tcc === 'granted';
+  return html`
+    <${M.div} className="settings" style=${{ left: deskW - 360, top: 110 }} initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} transition=${TOKENS.settle}>
+      <span className="sys-tag">Simulated System Settings</span>
+      <header><span className="dots"><i onClick=${() => Ctl.closeSettings()}></i><i></i><i></i></span>System Audio Recording</header>
+      <div className="body">
+        <div className="grp">Allow the apps below to record the audio of this computer.</div>
+        <div className="rowx"><span className="markchip"><${MarkGlyph} color="#fff" /></span><span className="grow">SoundSplit</span>
+          <button aria-label="Allow SoundSplit" onClick=${() => Ctl.toggleSetting()}><span className=${`switch ${on ? 'on' : ''}`}><i></i></span></button></div>
+      </div>
+    <//>`;
+}
+
+function Desktop() {
+  const s = useStore();
+  const deskRef = useRef(null), statusRef = useRef(null);
+  const [w, setW] = useState(1000);
+  useLayoutEffect(() => { const r = () => setW(deskRef.current?.clientWidth || 1000); r(); const ro = new ResizeObserver(r); ro.observe(deskRef.current); return () => ro.disconnect(); }, []);
+  // Scene 5: the status item mark appears when the orb lands.
+  const step = s.ob.step;
+  useEffect(() => {
+    if (step !== 'livesHere') return;
+    const t = [setTimeout(() => setPart('run', { markShown: true }), LIVES_TIMING.land), setTimeout(() => setPart('ob', { popOpen: true }), LIVES_TIMING.fold)];
+    return () => t.forEach(clearTimeout);
+  }, [step, s.ob.gen]);
+  const done = step === 'complete';
+  return html`
+    <div className="desk" ref=${deskRef}>
+      <${MenuBar} s=${s} statusRef=${statusRef} />
+      <${OnboardingWindow} deskRef=${deskRef} statusRef=${statusRef} />
+      <${MacAlert} s=${s} deskW=${w} />
+      <${SettingsWindow} s=${s} deskW=${w} />
+      ${s.sys.relaunching && html`<div className="relaunching">Relaunching SoundSplit…</div>`}
+      ${done && html`<div className="done-card">Onboarding ${s.ob.completion === 'finished' ? 'finished' : s.ob.completion || 'complete'}. The melody stopped.<br/><button className="pill" onClick=${() => Ctl.restart()}>Start over</button></div>`}
+    </div>`;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 12. SCENARIO PANEL — prototype chrome
+ * ═════════════════════════════════════════════════════════════════════════ */
+function Seg({ value, options, onChange }) {
+  return html`<div className="seg">${options.map(([v, l]) => html`<button key=${String(v)} aria-pressed=${value === v} onClick=${() => onChange(v)}>${l}</button>`)}</div>`;
+}
+function ScenarioPanel() {
+  const s = useStore();
+  const { scenario: sc, ob, run, sys } = s;
+  const [, force] = useState(0);
+  useEffect(() => { const t = setInterval(() => force((n) => n + 1), 250); return () => clearInterval(t); }, []);
+  const set = (patch, restart = false) => { setPart('scenario', patch); persist(); if (restart) Ctl.restart(); };
+  const secs = (t) => (t ? ((t - run.t0) / 1000).toFixed(1) + ' s' : '—');
+  const live = run.aha ? secs(run.aha) : ob.step === 'complete' ? '—' : ((performance.now() - run.t0) / 1000).toFixed(1) + ' s…';
+  const canDrag = ['meet', 'carry', 'landed'].includes(ob.step);
+  const target = layoutOf(sys.outputs).find((x) => x.uid !== ob.current)?.uid;
+  const jump = (step) => {
+    Ctl.restart();
+    if (step === 'wake') return;
+    setTimeout(() => {
+      Ctl.wake();
+      if (step === 'meet') return;
+      Ctl.devicesIn();
+      if (step === 'carry') return;
+      const t = target || 'airpods';
+      if (step === 'landed') { if (slotOf(t)) Engine.simulateDrag(t); return; }
+      if (slotOf(t)) { Audio.moveTo(t, 1); setPart('ob', { current: t, moved: true }); }
+      Ctl.go('landed'); Ctl.toEveryApp();
+      if (step === 'everyApp') return;
+      Ctl.go('askPermission');
+      if (step === 'askPermission') return;
+      if (step === 'permissionDenied') { setPart('sys', { tcc: 'denied' }); Ctl.go('permissionDenied'); return; }
+      if (step === 'livesHere') { Ctl.go('livesHere'); }
+    }, 60);
+  };
+  const dbg = Audio.debug();
+  return html`
+    <aside className="side" aria-label="Prototype controls">
+      <h1>Hold a sound in your hand</h1>
+      <p className="sub">SoundSplit first run, v2 prototype. Use headphones: the sound moves.</p>
+      <fieldset><legend>Seconds to aha</legend>
+        <div className="aha">${live} <small>first sound ${secs(run.firstSound)}</small></div>
+        <div className="hint" style=${{ fontSize: 11, color: 'var(--panel-muted)' }}>From window shown to the sound landing on another device.</div>
+      </fieldset>
+      <fieldset><legend>Your devices</legend>
+        <${Seg} value=${sc.devices} options=${[[1, 'Mac only'], [2, '+ AirPods Pro'], [3, '+ LG HDR 4K'], [4, '+ HomePod (example)']]} onChange=${(v) => set({ devices: v }, true)} />
+        <div className="seg" style=${{ marginTop: 6 }}>
+          <button className="btn" disabled=${sys.outputs.includes('airpods')} onClick=${() => Ctl.connect('airpods')}>Connect AirPods</button>
+          <button className="btn" disabled=${!sys.outputs.includes('airpods')} onClick=${() => Ctl.disconnect('airpods')}>Disconnect</button>
+        </div>
+      </fieldset>
+      <fieldset><legend>Apps playing now</legend>
+        <${Seg} value=${sc.apps} options=${[['playing', 'Music, Zoom, Chrome'], ['none', 'Nothing']]} onChange=${(v) => set({ apps: v })} />
+      </fieldset>
+      <fieldset><legend>macOS answers</legend>
+        <${Seg} value=${sc.answer} options=${[['allow', 'Allow'], ['deny', 'Don’t Allow'], ['slow', 'Slow (10 s)']]} onChange=${(v) => set({ answer: v })} />
+        <label className="chk"><input type="checkbox" checked=${sc.needsRelaunch} onChange=${(e) => set({ needsRelaunch: e.target.checked })} /> Grant needs a relaunch</label>
+      </fieldset>
+      <fieldset><legend>Look & feel</legend>
+        <${Seg} value=${sc.theme} options=${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} onChange=${(v) => set({ theme: v })} />
+        <label className="chk"><input type="checkbox" checked=${sc.reduceMotion} onChange=${(e) => set({ reduceMotion: e.target.checked })} /> Reduce Motion</label>
+        <label className="chk"><input type="checkbox" checked=${sc.muted} onChange=${(e) => { set({ muted: e.target.checked }); Audio.setMuted(e.target.checked); }} /> Mute</label>
+      </fieldset>
+      <fieldset><legend>Jump to scene</legend>
+        <div className="seg">
+          ${[['wake', 'Start'], ['meet', 'A sound'], ['carry', 'Devices'], ['landed', 'Drop'], ['everyApp', 'Every app'], ['askPermission', 'Permission'], ['permissionDenied', 'Denied'], ['livesHere', 'Lives here']].map(([k, l]) => html`<button key=${k} className="btn" onClick=${() => jump(k)}>${l}</button>`)}
+        </div>
+        <div className="seg" style=${{ marginTop: 6 }}>
+          <button className="btn" disabled=${!canDrag || !target} onClick=${() => Engine.simulateDrag(target)}>Simulate drag → ${target ? DEVICES[target].short : '—'}</button>
+          <button className="btn" onClick=${() => Ctl.restart()}>Restart</button>
+        </div>
+      </fieldset>
+      <fieldset><legend>State</legend>
+        <div className="readout">
+          step <b>${ob.step}</b>${ob.resumed ? ' (resumed)' : ''}<br/>
+          sound on <b>${DEVICES[ob.current]?.short}</b><br/>
+          audio <b>${dbg.state}</b>${dbg.state !== 'not started' ? html` · lp ${dbg.lowpass} Hz · lvl ${Engine.level.toFixed(2)}` : ''}<br/>
+          macOS access <b>${sys.tcc}</b>
+        </div>
+      </fieldset>
+      <p className="sub" style=${{ margin: 0 }}>Reload = relaunch (permission steps resume). Tuning: DialKit, top right; the Drop timeline, bottom.</p>
+    </aside>`;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * 13. ROOT — DialKit panels + the Drop timeline
+ * ═════════════════════════════════════════════════════════════════════════ */
+function App() {
+  const s = useStore();
+  const orb = useDialKit('Orb', {
+    size: [P.orb, 28, 72],
+    breath: [P.breath, 0, 0.2],
+    carry: { type: 'spring', stiffness: P.carry.stiffness, damping: P.carry.damping, mass: P.carry.mass },
+    squash: [P.squash, 0, 0.4],
+    stretch: [P.stretch, 0, 0.4],
+    lift: [P.liftPx, 0, 30],
+  }, { id: 'ss-v2-orb' });
+  const snap = useDialKit('Snap', {
+    radius: [P.snapRadius, 40, 180],
+    pull: [P.pull, 0, 1],
+    lean: [P.leanDeg, 0, 20],
+    glow: [P.glow, 0, 1],
+    hapticTick: P.haptic,
+  }, { id: 'ss-v2-snap' });
+  const sound = useDialKit('Sound', {
+    volume: [0.35, 0, 1],
+    tempo: [100, 70, 130],
+    liftCutoff: [P.liftCutoff, 400, 12000],
+    liftDip: [P.liftDip, 0.4, 1],
+    crossfadeMs: [P.crossfadeMs, 10, 600],
+  }, { id: 'ss-v2-sound' });
+  useEffect(() => {
+    Object.assign(P, { orb: orb.size, breath: orb.breath, carry: { stiffness: orb.carry.stiffness ?? P.carry.stiffness, damping: orb.carry.damping ?? P.carry.damping, mass: orb.carry.mass ?? P.carry.mass },
+      squash: orb.squash, stretch: orb.stretch, liftPx: orb.lift,
+      snapRadius: snap.radius, pull: snap.pull, leanDeg: snap.lean, glow: snap.glow, haptic: snap.hapticTick,
+      liftCutoff: sound.liftCutoff, liftDip: sound.liftDip, crossfadeMs: sound.crossfadeMs });
+    Audio.setVolume(sound.volume); Audio.setTempo(sound.tempo);
+    Engine.kick();
+  });
+  useEffect(() => {
+    const r = document.documentElement;
+    if (s.scenario.theme === 'system') delete r.dataset.theme; else r.dataset.theme = s.scenario.theme;
+  }, [s.scenario.theme]);
+  useEffect(() => { Audio.setMuted(s.scenario.muted); }, []);
+  const theme = s.scenario.theme === 'system' ? 'system' : s.scenario.theme;
+  return html`
+    <${MotionConfig} reducedMotion=${s.scenario.reduceMotion ? 'always' : 'never'}>
+      <div className="page">
+        <${ScenarioPanel} />
+        <${Desktop} />
+      </div>
+      <${DropDirector} />
+    <//>
+    <${DialRoot} position="top-right" theme=${theme} defaultOpen=${false} productionEnabled=${true} />
+    <${DialTimeline} theme=${theme} defaultOpen=${false} defaultVisible=${true} productionEnabled=${true} />`;
+}
+
+const params = new URLSearchParams(location.search);
+if (params.has('solo')) document.documentElement.classList.add('solo');   // review mode: desktop only
+if (params.has('mute')) { S = { ...S, scenario: { ...S.scenario, muted: true } }; }
+/* Review URLs: ?theme=light|dark&rm=1&devices=1..4&apps=none&fresh (start over) */
+{
+  const sc = { ...S.scenario };
+  if (params.get('theme')) sc.theme = params.get('theme');
+  if (params.has('rm')) sc.reduceMotion = params.get('rm') !== '0';
+  if (params.get('devices')) sc.devices = clamp(+params.get('devices'), 1, 4);
+  if (params.get('apps')) sc.apps = params.get('apps');
+  S = { ...S, scenario: sc, sys: { ...S.sys, outputs: DEVICE_SETS[sc.devices] } };
+  if (params.has('fresh')) S = { ...S, sys: { ...S.sys, tcc: 'undetermined' }, ob: { ...S.ob, step: 'wake', gathered: false, resumed: false, permission: 'undetermined' } };
+  persist();
+}
+window.__proto = { Audio, Engine, Ctl, get, setS, setPart, P };
+createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>

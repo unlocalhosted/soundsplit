@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-material="glass">
+  <title>Built-in speakers</title>
+  <g id="shadow"><ellipse data-layer="shadow" cx="25" cy="40.6" rx="21" ry="2"/></g>
+  <g id="screen" data-anchor="24 32"><path data-layer="body" d="M13.42 10H34.58C38.25 10 39 10.75 39 14.42V27.58C39 31.25 38.25 32 34.58 32H13.42C9.75 32 9 31.25 9 27.58V14.42C9 10.75 9.75 10 13.42 10Z"/><path data-layer="detail" data-tone="ink" d="M13.75 12.8H34.25C35.87 12.8 36.2 13.13 36.2 14.75V27.25C36.2 28.87 35.87 29.2 34.25 29.2H13.75C12.13 29.2 11.8 28.87 11.8 27.25V14.75C11.8 13.13 12.13 12.8 13.75 12.8Z"/><path data-layer="highlight" stroke-width="0.9" d="M10.4 13.8Q10.4 11.4 12.8 11.4"/></g>
+  <g id="base" data-anchor="24 36"><path data-layer="body" d="M7 33.6H41C42.6 33.6 44.6 35 45 36.6C45.2 37.6 44.6 38.4 43.4 38.4H4.6C3.4 38.4 2.8 37.6 3 36.6C3.4 35 5.4 33.6 7 33.6Z"/><path data-layer="detail" data-tone="ink" d="M20.5 33.8h7c-.4 1-1.1 1.4-2 1.4h-3c-.9 0-1.6-.4-2-1.4Z"/></g>
+</svg>
