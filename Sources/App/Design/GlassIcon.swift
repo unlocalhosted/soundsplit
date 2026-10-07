@@ -51,6 +51,8 @@ extension EnvironmentValues {
 
 /// Tracks the hosting window's occlusion and publishes it as `glassAnimationsVisible`.
 struct GlassVisibilityReader: ViewModifier {
+    /// Debug snapshots render windows nobody can see; their Glass icons should still animate.
+    @MainActor static var forceVisible = false
     @State private var visible = true
     func body(content: Content) -> some View {
         content
@@ -76,7 +78,7 @@ struct GlassVisibilityReader: ViewModifier {
             token = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self, let window = self.window else { return }
-                    self.onChange(window.occlusionState.contains(.visible))
+                    self.onChange(window.occlusionState.contains(.visible) || GlassVisibilityReader.forceVisible)
                 }
             }
         }

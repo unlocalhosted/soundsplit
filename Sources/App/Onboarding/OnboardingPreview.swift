@@ -1,17 +1,20 @@
+#if DEBUG
 import AppKit
 import CoreAudio
 import SwiftUI
 
-// `--onboarding-preview`: the real onboarding window and coordinator against a simulated Mac.
-// No RouteStore, no engines, no TCC, no real audio devices touched; onboarding state lives in a
-// separate defaults suite. Cues are muted unless `--onboarding-sounds`.
+// `--onboarding-preview` (debug builds only): the real onboarding window, stage and coordinator
+// against a simulated Mac. No RouteStore, no TCC, no permission prompt, no route; onboarding state
+// lives in a separate defaults suite. The simulated devices don't exist, so the melody and the
+// landing chimes play on the real default output, unless muted.
 //
 // Flags (single tokens; a bare value would be opened as a file):
-//   --onboarding-scene=<arrive|nothing|ask|wait|denied|allowed|jump|direct|silent|lives|onlymac>
+//   --onboarding-scene=<barrier|choice|split|carry|ask|wait|denied|allowed|lives|onedevice|connect|carrying>
+//   --onboarding-autoplay        human-paced run; prints seconds-to-aha
+//   --onboarding-mute            melody and cues silent (no audio engine starts)
 //   --onboarding-dark / --onboarding-light      appearance
-//   --onboarding-reduce-motion                  in-app Reduce Motion
-//   --onboarding-autoplay                       human-paced run; prints seconds-to-aha
-//   --onboarding-sounds                         cues audible (arrivals play on the default output)
+//   --onboarding-reduce-motion   in-app Reduce Motion
+// `--onboarding-snapshot=<dir>` renders every scene offscreen to PNGs instead (OnboardingSnapshot).
 
 enum OnboardingPreviewLaunch {
     static let argument = "--onboarding-preview"
@@ -26,7 +29,7 @@ struct OnboardingPreviewApp: App {
     @State private var host = OnboardingPreviewHost()
 
     init() {
-        SoundPlayer.shared.isSuppressed = !OnboardingPreviewLaunch.flag("--onboarding-sounds")
+        SoundPlayer.shared.isSuppressed = OnboardingPreviewLaunch.flag("--onboarding-mute")
         // Icon/accent caches go to a scratch folder, never the user's Application Support.
         SourceIdentityCache.root = FileManager.default.temporaryDirectory.appendingPathComponent("SoundSplitOnboardingPreview")
         OnboardingStopwatch.shared.isLogging = true
@@ -34,14 +37,9 @@ struct OnboardingPreviewApp: App {
 
     var body: some Scene {
         Window("Welcome to SoundSplit", id: OnboardingWindow.id) {
-            OnboardingRootView(coordinator: host.coordinator, finishOpensRoutes: false)
-                .id(host.generation)
-                .environment(\.onboardingCues, host.cues)
-                .environment(\.motionPreference, host.motion)
-                .preferredColorScheme(host.scheme)
+            OnboardingPreviewRoot(host: host)
                 .background(WindowReader { window in
                     OnboardingStopwatch.shared.log("window \(window.windowNumber)")
-                    // The controls window opens too; the onboarding is the key window, as in the real first run.
                     window.makeKeyAndOrderFront(nil)
                 })
                 .containerBackground(for: .window) { OnboardingBackdrop() }
@@ -56,11 +54,22 @@ struct OnboardingPreviewApp: App {
             OnboardingPreviewControls(host: host)
         }
         .windowResizability(.contentSize)
-        .defaultWindowPlacement { _, context in
-            WindowPlacement(x: 40, y: 80)
-        }
+        .defaultWindowPlacement { _, _ in WindowPlacement(x: 40, y: 80) }
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
+    }
+}
+
+/// The onboarding root against the simulated Mac (shared by the preview and the snapshots).
+struct OnboardingPreviewRoot: View {
+    let host: OnboardingPreviewHost
+
+    var body: some View {
+        OnboardingRootView(coordinator: host.coordinator, finishOpensRoutes: false)
+            .id(host.generation)
+            .environment(\.onboardingCues, host.cues)
+            .environment(\.motionPreference, host.motion)
+            .preferredColorScheme(host.scheme)
     }
 }
 
@@ -69,51 +78,36 @@ struct OnboardingPreviewApp: App {
 @MainActor @Observable
 final class OnboardingPreviewWorld {
     enum Playing: String, CaseIterable, Identifiable {
-        case musicAndSpotify = "Music + Spotify", spotify = "Spotify", music = "Music", nothing = "Nothing"
+        case apps = "Zoom, Music, Chrome", nothing = "Nothing (installed apps)"
         var id: String { rawValue }
     }
     enum Devices: String, CaseIterable, Identifiable {
-        case macAndAirPods = "Mac + AirPods", three = "Mac + AirPods + Desk", macOnly = "Mac only", meeting = "Mac + AirPods + Zoom device"
+        case two = "MacBook + headphones", macOnly = "MacBook only", more = "MacBook + headphones + monitor"
         var id: String { rawValue }
     }
     enum Permission: String, CaseIterable, Identifiable {
-        case allow = "Allow", deny = "Deny", slow = "Slow (5 s)", manual = "Manual", granted = "Already allowed"
+        case allow = "Allow", deny = "Don’t Allow", slow = "Slow (12 s)", manual = "Manual", granted = "Already allowed"
         var id: String { rawValue }
     }
 
-    var playingScenario: Playing = .musicAndSpotify
-    var devicesScenario: Devices = .macAndAirPods
+    var playingScenario: Playing = .apps
+    var devicesScenario: Devices = .two
     var permissionScenario: Permission = .allow
     /// macOS needs a relaunch before a grant made in System Settings takes effect.
     var needsRelaunch = true
-    /// The routed app makes no sound after the jump ("Press play to hear it.").
-    var silentAfterJump = false
     /// Seconds the scripted user takes to answer the macOS alert.
     var answerDelay: Double = 1.5
 
-    // The simulated system
     private(set) var tcc: OnboardingPermission = .undetermined
     private(set) var grantNeedsRelaunch = false
     private(set) var alertUp = false
     var playing: [String] = []
     var outputs: [AudioDevice] = []
-    private var waiters: [CheckedContinuation<RouteStartResult, Never>] = []
-
-    static let apps: [String: AppChoice] = [
-        "com.apple.Music": choice("com.apple.Music", "Music"),
-        "com.spotify.client": choice("com.spotify.client", "Spotify"),
-        "com.apple.podcasts": choice("com.apple.podcasts", "Podcasts"),
-        "org.videolan.vlc": choice("org.videolan.vlc", "VLC"),
-    ]
-
-    private static func choice(_ id: String, _ name: String) -> AppChoice {
-        AppChoice(id: id, name: name, url: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id))
-    }
+    private var waiters: [CheckedContinuation<AudioCapturePermission.RequestResult, Never>] = []
 
     static let mac = device(9001, "preview.mac", "MacBook Pro Speakers", builtIn: true, kAudioDeviceTransportTypeBuiltIn, .macSpeakers(.laptop))
-    static let airPods = device(9002, "preview.airpods", "AirPods Pro", builtIn: false, kAudioDeviceTransportTypeBluetooth, .airPods(.pro2))
-    static let desk = device(9003, "preview.desk", "Desk Speakers", builtIn: false, kAudioDeviceTransportTypeUSB, .speaker)
-    static let zoom = device(9004, "preview.zoom", "ZoomAudioDevice", builtIn: false, kAudioDeviceTransportTypeVirtual, .virtual(.meeting))
+    static let headphones = device(9002, "preview.headphones", "AirPods Pro", builtIn: false, kAudioDeviceTransportTypeBluetooth, .airPods(.pro2))
+    static let monitor = device(9003, "preview.monitor", "LG HDR 4K", builtIn: false, kAudioDeviceTransportTypeHDMI, .display)
 
     private static func device(_ id: AudioObjectID, _ uid: String, _ name: String, builtIn: Bool, _ transport: UInt32, _ kind: DeviceKind) -> AudioDevice {
         AudioDevice(id: id, uid: uid, name: name, isBuiltIn: builtIn,
@@ -125,18 +119,13 @@ final class OnboardingPreviewWorld {
         tcc = permissionScenario == .granted ? .granted : .undetermined
         grantNeedsRelaunch = false
         alertUp = false
-        resumeWaiters(.permissionDenied)
-        playing = switch playingScenario {
-        case .musicAndSpotify: ["com.apple.Music", "com.spotify.client"]
-        case .spotify: ["com.spotify.client"]
-        case .music: ["com.apple.Music"]
-        case .nothing: []
-        }
+        resumeWaiters(.denied)
+        // Real apps on this Mac, as if they were playing (icons are the real ones).
+        playing = playingScenario == .apps ? ["us.zoom.xos", "com.apple.Music", "com.google.Chrome"] : []
         outputs = switch devicesScenario {
-        case .macAndAirPods: [Self.mac, Self.airPods]
-        case .three: [Self.mac, Self.airPods, Self.desk]
+        case .two: [Self.mac, Self.headphones]
         case .macOnly: [Self.mac]
-        case .meeting: [Self.mac, Self.airPods, Self.zoom]
+        case .more: [Self.mac, Self.headphones, Self.monitor]
         }
     }
 
@@ -144,34 +133,29 @@ final class OnboardingPreviewWorld {
     func relaunched() {
         grantNeedsRelaunch = false
         alertUp = false
-        resumeWaiters(.permissionDenied)
+        resumeWaiters(.denied)
     }
 
-    // MARK: Route start (may "raise" the TCC alert)
-
-    func startRoute(app: String) async -> RouteStartResult {
+    /// The simulated macOS alert: up after 350 ms, answered by the scenario.
+    func request() async -> AudioCapturePermission.RequestResult {
         switch tcc {
-        case .granted:
-            try? await Task.sleep(for: .milliseconds(220))
-            if grantNeedsRelaunch { return .permissionDenied }
-            routeStarted(app: app)
-            return .started
-        case .denied:
-            try? await Task.sleep(for: .milliseconds(120))
-            return .permissionDenied
+        case .granted: return grantNeedsRelaunch ? .grantedNeedsRelaunch : .granted
+        case .denied: return .denied
         case .undetermined:
-            let slow = permissionScenario == .slow
-            let result = await withCheckedContinuation { (c: CheckedContinuation<RouteStartResult, Never>) in
+            return await withCheckedContinuation { (c: CheckedContinuation<AudioCapturePermission.RequestResult, Never>) in
                 waiters.append(c)
                 guard waiters.count == 1 else { return }
                 Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(slow ? 2500 : 350))
+                    try? await Task.sleep(for: .milliseconds(350))
                     guard !self.waiters.isEmpty else { return }
                     self.alertUp = true
-                    OnboardingStopwatch.shared.log("macOS alert up")
+                    OnboardingStopwatch.shared.log("macOS alert up (simulated)")
                     switch self.permissionScenario {
-                    case .allow, .slow, .granted:
-                        try? await Task.sleep(for: .seconds(slow ? 5 : self.answerDelay))
+                    case .allow, .granted:
+                        try? await Task.sleep(for: .seconds(self.answerDelay))
+                        self.answerAlert(allow: true)
+                    case .slow:
+                        try? await Task.sleep(for: .seconds(12))
                         self.answerAlert(allow: true)
                     case .deny:
                         try? await Task.sleep(for: .seconds(self.answerDelay))
@@ -181,8 +165,6 @@ final class OnboardingPreviewWorld {
                     }
                 }
             }
-            if result == .started { routeStarted(app: app) }
-            return result
         }
     }
 
@@ -191,10 +173,7 @@ final class OnboardingPreviewWorld {
         alertUp = false
         tcc = allow ? .granted : .denied
         OnboardingStopwatch.shared.log("macOS alert answered: \(allow ? "Allow" : "Don't Allow")")
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(160))
-            self.resumeWaiters(allow ? .started : .permissionDenied)
-        }
+        resumeWaiters(allow ? .granted : .denied)
     }
 
     /// Simulates the user turning SoundSplit on in System Settings.
@@ -205,14 +184,10 @@ final class OnboardingPreviewWorld {
         OnboardingStopwatch.shared.log("Settings switch on\(needsRelaunch ? " (needs relaunch)" : "")")
     }
 
-    func startPlaying(_ id: String) { if !playing.contains(id) { playing.insert(id, at: 0) } }
     func connect(_ device: AudioDevice) { if !outputs.contains(device) { outputs.append(device) } }
+    func disconnect(_ device: AudioDevice) { outputs.removeAll { $0 == device } }
 
-    private func routeStarted(app: String) {
-        if silentAfterJump { playing.removeAll { $0 == app } }
-    }
-
-    private func resumeWaiters(_ result: RouteStartResult) {
+    private func resumeWaiters(_ result: AudioCapturePermission.RequestResult) {
         let w = waiters
         waiters = []
         w.forEach { $0.resume(returning: result) }
@@ -222,23 +197,16 @@ final class OnboardingPreviewWorld {
 @MainActor final class PreviewCatalog: OnboardingAudioCatalog {
     let world: OnboardingPreviewWorld
     init(world: OnboardingPreviewWorld) { self.world = world }
-    func playingApps() -> [AppChoice] { world.playing.compactMap { OnboardingPreviewWorld.apps[$0] } }
+    func playingApps() -> [AppChoice] { world.playing.compactMap(AppChoice.installed) }
     func outputs() -> [AudioDevice] { world.outputs }
     func currentOutputName() -> String { OnboardingPreviewWorld.mac.name }
-    func recentApps() -> [AppChoice] {
-        ["com.apple.Music", "com.spotify.client", "com.apple.podcasts"].compactMap { OnboardingPreviewWorld.apps[$0] }
-    }
-    func level(for bundleID: String) -> Float? {
-        world.playing.contains(bundleID) ? AppRowFakeLevels.level(for: "music", at: Date().timeIntervalSinceReferenceDate) : nil
-    }
+    func installedApp(_ bundleID: String) -> AppChoice? { AppChoice.installed(bundleID) }
 }
 
-@MainActor final class PreviewRouteStarter: OnboardingRouteStarter {
+@MainActor final class PreviewRequester: OnboardingPermissionRequester {
     let world: OnboardingPreviewWorld
     init(world: OnboardingPreviewWorld) { self.world = world }
-    func startRoute(appBundleID: String, outputUID: String) async -> RouteStartResult {
-        await world.startRoute(app: appBundleID)
-    }
+    func requestAccess() async -> AudioCapturePermission.RequestResult { await world.request() }
 }
 
 @MainActor final class PreviewProbe: AudioPermissionProbe {
@@ -259,8 +227,8 @@ final class OnboardingPreviewWorld {
     func relaunch() { host?.relaunch() }
 }
 
-/// Cues for the preview: the real player (muted unless `--onboarding-sounds`); arrivals for the
-/// fake devices play the same landing chime on the real default output.
+/// Cues for the preview: the real player (silent with `--onboarding-mute`); arrivals for the
+/// simulated devices play their landing chime on the real default output, and so does the melody.
 @MainActor final class PreviewOnboardingCues: OnboardingCuePlaying {
     var isMuted: Bool {
         get { SoundPlayer.shared.isSuppressed }
@@ -273,7 +241,12 @@ final class OnboardingPreviewWorld {
         SoundPlayer.shared.playArrival(on: real, kind: device.identity.kind)
     }
     func prepareArrival(on device: AudioDevice) {}
-    var whooshLanding: Double { SoundPlayer.shared.palette.whooshLanding }
+    func melodyOutput(for device: AudioDevice) -> AudioDevice? { nil }
+}
+
+/// Lets a scripted preview reach the stage (drag an app) the way a user would.
+@MainActor enum OnboardingStageDriver {
+    static weak var view: OrbStageView?
 }
 
 // MARK: - Host
@@ -293,33 +266,33 @@ final class OnboardingPreviewHost {
     @ObservationIgnored private var statusItem: NSStatusItem?
 
     enum Scene: String, CaseIterable, Identifiable {
-        case arrive, nothing, starts, connect, onlymac, ask, wait, denied, allowed, jump, direct, silent, lives
+        case barrier, choice, split, carry, ask, wait, denied, allowed, lives, onedevice, connect, carrying
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .arrive: "Arrive + pick"
-            case .nothing: "Nothing playing"
-            case .starts: "Nothing → music starts (2 s)"
-            case .connect: "Pick → AirPods connect (1.5 s)"
-            case .onlymac: "Only the Mac"
-            case .ask: "Frame (one permission)"
-            case .wait: "Wait (macOS asking)"
-            case .denied: "Recover (denied)"
-            case .allowed: "Recover → allowed, relaunch"
-            case .jump: "The Jump (after unlock)"
-            case .direct: "The Jump (already allowed)"
-            case .silent: "The Jump, app silent"
-            case .lives: "Lives here"
+            case .barrier: "1 · Everything in one place"
+            case .choice: "2 · Flip to headphones (all move)"
+            case .split: "3 · SoundSplit splits them"
+            case .carry: "3 · Carry Chrome to the headphones"
+            case .ask: "4 · One permission"
+            case .wait: "4 · macOS is asking"
+            case .denied: "4 · macOS said no"
+            case .allowed: "4 · Allowed in Settings, relaunch"
+            case .lives: "5 · It lives up here"
+            case .onedevice: "MacBook only: own volume"
+            case .connect: "MacBook only → headphones connect"
+            case .carrying: "Flip back and forth (CPU check)"
             }
         }
     }
 
-    init() {
+    init(installsStatusItem: Bool = true) {
         persistence.reset()
         world.reset()
         coordinator = Self.makeCoordinator(world: world, system: system, persistence: persistence)
         system.host = self
-        Task { @MainActor in self.installStatusItem() }
+        cues.isMuted = OnboardingPreviewLaunch.flag("--onboarding-mute")
+        if installsStatusItem { Task { @MainActor in self.installStatusItem() } }
         if let scene = OnboardingPreviewLaunch.value("--onboarding-scene").flatMap(Scene.init(rawValue:)) {
             Task { @MainActor in self.go(to: scene) }
         } else if OnboardingPreviewLaunch.flag("--onboarding-autoplay") {
@@ -330,19 +303,18 @@ final class OnboardingPreviewHost {
     private static func makeCoordinator(world: OnboardingPreviewWorld, system: PreviewSystemActions,
                                         persistence: OnboardingPersistence) -> OnboardingCoordinator {
         OnboardingCoordinator(probe: PreviewProbe(world: world), catalog: PreviewCatalog(world: world),
-                              routes: PreviewRouteStarter(world: world), system: system,
+                              requester: PreviewRequester(world: world), system: system,
                               persistence: persistence, hasExistingRoutes: false, arguments: [])
     }
 
-    /// A status item to fold "Lives here" into (the real app has its MenuBarExtra).
+    /// The real app's menu-bar mark, for scene 5 to fly into (the real app has its MenuBarExtra).
     func installStatusItem() {
         guard statusItem == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "speaker.wave.2", accessibilityDescription: "SoundSplit preview")
+        item.button?.image = MenuBarMark.none.cachedImage
         statusItem = item
     }
 
-    /// A fresh first run on a fresh simulated Mac.
     func restart() {
         script?.cancel()
         persistence.reset()
@@ -359,42 +331,53 @@ final class OnboardingPreviewHost {
         generation += 1
     }
 
-    /// Fast-forwards through the real coordinator API to a scene.
+    /// Fast-forwards through the real stage and coordinator to a scene, the way a user would.
     func go(to scene: Scene) {
         script?.cancel()
         switch scene {
-        case .nothing, .starts: world.playingScenario = .nothing
-        case .connect: world.devicesScenario = .macOnly
-        case .onlymac: world.devicesScenario = .macOnly
+        case .onedevice, .connect: world.devicesScenario = .macOnly
         case .wait: world.permissionScenario = .manual
-        case .denied, .allowed: world.permissionScenario = .deny; world.answerDelay = 0.2
-        case .jump, .silent, .lives: world.permissionScenario = .allow; world.answerDelay = 0.3
-        case .direct: world.permissionScenario = .granted
-        case .arrive, .ask: break
+        case .denied, .allowed: world.permissionScenario = .deny; world.answerDelay = 0.3
+        case .lives: world.permissionScenario = .allow; world.answerDelay = 0.4
+        default: break
         }
-        if scene == .silent { world.silentAfterJump = true }
-        if scene != .nothing, scene != .starts, world.playingScenario == .nothing { world.playingScenario = .musicAndSpotify }
+        if ![.onedevice, .connect].contains(scene), world.devicesScenario == .macOnly { world.devicesScenario = .two }
         restart()
         let c = coordinator
         script = Task { @MainActor in
-            if scene == .starts {
-                try? await Task.sleep(for: .seconds(2))
-                OnboardingStopwatch.shared.log("Music starts playing")
-                self.world.startPlaying("com.apple.Music")
-                return
-            }
+            guard scene != .barrier else { return }
             if scene == .connect {
-                try? await Task.sleep(for: .seconds(1.5))
-                OnboardingStopwatch.shared.log("AirPods connect")
-                self.world.connect(OnboardingPreviewWorld.airPods)
+                try? await Task.sleep(for: .seconds(2.6))
+                OnboardingStopwatch.shared.log("headphones connect (simulated)")
+                self.world.connect(OnboardingPreviewWorld.headphones)
                 return
             }
-            guard [.ask, .wait, .denied, .allowed, .jump, .direct, .silent, .lives].contains(scene) else { return }
-            guard await self.until({ c.step == .chooseDestination }) else { return }
-            try? await Task.sleep(for: .milliseconds(700))
-            c.confirmDestination(OnboardingPreviewWorld.airPods.uid)
-            if scene == .direct { return }
-            guard scene != .ask, await self.until({ c.step == .askPermission }) else { return }
+            try? await Task.sleep(for: .seconds(1.6))
+            if scene == .onedevice { c.toSplit(); return }
+            c.flip(to: .headphones)
+            if scene == .choice { return }
+            if scene == .carrying {
+                var side = OnboardingSide.mac
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(1100))
+                    c.flip(to: side)
+                    side = side == .mac ? .headphones : .mac
+                }
+                return
+            }
+            try? await Task.sleep(for: .seconds(1.6))
+            c.toSplit()
+            if scene == .split { return }
+            guard await self.until({ OnboardingStageDriver.view?.config.interactive == true }, timeout: 6) else { return }
+            if scene == .carry {
+                try? await Task.sleep(for: .milliseconds(300))
+                let chrome = OnboardingStageModel(c).apps.first { $0.role == .browser }
+                if let chrome { OnboardingStageDriver.view?.simulateDrag(app: chrome.id, to: OnboardingPreviewWorld.headphones.uid) }
+                return
+            }
+            c.finishSplit()
+            guard await self.until({ c.step == .askPermission }, timeout: 4) else { return }
+            if scene == .ask { return }
             try? await Task.sleep(for: .milliseconds(400))
             c.requestPermission()
             if scene == .allowed {
@@ -402,37 +385,35 @@ final class OnboardingPreviewHost {
                 try? await Task.sleep(for: .milliseconds(900))
                 self.world.toggleInSettings()
             }
-            if scene == .lives {
-                guard await self.until({ c.step == .jump }, timeout: 6) else { return }
-                try? await Task.sleep(for: .milliseconds(2200))
-                c.finishJump()
-            }
         }
     }
 
-    /// Human-paced first run (prototype README §3): 2.0 s to read and pick, 2.5 s to read the
-    /// framing, 2.0 s on the macOS alert. The stopwatch prints seconds-to-aha.
+    /// Human-paced first run: 2 s with the barrier, flip, 2.5 s to hear it, "But what if…",
+    /// the split plays out, 2.5 s to read the framing, 2 s on the macOS alert.
     func autoplay() {
         script?.cancel()
-        world.permissionScenario = OnboardingPreviewLaunch.flag("--onboarding-granted") ? .granted : .allow
+        world.permissionScenario = .allow
         world.answerDelay = 2.0
         restart()
         let c = coordinator
         script = Task { @MainActor in
-            guard await self.until({ c.step == .chooseDestination }) else { return }
             try? await Task.sleep(for: .seconds(2.0))
-            OnboardingStopwatch.shared.log("click: AirPods Pro")
-            c.confirmDestination(OnboardingPreviewWorld.airPods.uid)
-            guard await self.until({ c.step == .askPermission || c.step == .jump }) else { return }
-            if c.step == .askPermission {
-                try? await Task.sleep(for: .seconds(2.5))
-                OnboardingStopwatch.shared.log("click: Continue")
-                c.requestPermission()
-            }
+            OnboardingStopwatch.shared.log("flip: headphones")
+            c.flip(to: .headphones)
+            try? await Task.sleep(for: .seconds(2.5))
+            OnboardingStopwatch.shared.log("click: But what if…")
+            c.toSplit()
+            guard await self.until({ OnboardingStageDriver.view?.config.interactive == true }, timeout: 8) else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            c.finishSplit()
+            guard await self.until({ c.step == .askPermission }, timeout: 5) else { return }
+            try? await Task.sleep(for: .seconds(2.5))
+            OnboardingStopwatch.shared.log("click: Continue")
+            c.requestPermission()
         }
     }
 
-    private func until(_ condition: @escaping () -> Bool, timeout: Double = 4) async -> Bool {
+    func until(_ condition: @escaping () -> Bool, timeout: Double = 4) async -> Bool {
         let deadline = ContinuousClock.now + .milliseconds(Int(timeout * 1000))
         while !condition() {
             guard !Task.isCancelled, ContinuousClock.now < deadline else { return false }
@@ -458,11 +439,10 @@ struct OnboardingPreviewControls: View {
                 Picker("Devices", selection: Bindable(world).devicesScenario) {
                     ForEach(OnboardingPreviewWorld.Devices.allCases) { Text($0.rawValue).tag($0) }
                 }
-                Picker("Permission", selection: Bindable(world).permissionScenario) {
+                Picker("macOS answers", selection: Bindable(world).permissionScenario) {
                     ForEach(OnboardingPreviewWorld.Permission.allCases) { Text($0.rawValue).tag($0) }
                 }
                 Toggle("Grant in Settings needs relaunch", isOn: Bindable(world).needsRelaunch)
-                Toggle("App silent after the jump", isOn: Bindable(world).silentAfterJump)
                 Picker("Motion", selection: $host.motion) {
                     Text("System").tag(MotionPreference.system)
                     Text("Reduced").tag(MotionPreference.reduced)
@@ -492,8 +472,8 @@ struct OnboardingPreviewControls: View {
                     }
                 }
                 Button("Turn on in System Settings") { world.toggleInSettings() }
-                Button("Start playing Spotify") { world.startPlaying("com.spotify.client") }
-                Button("Connect Desk Speakers") { world.connect(OnboardingPreviewWorld.desk) }
+                Button("Connect headphones") { world.connect(OnboardingPreviewWorld.headphones) }
+                Button("Disconnect headphones") { world.disconnect(OnboardingPreviewWorld.headphones) }
                 LabeledContent("Seconds to aha", value: OnboardingStopwatch.shared.lastAha.map { String(format: "%.2f s", $0) } ?? "—")
             }
         }
@@ -508,3 +488,4 @@ struct OnboardingPreviewControls: View {
         openWindow(id: OnboardingWindow.id)
     }
 }
+#endif

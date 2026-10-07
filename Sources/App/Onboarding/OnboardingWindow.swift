@@ -4,7 +4,7 @@ import SwiftUI
 
 enum OnboardingWindow {
     static let id = "onboarding"
-    static let size = CGSize(width: 520, height: 420)
+    static let size = StageGeometry.size
 }
 
 /// Facts about this launch that scenes need. Set by AppDelegate, which may run
@@ -15,17 +15,22 @@ final class LaunchContext {
     var isLoginLaunch = false
 }
 
-/// Root of the onboarding window: the stage, window lifecycle, Reduce Motion and visibility.
+/// Root of the onboarding window: the stage, window lifecycle, Reduce Motion, visibility and the
+/// melody's lifetime (it never outlives the window: Skip, close, finish and hide all silence it).
 struct OnboardingRootView: View {
     let coordinator: OnboardingCoordinator
     /// The real app opens the routes window after Done/Skip; the preview has none.
     var finishOpensRoutes = true
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.onboardingCues) private var cues
+    @State private var melody = OnboardingMelodyPlayer()
 
     var body: some View {
-        let folded = coordinator.step == .livesHere
+        let folded = coordinator.step == .livesHere && coordinator.isFolded
         OnboardingSceneSwitch(coordinator: coordinator)
+            .environment(\.onboardingMelody, melody)
+            .background(WindowVisibilityObserver { visible in melody.isSuspended = !visible })
             // "Lives here" animates the window itself down to the popover, so the content may be either size.
             .frame(minWidth: folded ? LivesHereLayout.popover.width : OnboardingWindow.size.width,
                    maxWidth: OnboardingWindow.size.width,
@@ -43,14 +48,18 @@ struct OnboardingRootView: View {
                     dismissWindow(id: OnboardingWindow.id)
                 } else {
                     OnboardingStopwatch.shared.windowShown()
+                    melody.isMuted = cues.isMuted
+                    melody.prepare()
                     coordinator.begin()
                 }
             }
+            .onDisappear { melody.stop() }
             .onChange(of: LaunchContext.shared.isLoginLaunch) { _, isLoginLaunch in
                 if isLoginLaunch { dismissWindow(id: OnboardingWindow.id) }
             }
             .onChange(of: coordinator.step) { _, step in
                 guard step == .complete else { return }
+                melody.stop()
                 if coordinator.completion != .closed, finishOpensRoutes {
                     openWindow(id: "routes")
                     NSApplication.shared.activate()
@@ -69,6 +78,42 @@ struct OnboardingBackdrop: View {
             Rectangle().fill(StagePalette.windowTint)
         }
         .ignoresSafeArea()
+    }
+}
+
+/// Reports whether the hosting window can be seen (occlusion, minimise, the app hidden), so the
+/// melody's engines stop while nobody can see the stage.
+private struct WindowVisibilityObserver: NSViewRepresentable {
+    let onChange: @MainActor (Bool) -> Void
+
+    func makeNSView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ view: ObserverView, context: Context) { view.onChange = onChange }
+
+    final class ObserverView: NSView {
+        var onChange: (@MainActor (Bool) -> Void)?
+        private var tokens: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            tokens.forEach(NotificationCenter.default.removeObserver)
+            tokens = []
+            guard let window else { return }
+            let report: @Sendable (Notification) -> Void = { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let window = self.window else { return }
+                    self.onChange?(window.occlusionState.contains(.visible) && !NSApp.isHidden)
+                }
+            }
+            let center = NotificationCenter.default
+            tokens.append(center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main, using: report))
+            tokens.append(center.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main, using: report))
+            tokens.append(center.addObserver(forName: NSApplication.didUnhideNotification, object: nil, queue: .main, using: report))
+        }
     }
 }
 

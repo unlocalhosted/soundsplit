@@ -57,6 +57,14 @@ SSRouteHealth SSRouteCheckHealth(SSRoute *route);
 // Returns the OSStatus of AudioHardwareCreateProcessTap.
 int32_t SSProbeProcessTap(void);
 
+// Onboarding's permission request: starts a private global tap whose capture discards every
+// buffer (the System Audio Recording check that raises the macOS prompt). Never routes audio.
+// `status` receives the first failing OSStatus (noErr when capture started). May block while
+// macOS asks; call off the main thread. Always pair with SSAccessRequestEnd.
+typedef struct SSAccessRequest SSAccessRequest;
+SSAccessRequest *SSAccessRequestBegin(int32_t *status);
+void SSAccessRequestEnd(SSAccessRequest *request);
+
 // Runs `block`, catching any Objective-C exception (AVFoundation raises them, e.g. play() on an
 // engine that stopped a moment ago, which Swift cannot catch and would abort the app). Returns
 // the exception's name and reason, or NULL when the block finished normally.

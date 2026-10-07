@@ -2,29 +2,30 @@ import AppKit
 import SwiftUI
 
 /* ─────────────────────────────────────────────────────────────────────────
- * ANIMATION STORYBOARD — Scene "Lives here" (OnboardingStep.livesHere)
+ * ANIMATION STORYBOARD — Scene "Lives here" fold (OnboardingStep.livesHere,
+ *   from LivesTiming.fold = 1500 ms; the orb has already flown into the item)
  *
- *    0ms   Done: the window folds into a popover hung under the menu-bar
- *          item (frame, settle-like curve, 420ms); the diagram becomes
- *          one row: the real AppRow, "Spotify ⟶ AirPods Pro"
+ *    0ms   the window folds into a popover hung under the menu-bar item
+ *          (frame, settle-like curve, 420ms); the stage becomes the real
+ *          rows, each app on the device scene 4 gave it
  *  420ms   the menu-bar item lights up once, as if its menu were open
- *          (the place it lives)
- *  520ms   footer "SoundSplit lives here." + Got it rises 4pt (settle)
- *  Got it → the popover closes into the item (fade + shrink, 200ms)
+ *  600ms   footer "SoundSplit lives here." + Done rises 4pt (settle)
+ *          (= LivesTiming.callout, 2100 ms into the scene)
+ *  Done  → the popover closes into the item (fade + shrink, 200ms)
  *          → complete
  * Reduce Motion: no travel; the window crossfades into place (200ms).
  * ───────────────────────────────────────────────────────────────────────── */
 enum LivesHereTiming {
     static let fold = 0.42          // window → popover
     static let markLight = 0.42     // the menu-bar item lights
-    static let footer = 0.52        // "SoundSplit lives here." + Got it
+    static let footer = LivesTiming.callout - LivesTiming.fold   // "SoundSplit lives here." + Done
     static let all = [markLight, footer]
     static let close = 0.20         // popover closes into the item
     static let reduceMotionFade = 0.20
 }
 
 enum LivesHereLayout {
-    static let popover = CGSize(width: 340, height: 148)
+    static let popover = CGSize(width: ColumnTrack.panel, height: 236)
     /// How far right of the popover's trailing edge the item's centre sits (hung under it).
     static let itemInset: CGFloat = 40
     static let gapBelowMenuBar: CGFloat = 6
@@ -43,13 +44,14 @@ struct OnboardingLivesHere: View {
 
     var body: some View {
         let model = OnboardingStageModel(coordinator)
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("SoundSplit")
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text("Playing now")
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.xs)
-            if let app = model.app, let dest = model.destination {
-                row(app: app, dest: dest)
+                .padding(.bottom, Spacing.xxs)
+            ForEach(model.apps) { app in
+                row(app: app, model: model)
             }
             Spacer(minLength: 0)
             footer
@@ -67,17 +69,24 @@ struct OnboardingLivesHere: View {
         .onDisappear { highlight.hide() }
     }
 
-    private func row(app: StageApp, dest: StageDevice) -> some View {
-        let playing = coordinator.jumpAudio == .playing
-        let row = AppAudioRow(bundleID: app.id, name: app.name, icon: app.icon, url: app.url, isPlaying: playing,
-                              playsOn: .device(uid: dest.id, name: dest.name), volume: 1, isPinned: false,
-                              routeState: playing ? .live : .ready, membership: .playing)
-        let destination = AppRowDestination(id: dest.id, name: dest.name, transport: dest.kind.glyphFamily,
-                                            isMacOutput: dest.isMacOutput)
-        let id = app.id
-        // A picture of the main UI, not a second set of controls: the row is real but inert here.
-        return AppRow(row: row, destination: destination, level: { coordinator.level(for: id) },
-                      accent: AppAccent(color: app.accent),
+    /// The real row, inert: a picture of the main UI, not a second set of controls. Each app is
+    /// where scene 3 sent it (the call on the headphones, music on the Mac at the volume it was
+    /// given, the browser the same as the Mac). Device names stay generic, as everywhere in onboarding.
+    private func row(app: StageApp, model: OnboardingStageModel) -> some View {
+        let device = model.device(coordinator.appPlacement[app.id]) ?? model.splitDevice(for: app)
+        let sameAsMac = device == nil || (app.role == .browser && device?.role == .mac)
+        let playsOn: PlaysOn = sameAsMac ? .sameAsMac : .device(uid: device!.id, name: device!.name)
+        let playing = coordinator.playingApps.contains { $0.id == app.id }
+        let row = AppAudioRow(bundleID: app.id, name: app.shortName, icon: app.icon, url: app.choice.url, isPlaying: playing,
+                              playsOn: playsOn, volume: coordinator.appVolume[app.id] ?? 1, isPinned: false,
+                              routeState: nil, membership: .playing)
+        let shown = sameAsMac ? model.mac : device
+        let destination = shown.map {
+            AppRowDestination(id: $0.id, name: $0.name, transport: $0.kind.glyphFamily, isMacOutput: $0.role == .mac)
+        } ?? AppRowDestination(id: AudioRoute.systemDefaultOutputUID, name: OnboardingDeviceName.mac,
+                               transport: .builtIn, isMacOutput: true)
+        return AppRow(row: row, destination: destination, level: { nil },
+                      accent: AppAccent.resolve(bundleID: app.id, url: app.choice.url),
                       onChooseDevice: {}, onVolumeChange: { _ in }, onAction: { _ in })
             .allowsHitTesting(false)
     }
@@ -87,7 +96,7 @@ struct OnboardingLivesHere: View {
             Text("SoundSplit lives here.")
                 .font(.callout.weight(.semibold))
             Spacer()
-            Button("Got it") { close() }
+            Button("Done") { close() }
                 .buttonStyle(.glassProminent).tint(.accentColor)
                 .keyboardShortcut(.defaultAction)
         }
@@ -104,8 +113,8 @@ struct OnboardingLivesHere: View {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             window.standardWindowButton(button)?.isHidden = true
         }
-        let item = MenuBarItemHighlight.statusItemFrame()
         let screen = window.screen ?? NSScreen.main
+        let item = MenuBarItemHighlight.statusItemFrame(on: screen)
         let target = Self.popoverFrame(under: item, on: screen)
         OnboardingStopwatch.shared.log("fold: status item \(item.map { "\($0)" } ?? "none") → popover \(target)")
         if reduceMotion {
@@ -138,7 +147,7 @@ struct OnboardingLivesHere: View {
         guard !closing else { return }
         highlight.hide()
         guard let window, !reduceMotion else { coordinator.finish(); return }
-        let item = MenuBarItemHighlight.statusItemFrame()
+        let item = MenuBarItemHighlight.statusItemFrame(on: window.screen)
         let end = item.map { CGRect(x: $0.midX - 20, y: $0.minY - 20, width: 40, height: 20) } ?? window.frame
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = LivesHereTiming.close
@@ -171,8 +180,11 @@ final class MenuBarItemHighlight {
     private var panel: NSPanel?
 
     /// Our process's status item, in screen coordinates (MenuBarExtra, or the preview's item).
-    static func statusItemFrame() -> CGRect? {
-        NSApp.windows.first { String(describing: type(of: $0)).contains("StatusBarWindow") && $0.frame.width > 0 }?.frame
+    /// With several displays the item is on each menu bar: prefer the one on `screen`.
+    static func statusItemFrame(on screen: NSScreen? = nil) -> CGRect? {
+        let items = NSApp.windows.filter { String(describing: type(of: $0)).contains("StatusBarWindow") && $0.frame.width > 0 }.map(\.frame)
+        if let screen, let here = items.first(where: { screen.frame.intersects($0) }) { return here }
+        return items.first
     }
 
     func show(over frame: CGRect) {

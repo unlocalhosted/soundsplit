@@ -23,6 +23,8 @@ enum SoundSplitMain {
             IconGalleryApp.main()
         } else if AppRowGalleryLaunch.isRequested {
             AppRowGalleryApp.main()   // `--component-gallery`: fixtures only, no RouteStore (Sources/App/Popover)
+        } else if let directory = OnboardingSnapshot.directory {
+            OnboardingSnapshot.run(to: directory)   // offscreen PNGs of every onboarding scene, then exit
         } else if OnboardingPreviewLaunch.isRequested {
             OnboardingPreviewApp.main()   // `--onboarding-preview`: simulated adapters, no RouteStore/TCC (Sources/App/Onboarding)
         } else {
@@ -41,12 +43,12 @@ struct SoundSplitApp: App {
     init() {
         LegacyMigration.run()
         let store = RouteStore()
-        let adapter = RouteStoreOnboardingAdapter(store: store, activity: store.appAudio.activity)
+        let catalog = RouteStoreOnboardingAdapter(store: store, activity: store.appAudio.activity)
         _store = State(initialValue: store)
         // Right-click on the menu-bar item works from launch; the panel re-configures with a
         // replay that also opens the onboarding window once it has appeared.
         let coordinator = OnboardingCoordinator(
-            probe: SystemPermissionProbe(), catalog: adapter, routes: adapter,
+            probe: SystemPermissionProbe(), catalog: catalog, requester: SystemPermissionRequester(),
             system: SystemOnboardingActions(), hasExistingRoutes: !store.routes.isEmpty)
         _onboarding = State(initialValue: coordinator)
         PanelMenu.shared.configure(store: store, replayOnboarding: { coordinator.replay() })

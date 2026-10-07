@@ -359,6 +359,57 @@ CFStringRef SSCatchObjCException(CF_NOESCAPE void (^block)(void)) {
     }
 }
 
+// Onboarding's one permission request (no route, no app): a private, unmuted global tap that
+// excludes nothing, inside a private aggregate device whose capture IOProc discards every buffer.
+// Starting that IOProc is the System Audio Recording access check that makes macOS ask.
+struct SSAccessRequest {
+    AudioObjectID tap = kAudioObjectUnknown;
+    AudioObjectID aggregate = kAudioObjectUnknown;
+    AudioDeviceIOProcID proc = nullptr;
+    bool started = false;
+};
+
+static OSStatus discardCapture(AudioObjectID, const AudioTimeStamp *, const AudioBufferList *, const AudioTimeStamp *,
+                               AudioBufferList *, const AudioTimeStamp *, void *) { return noErr; }
+
+SSAccessRequest *SSAccessRequestBegin(int32_t *status) {
+    auto *request = new SSAccessRequest;
+    OSStatus result = noErr;
+    @autoreleasepool {
+        CATapDescription *description = [[CATapDescription alloc] initStereoGlobalTapButExcludeProcesses:@[]];
+        description.name = @"SoundSplit permission request";
+        description.privateTap = YES;
+        description.muteBehavior = CATapUnmuted;
+        result = AudioHardwareCreateProcessTap(description, &request->tap);
+        if (result == noErr) {
+            NSDictionary *aggregate = @{
+                @kAudioAggregateDeviceNameKey: @"SoundSplit permission request",
+                @kAudioAggregateDeviceUIDKey: NSUUID.UUID.UUIDString,
+                @kAudioAggregateDeviceIsPrivateKey: @YES,
+                @kAudioAggregateDeviceTapAutoStartKey: @YES,
+                @kAudioAggregateDeviceTapListKey: @[@{ @kAudioSubTapUIDKey: description.UUID.UUIDString }]
+            };
+            result = AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)aggregate, &request->aggregate);
+        }
+        if (result == noErr) result = AudioDeviceCreateIOProcID(request->aggregate, discardCapture, nullptr, &request->proc);
+        if (result == noErr) {
+            result = AudioDeviceStart(request->aggregate, request->proc);
+            request->started = result == noErr;
+        }
+    }
+    if (status) *status = int32_t(result);
+    return request;
+}
+
+void SSAccessRequestEnd(SSAccessRequest *request) {
+    if (!request) return;
+    if (request->started) AudioDeviceStop(request->aggregate, request->proc);
+    if (request->proc) AudioDeviceDestroyIOProcID(request->aggregate, request->proc);
+    if (request->aggregate != kAudioObjectUnknown) AudioHardwareDestroyAggregateDevice(request->aggregate);
+    if (request->tap != kAudioObjectUnknown) AudioHardwareDestroyProcessTap(request->tap);
+    delete request;
+}
+
 int32_t SSProbeProcessTap(void) {
     @autoreleasepool {
         CATapDescription *description = [[CATapDescription alloc] initStereoMixdownOfProcesses:@[]];

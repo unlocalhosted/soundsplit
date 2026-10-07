@@ -36,6 +36,41 @@ enum AudioCapturePermission {
         return SSProbeProcessTap() == noErr ? .undetermined : .denied
     }
 
+    /// The outcome of `request()`.
+    enum RequestResult: Sendable, Equatable {
+        case granted
+        case denied
+        /// macOS reports access, but this process still can't capture: only a relaunch helps.
+        case grantedNeedsRelaunch
+        /// Nothing was decided within the wait (the alert is still up, or was dismissed unanswered).
+        case undecided
+    }
+
+    /// Asks macOS for System Audio Recording access the way a route would, without routing
+    /// anything: starts a private global tap whose capture discards every buffer
+    /// (`SSAccessRequestBegin`), waits up to `wait` for a decision (polling the read-only
+    /// preflight), then tears the capture down. Blocking; call off the main actor.
+    /// May raise the macOS alert. Already decided: returns at once without one.
+    static func request(wait: Duration = .seconds(30)) async -> RequestResult {
+        var status: Int32 = 0
+        let request = SSAccessRequestBegin(&status)
+        defer { SSAccessRequestEnd(request) }
+        let deadline = ContinuousClock.now + wait
+        var decided = probe()
+        while decided == .undetermined, ContinuousClock.now < deadline, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(250))
+            decided = probe()
+        }
+        switch decided {
+        case .granted:
+            // Granted, yet the capture couldn't start: the grant hasn't reached this process.
+            let refused = status == kAudioHardwareIllegalOperationError || status == kAudioDevicePermissionsError
+            return refused ? .grantedNeedsRelaunch : .granted
+        case .denied: return .denied
+        case .undetermined: return .undecided
+        }
+    }
+
     /// Yields the current status immediately, then again whenever it changes,
     /// checking every `interval`. Cancel the consuming task to stop polling.
     static func updates(every interval: Duration = .seconds(2)) -> AsyncStream<Status> {
