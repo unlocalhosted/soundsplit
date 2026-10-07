@@ -35,16 +35,16 @@ final class ArrivalCuePlayer {
     static let bindDeadline: Duration = .milliseconds(250)
     static let retryAfter: Duration = .seconds(30)
 
-    private let logger = Logger(subsystem: "dev.local.SplitSound", category: "Sound")
+    private let logger = Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Sound")
     private let clock = ContinuousClock()
     private let masterGain: Float
-    private let bindQueue = DispatchQueue(label: "dev.local.SplitSound.arrival-bind", qos: .userInitiated)
+    private let bindQueue = DispatchQueue(label: "com.unlocalhosted.soundsplit.arrival-bind", qos: .userInitiated)
     private var buffers: [LandingCue: AVAudioPCMBuffer] = [:]
 
     private var bound: (device: AudioDeviceID, engine: Engine)?
     private var fallback: Engine?
     /// The system-default engine starts on its own queue so a slow bind can't delay it.
-    private let fallbackQueue = DispatchQueue(label: "dev.local.SplitSound.arrival-fallback", qos: .userInitiated)
+    private let fallbackQueue = DispatchQueue(label: "com.unlocalhosted.soundsplit.arrival-fallback", qos: .userInitiated)
     private var fallbackStarting = false
     private var pendingFallback: (cue: LandingCue, playedBack: (@Sendable () -> Void)?, at: ContinuousClock.Instant)?
     /// A ping that couldn't play within this long is dropped: late, it would land out of sync.
@@ -293,7 +293,7 @@ extension ArrivalCuePlayer {
         /// Builds and starts an engine bound to `device` (nil = system default).
         /// May block for as long as the device takes to start; nil on failure.
         static func make(boundTo device: AudioDeviceID?, masterGain: Float) -> Engine? {
-            let logger = Logger(subsystem: "dev.local.SplitSound", category: "Sound")
+            let logger = Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Sound")
             let engine = AVAudioEngine()
             if let device {
                 // Bind before anything touches the main mixer, so the mixer→output

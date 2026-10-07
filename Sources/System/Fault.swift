@@ -15,11 +15,13 @@ enum Fault: String, CaseIterable, Sendable {
 
     static let active: Set<Fault> = {
         var faults = Set<Fault>()
+        #if DEBUG   // release builds ignore fault flags
         for argument in CommandLine.arguments where argument.hasPrefix("--fault=") {
             for name in argument.dropFirst("--fault=".count).split(separator: ",") {
                 if let fault = Fault(rawValue: String(name)) { faults.insert(fault) }
             }
         }
+        #endif
         return faults
     }()
 

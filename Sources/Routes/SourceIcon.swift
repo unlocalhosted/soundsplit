@@ -32,7 +32,7 @@ struct SourceAppBundle: Sendable {
     }
 }
 
-/// Persistent identity cache: ~/Library/Application Support/SplitSound/SourceIdentity/.
+/// Persistent identity cache: ~/Library/Application Support/SoundSplit/SourceIdentity/.
 /// Survives an app being quit or uninstalled, so rows keep their real icon and colour.
 enum SourceIdentityCache {
     /// Overridable for harnesses; the app uses the default.

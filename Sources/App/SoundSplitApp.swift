@@ -6,6 +6,17 @@ import SwiftUI
 @main
 enum SoundSplitMain {
     @MainActor static func main() {
+        #if DEBUG
+        if launchDebugTool() { return }
+        #endif
+        SingleInstance.ensure()   // a second copy hands over to the running one and exits
+        SoundSplitApp.main()
+    }
+
+    #if DEBUG
+    /// Galleries, previews and exports exist only in debug builds (`zsh scripts/build.sh`);
+    /// release builds (`--release`) compile these entry points out.
+    @MainActor private static func launchDebugTool() -> Bool {
         if let directory = MenuBarMarkExport.directory {
             MenuBarMarkExport.run(to: directory)   // docs only: PNGs of the menu-bar mark states, then exit
         } else if IconGallery.isRequested {
@@ -15,10 +26,11 @@ enum SoundSplitMain {
         } else if OnboardingPreviewLaunch.isRequested {
             OnboardingPreviewApp.main()   // `--onboarding-preview`: simulated adapters, no RouteStore/TCC (Sources/App/Onboarding)
         } else {
-            SingleInstance.ensure()   // a second copy hands over to the running one and exits
-            SoundSplitApp.main()
+            return false
         }
+        return true
     }
+    #endif
 }
 
 struct SoundSplitApp: App {
@@ -27,6 +39,7 @@ struct SoundSplitApp: App {
     @State private var onboarding: OnboardingCoordinator
 
     init() {
+        LegacyMigration.run()
         let store = RouteStore()
         let adapter = RouteStoreOnboardingAdapter(store: store, activity: store.appAudio.activity)
         _store = State(initialValue: store)

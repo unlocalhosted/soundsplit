@@ -8,7 +8,7 @@ import os
 @discardableResult
 func catchingObjCException(_ what: String, _ body: () -> Void) -> Bool {
     guard let failure = SSCatchObjCException(body) else { return true }
-    Logger(subsystem: "dev.local.SplitSound", category: "Sound")
+    Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Sound")
         .error("\(what, privacy: .public) raised \(failure as String, privacy: .public)")
     return false
 }

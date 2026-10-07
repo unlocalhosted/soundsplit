@@ -1,7 +1,7 @@
 import Foundation
 
-/// Where SoundSplit keeps its files: `~/Library/Application Support/SplitSound/` (the folder
-/// keeps the app's original name so routes from older builds load). `SOUNDSPLIT_SUPPORT_DIR`
+/// Where SoundSplit keeps its files: `~/Library/Application Support/SoundSplit/` (pre-release
+/// builds used `SplitSound/`; `LegacyMigration` copies it across once). `SOUNDSPLIT_SUPPORT_DIR`
 /// points a verification run at a scratch folder, so file faults (corrupt JSON, a read-only
 /// volume) can be exercised without touching the owner's real routes.
 enum SupportDirectory {
@@ -11,7 +11,7 @@ enum SupportDirectory {
         }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("SplitSound", isDirectory: true)
+        return base.appendingPathComponent("SoundSplit", isDirectory: true)
     }()
 
     static var isOverridden: Bool { ProcessInfo.processInfo.environment["SOUNDSPLIT_SUPPORT_DIR"]?.isEmpty == false }

@@ -26,7 +26,7 @@ enum SingleInstance {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         }
         guard let other = others().first else { return }
-        Logger(subsystem: "dev.local.SplitSound", category: "Launch")
+        Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Launch")
             .notice("SoundSplit is already running (pid \(other.processIdentifier)); handing over and exiting")
         other.activate()
         exit(0)

@@ -55,7 +55,7 @@ final class RouteStore {
     @ObservationIgnored private var canSave = true
 
     /// Diagnostics (status.json) are written on every tick only when asked for
-    /// (`--diagnostics`, or `defaults write dev.local.SplitSound diagnostics.statusFile -bool YES`);
+    /// (`--diagnostics`, or `defaults write com.unlocalhosted.soundsplit diagnostics.statusFile -bool YES`);
     /// otherwise only when a route's or row's state changes, never for counters alone.
     @ObservationIgnored private let diagnosticsAlways = ProcessInfo.processInfo.arguments.contains("--diagnostics")
         || UserDefaults.standard.bool(forKey: "diagnostics.statusFile")
@@ -75,7 +75,7 @@ final class RouteStore {
     /// System Audio Recording as last read off the main thread (TCC preflight); nil = unknown.
     @ObservationIgnored private var permissionGranted: Bool?
     @ObservationIgnored private var permissionCheck: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "dev.local.SplitSound", category: "Routes")
+    @ObservationIgnored private let logger = Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Routes")
 
     init() {
         refreshCatalog()
@@ -591,7 +591,7 @@ final class RouteStore {
             try routesFile.save(routes)
             if notice == Self.saveFailure { notice = nil }
         } catch {
-            Logger(subsystem: "dev.local.SplitSound", category: "Routes")
+            Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Routes")
                 .error("Saving routes failed: \(error.localizedDescription, privacy: .public)")
             notice = Self.saveFailure
         }

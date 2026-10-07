@@ -81,7 +81,7 @@ final class SoundPlayer {
     /// the output device takes. Replaceable to simulate a device that hangs or fails.
     var engineStart: @Sendable (AVAudioEngine) throws -> Void = { try $0.start() }
 
-    private let logger = Logger(subsystem: "dev.local.SplitSound", category: "Sound")
+    private let logger = Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Sound")
     private let clock = ContinuousClock()
     private var lastPlayed: [ContinuousClock.Instant?] = Array(repeating: nil, count: SoundCue.allCases.count)
     private var lastActivity: ContinuousClock.Instant?
@@ -96,7 +96,7 @@ final class SoundPlayer {
     private var whooshMono: [Float] = []
     private var whooshTravel: [Float] = []
 
-    private let startQueue = DispatchQueue(label: "dev.local.SplitSound.sound-start",
+    private let startQueue = DispatchQueue(label: "com.unlocalhosted.soundsplit.sound-start",
                                            qos: .userInitiated, attributes: .concurrent)
     private var engine: Engine?
     /// The start in flight; a rebuild abandons it (a hung start can't hold up the next).
@@ -477,7 +477,7 @@ extension SoundPlayer {
             do {
                 try start(engine)
             } catch {
-                Logger(subsystem: "dev.local.SplitSound", category: "Sound")
+                Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Sound")
                     .error("Sound engine failed to start: \(error.localizedDescription, privacy: .public)")
                 return nil
             }

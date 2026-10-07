@@ -86,7 +86,7 @@ struct SystemOnboardingActions: OnboardingSystemActions {
             } catch {
                 // The new copy couldn't be opened; this one keeps running. Say so instead of a
                 // button that silently does nothing.
-                Logger(subsystem: "dev.local.SplitSound", category: "Launch")
+                Logger(subsystem: "com.unlocalhosted.soundsplit", category: "Launch")
                     .error("Relaunch failed: \(error.localizedDescription, privacy: .public)")
                 let alert = NSAlert()
                 alert.messageText = "SoundSplit couldn’t relaunch itself"
