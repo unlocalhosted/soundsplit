@@ -1,32 +1,38 @@
-# Local verification — 6 October 2026
+# Release QA checklist
 
-## Confirmed
+Run on a release build installed from the DMG (`zsh scripts/release.sh <version>`), on an Apple-silicon Mac with macOS 26. Tick every box before uploading.
 
-- Native app builds in Swift 6 mode with Swift 6.4 and Objective-C++/C++20, targeting Apple Silicon and macOS 26. Final compilation and signature validation pass.
-- The initial app captured Klack while AirPods remained the default output. After granting audio access, the user explicitly confirmed that speaker/headphone routing worked.
-- A second, independent native probe route processed audio alongside Klack. Capture counters advanced independently; the system default was not changed by the app.
-- Native UI covers app selection, output selection, independent volume, pause-all, removal, persistence, and background window behavior. Accessible volume actions changed a route from 100% to 90% and back. In the generic build, Chrome's volume changed to 50% while Klack stayed at 100%, and Chrome's destination changed to System default.
-- Core Audio's live process inventory showed Chrome and separate Chrome helper identities. The generic bridge now groups sources by application-bundle ownership and refreshes when audio processes change. No Klack-specific name or bundle ID remains in production source.
-- The build uses an existing Apple Development certificate when available, giving successive builds a stable designated requirement instead of a changing ad-hoc code hash. This signing transition requires refreshing the previous audio authorization once.
+## Install and first run
+- [ ] DMG opens with the Night glass background; app and Applications link positioned; drag-install works.
+- [ ] First launch blocked by Gatekeeper → **Open Anyway** in Privacy & Security launches it (until Developer ID).
+- [ ] Onboarding shows on first launch only; Skip works; closing the window keeps any route made.
+- [ ] Permission: Allow → sound moves; Don't Allow → recovery screen, then granting in Settings recovers (Relaunch if asked).
+- [ ] Upgrading from a pre-release build keeps routes and settings (migration from `dev.local.SplitSound`).
 
-## Remaining validation
+## Daily use
+- [ ] Menu-bar mark shows; click opens the panel; right-click shows the app menu.
+- [ ] Playing apps appear by themselves; a stopped app's row stays ~60 s.
+- [ ] Plays on: pick a device → sound moves with the jump animation and the landing chime from that device.
+- [ ] Same as Mac follows the Mac output when it changes (footer device switch).
+- [ ] Volume: drag, scroll (trackpad and mouse), ↑/↓, double-click to type, click to unmute; haptic detents on a Force Touch trackpad.
+- [ ] Restore Default (row right-click) and Restore All Defaults… (with confirmation).
+- [ ] Pause All / Resume All; Open at Login survives a restart.
 
-Final Chrome signal delivery and the 50% rendered gain check await macOS audio authorization for the new signing identity. The native first-time setup disclosure and route recovery action open the audio-privacy pane. The previous authorization was for the earlier ad-hoc build; permission was not modified automatically.
+## Failure and recovery
+- [ ] Chosen device unplugged → "away · on Mac" and audio continues on the Mac; reconnect → moves back.
+- [ ] Routed app quits and relaunches → route resumes.
+- [ ] Sleep/wake → routes resume, no stuck mute.
+- [ ] Permission revoked in Settings while running → rows show Allow; apps play normally.
+- [ ] Second copy launched → hands over to the first and quits.
+- [ ] Corrupt `routes.json` → notice shown, last good routes restored, bad file kept aside.
 
-A real logout/login, sleep/wake, repeated headphone reconnects, long-running multi-route stability, and quantitative end-to-end latency have not been exercised. Audio capture and rendered-frame/peak diagnostics prove digital-path activity, not physical audibility; the user's confirmation provides the initial Klack audibility check.
+## Updates
+- [ ] Check for Updates… finds a newer test appcast, verifies the EdDSA signature, installs and relaunches.
+- [ ] After an update, routes and settings are intact (expect one audio-permission prompt without Developer ID).
 
-## Completion check
-
-Refresh SplitSound under System Settings > Privacy & Security > Screen & System Audio Recording > System Audio Recording Only, then relaunch if requested. Verify Chrome's standalone local tone through its chosen output, with Klack active on speakers. Compare input and output peaks at 50% and 100% gain, then remove temporary test routes and leave the user's Klack route enabled.
-
-## Explicit-selection update
-
-Removed all generated demo routes from local preferences and verified an empty configuration after relaunch. App and output selectors display their placeholders; Add route stays disabled until both choices refer to available items. Detection menus showed the actual running applications and connected outputs without selecting any of them. Missing/closed items have open/connect guidance, and invalid pending selections clear. Native screenshot inspection confirmed setup controls and the Add button fit in the initial window after removing the large empty-state panel. Final build and signature validation pass. The app is left with zero configured routes.
-
-## Exact per-app volume entry
-
-Added whole-percent numeric entry beside each route slider, with 1% slider steps. Native UI verification set Chrome to 10% and Klack to 35% independently, then Chrome to 75%; changing either preserved the other. Entering 101 clamped to 100 and -1 clamped to 0. A slider accessibility increment/decrement synchronized the numeric field by 1%. Relaunch restored Chrome at 10% and Klack at 35%, also confirmed in persisted route data. Temporary verification routes stayed paused and were removed afterward; no examples are preconfigured. App-level scope includes all browser tabs. Actual playback/gain verification for the development-signed build still awaits refreshed audio authorization, as noted above.
-
-## Repository relocation and naming
-
-Source moved to the soundsplit repository, with the display name SoundSplit. Build and app outputs now stay within ignored repository-local folders. The existing bundle ID and preferences directory remain unchanged for authorization/settings continuity. This change does not alter the audio engine or its verification limits.
+## Accessibility and quality
+- [ ] VoiceOver reads each row as one sentence; picker items are radio items; all controls keyboard-reachable.
+- [ ] Reduce Motion: crossfades only; Reduce Transparency and Low Power Mode: plain fallbacks, no blank shapes.
+- [ ] Light and dark appearance both legible.
+- [ ] Idle in menu bar ≈ 0% CPU; panel open with 3 playing apps ≤ ~5%.
+- [ ] No crash reports in `~/Library/Logs/DiagnosticReports` after the session.
