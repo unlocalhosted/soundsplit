@@ -49,6 +49,13 @@ struct SoundSplitPanel: View {
                 .scrollIndicators(listHeight > Self.maxListHeight ? .automatic : .hidden)
                 .frame(height: min(max(listHeight, 1), Self.maxListHeight))
             }
+            if let notice = store.notice {
+                PanelNotice(text: notice) {
+                    withMotion(.settle, reduceMotion: reduceMotion) { store.notice = nil }
+                }
+                .padding(.top, Spacing.xxs)
+                .transition(.opacity)
+            }
             PanelFooter(store: store, mac: macDevice(devices), devices: devices,
                         isOpen: openID == Self.macListID,
                         onToggle: { toggle(Self.macListID) },
@@ -327,6 +334,49 @@ private struct PanelEmptyState: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Spacing.l)
+    }
+}
+
+// MARK: - Notice
+
+/// The store's one app-level notice (saved routes recovered, a save that failed, a login-item
+/// problem): a quiet line above the footer, never a modal. It stays until dismissed or until the
+/// store clears it (a later save succeeds). Rows keep their own route errors; this is only for
+/// things no row owns.
+private struct PanelNotice: View {
+    let text: String
+    let onDismiss: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(hovering ? .primary : .tertiary)
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            .help("Dismiss")
+            .accessibilityLabel("Dismiss notice")
+        }
+        .padding(.horizontal, Spacing.s)
+        .padding(.vertical, Spacing.xs)
+        .background(Color.primary.opacity(0.05), in: Radius.shape(Radius.row))
+        .accessibilityElement(children: .contain)
     }
 }
 
