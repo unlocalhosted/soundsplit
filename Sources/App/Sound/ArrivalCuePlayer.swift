@@ -287,6 +287,12 @@ extension ArrivalCuePlayer {
                 engine.stop()
                 return nil
             }
+            // start() can succeed and the engine stop again at once (device asleep, gone or
+            // reconfigured); play() on a stopped engine raises an ObjC exception and aborts.
+            guard engine.isRunning else {
+                logger.error("Arrival cue engine stopped right after starting")
+                return nil
+            }
             player.play()
             return Engine(engine: engine, player: player)
         }
@@ -295,7 +301,7 @@ extension ArrivalCuePlayer {
             player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionCallbackType: .dataPlayedBack) { _ in
                 playedBack?()
             }
-            if !player.isPlaying { player.play() }
+            if !player.isPlaying, engine.isRunning { player.play() }
         }
 
         /// Device gone, sample rate changed, …: the engine has stopped itself.

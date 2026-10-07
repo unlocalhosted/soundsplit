@@ -297,6 +297,9 @@ final class SoundPlayer {
                 }
             }
         }
+        // The engine can stop between the caller's check and here (device change); play() on a
+        // stopped engine raises an ObjC exception, so re-check at the last moment.
+        guard engine.isRunning else { return }
         player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
         if !player.isPlaying { player.play() }
         lastActivity = clock.now
