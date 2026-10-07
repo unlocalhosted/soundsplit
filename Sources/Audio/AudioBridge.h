@@ -57,6 +57,11 @@ SSRouteHealth SSRouteCheckHealth(SSRoute *route);
 // Returns the OSStatus of AudioHardwareCreateProcessTap.
 int32_t SSProbeProcessTap(void);
 
+// Runs `block`, catching any Objective-C exception (AVFoundation raises them, e.g. play() on an
+// engine that stopped a moment ago, which Swift cannot catch and would abort the app). Returns
+// the exception's name and reason, or NULL when the block finished normally.
+CFStringRef _Nullable SSCatchObjCException(CF_NOESCAPE void (^ _Nonnull block)(void)) CF_RETURNS_RETAINED;
+
 #ifdef __cplusplus
 }
 #endif

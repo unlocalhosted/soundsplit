@@ -349,6 +349,16 @@ void SSRouteTakeMeter(SSRoute *route, float *peak, float *rms) {
 }
 
 
+CFStringRef SSCatchObjCException(CF_NOESCAPE void (^block)(void)) {
+    @try {
+        block();
+        return nullptr;
+    } @catch (NSException *exception) {
+        NSString *text = [NSString stringWithFormat:@"%@: %@", exception.name, exception.reason ?: @""];
+        return (CFStringRef)CFBridgingRetain(text);
+    }
+}
+
 int32_t SSProbeProcessTap(void) {
     @autoreleasepool {
         CATapDescription *description = [[CATapDescription alloc] initStereoMixdownOfProcesses:@[]];
