@@ -163,7 +163,17 @@ final class RouteStore {
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.catalogRefreshPending = false
+            let before = self.devices
             self.refreshCatalog()
+            // A device arriving or leaving is a natural retry: a route that failed against a device
+            // that wasn't ready (login launch, a display waking, Bluetooth switching profiles) gets
+            // another start. Permission failures still wait for the user.
+            if self.devices != before {
+                for (id, failure) in self.failures where failure.reason != .permissionDenied {
+                    self.failures.removeValue(forKey: id)
+                    self.recoveries.removeValue(forKey: id)
+                }
+            }
             self.reconcile()
         }
     }
