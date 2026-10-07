@@ -1,51 +1,167 @@
+<div align="center">
+
+<img src="docs/readme/icon.png" width="128" alt="SoundSplit icon">
+
 # SoundSplit
 
-Choose where each app plays. Spotify on your speakers, a call in your AirPods, everything else wherever your Mac is playing, each with its own volume. A menu-bar app for macOS 26 on Apple silicon (M1 and newer).
+### Every app, on the speaker it belongs to.
 
-Website and downloads: <https://soundsplit.unlocalhosted.com>
+Spotify on your desk speakers. Your call in your AirPods. Everything else wherever your Mac is playing, each with its own volume, from one calm panel in the menu bar.
+
+[![Download](https://img.shields.io/badge/Download-v1.0.0-5b5bf0?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/unlocalhosted/soundsplit/releases/latest)
+
+![macOS 26](https://img.shields.io/badge/macOS-26%20Tahoe-1f1f24?style=flat-square)
+![Apple silicon](https://img.shields.io/badge/Apple%20silicon-M1%20and%20newer-1f1f24?style=flat-square)
+![Privacy](https://img.shields.io/badge/collects-nothing-14b8a6?style=flat-square)
+![No drivers](https://img.shields.io/badge/no%20drivers-no%20admin%20password-14b8a6?style=flat-square)
+
+<br>
+
+<img src="docs/readme/panel.png" width="560" alt="The SoundSplit panel in the menu bar">
+
+</div>
+
+<br>
+
+## Why SoundSplit
+
+macOS sends every sound to one place. You can't put music on the speakers while a meeting stays in your headphones, or turn a noisy browser down without touching everything else.
+
+SoundSplit gives each app its own destination and its own volume, with nothing to install but the app itself. There's no audio driver, no admin password and no fiddly routing graph. Pick an app, pick where it plays, and you're done.
+
+<br>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Plays on
+Click a row's device and choose where that app plays. Pick **Same as Mac** to follow whatever your Mac is using. The sound jumps over instantly, and you hear it land.
+
+</td>
+<td width="50%">
+<img src="docs/readme/plays-on.jpg" alt="Choosing where an app plays">
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/readme/wheel.png" alt="The volume thumbwheel">
+</td>
+<td width="50%" valign="top">
+
+### A volume wheel you can feel
+Each app gets its own thumbwheel, sunk into the panel. Drag it, scroll it, or type a number. On a Force Touch trackpad it clicks like a real stepped knob.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Watch the sound move
+Live level bars carry each app's colour toward the device it plays on. When you send it somewhere new, the sound visibly travels there, with a whoosh and a soft landing chime from the device itself.
+
+</td>
+<td width="50%">
+<img src="docs/readme/jump.jpg" alt="Sound jumping to a new device">
+</td>
+</tr>
+</table>
+
+<br>
+
+### Built to disappear
+
+- **It just works:** your choices come back after sleep, when an app relaunches, or when headphones reconnect.
+- **Your AirPods walked away?** That app plays on your Mac and moves back when they return. No silence, no surprises.
+- **It costs nothing:** about 0% CPU sitting in the menu bar, and nothing is captured until you redirect an app.
+- **It heals itself:** a sleeping display, a device that changes format, or macOS restarting its audio system are all handled quietly.
+- **One click back:** right-click a row for **Restore Default**, or **Restore All Defaults…** from the menu.
+- **For everyone:** VoiceOver, full keyboard control, Reduce Motion and Reduce Transparency are all supported.
+
+<br>
 
 ## Install
 
-1. Download `SoundSplit-<version>.dmg`, open it, and drag **SoundSplit** into **Applications**.
-2. Open SoundSplit from Applications. SoundSplit isn't notarized yet, so macOS blocks the first launch:
-   open **System Settings → Privacy & Security**, scroll to *"SoundSplit" was blocked*, and click **Open Anyway**.
-3. The first-run guide asks for **System Audio Recording** access. SoundSplit only touches the apps you choose and never records or sends audio anywhere (see [Privacy](PRIVACY.md)).
+1. [Download the latest DMG](https://github.com/unlocalhosted/soundsplit/releases/latest), open it, and drag **SoundSplit** into **Applications**.
+2. Open SoundSplit. It isn't notarized yet, so the first time macOS will block it: go to **System Settings → Privacy & Security** and click **Open Anyway**.
+3. Allow **System Audio Recording** when the short first-run guide asks.
 
-SoundSplit lives in the menu bar (the forking-wave icon). Right-click it for the app menu.
+That's it. SoundSplit lives in your menu bar as a little wave splitting in two.
 
-**Updates.** SoundSplit checks for updates once a day; use **Check for Updates…** in the menu any time. Until SoundSplit is signed with an Apple Developer ID, macOS asks for audio access again after each update.
+<div align="center"><img src="docs/readme/onboarding.jpg" width="560" alt="First run: hear the sound land"></div>
 
-## Use
+<br>
 
-- Every app making sound gets a row. Click its device to choose where it **plays on**; **Same as Mac** follows your Mac's output.
-- Drag or scroll the wheel next to the number to change that app's volume; double-click the number to type one.
-- Right-click a row for **Restore Default**. The app menu has **Restore All Defaults…**, **Pause All**, **Open at Login** and **Replay Onboarding…**.
-- If a chosen device goes away, the app plays on your Mac until it comes back.
+## Privacy
 
-Browsers count as one app: tabs can't play on different devices. Apps that take exclusive control of a device (some "exclusive mode" settings in music apps) can't be redirected.
+**SoundSplit collects nothing:** no accounts, analytics or tracking. The sound of the apps you redirect passes straight through, in memory, and is never recorded, saved or sent anywhere. The only network request is a daily update check. Read the full [privacy policy](PRIVACY.md).
 
-## Uninstall
+<br>
 
-1. Choose **Restore All Defaults…**, then **Quit SoundSplit** from the app menu.
-2. Move SoundSplit from Applications to the Trash.
-3. Optional cleanup: delete `~/Library/Application Support/SoundSplit` and run
-   `defaults delete com.unlocalhosted.soundsplit`. To clear the audio permission:
-   `tccutil reset AudioCapture com.unlocalhosted.soundsplit`.
+## FAQ
+
+<details>
+<summary><b>Why does macOS call it "System Audio Recording"?</b></summary>
+<br>
+It's how macOS lets one app redirect another app's sound. SoundSplit only touches the apps you choose, and never records anything.
+</details>
+
+<details>
+<summary><b>Can browser tabs play on different devices?</b></summary>
+<br>
+No. A browser is one app to macOS, so all its tabs move together. Use a second browser if you need them apart.
+</details>
+
+<details>
+<summary><b>An app won't move. Why?</b></summary>
+<br>
+Some music apps have an "exclusive mode" (TIDAL, Qobuz, Amazon Music, VLC passthrough) that takes over the device. Turn it off in that app.
+</details>
+
+<details>
+<summary><b>Why does it ask for audio permission again after an update?</b></summary>
+<br>
+Until SoundSplit is signed with an Apple Developer ID, macOS treats each update as a new app. A signed release will remember your permission.
+</details>
+
+<details>
+<summary><b>How do I uninstall it?</b></summary>
+<br>
+
+Choose **Restore All Defaults…**, then **Quit SoundSplit**, and drag it to the Trash. To remove everything:
+
+```sh
+rm -rf ~/Library/Application\ Support/SoundSplit
+defaults delete com.unlocalhosted.soundsplit
+tccutil reset AudioCapture com.unlocalhosted.soundsplit
+```
+</details>
+
+<br>
 
 ## Build from source
 
 Requires Xcode with the macOS 26 SDK and the Metal toolchain.
 
 ```sh
-zsh scripts/build.sh            # debug build → build/SoundSplit.app (galleries and test flags included)
-zsh scripts/build.sh --release  # release build: hardened runtime, debug tools unreachable
-zsh scripts/release.sh 1.0.0    # release build + DMG + signed appcast in dist/
+zsh scripts/build.sh            # debug build → build/SoundSplit.app
+zsh scripts/build.sh --release  # release build (hardened runtime)
+zsh scripts/release.sh 1.0.0    # release build + DMG + signed update feed in dist/
 ```
 
-Releasing, signing keys and the Developer ID path: [docs/RELEASING.md](docs/RELEASING.md). Pre-release checks: [QA.md](QA.md).
+- [Releasing](docs/RELEASING.md): versioning, update signing keys, the Developer ID path.
+- [QA checklist](QA.md)
+- [Changelog](CHANGELOG.md)
+- Design docs: [visual language](docs/VISUAL_LANGUAGE.md), [UX review](docs/UX_REVIEW.md), [icon motion](docs/icons/MOTION.md), [sound sources](docs/SOUND_SOURCES.md)
 
-## How it works
+<details>
+<summary><b>How it works</b></summary>
+<br>
+Each redirected app gets a private Core Audio process tap, muted while it's tapped, plus a private aggregate device to capture it and an independent output on the device you chose. A lock-free ring buffer bridges the two device clocks, with resampling and drift compensation. Apps you haven't touched are never tapped. The UI is SwiftUI, with frosted-glass materials drawn by small Metal shaders that only run while something is moving.
+</details>
 
-Each redirected app gets a private Core Audio process tap (muted while tapped), a private aggregate device to capture it, and an independent output on the chosen device; a lock-free ring buffer crosses the two device clocks with resampling and drift compensation. Untouched apps are never tapped. See [docs/](docs/) for the UX review, visual language, sound sources and component notes.
+<br>
 
-© 2026 Unlocalhosted.
+<div align="center">
+<sub>Made with care by <a href="https://unlocalhosted.com">Unlocalhosted</a> · © 2026</sub>
+</div>
